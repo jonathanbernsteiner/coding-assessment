@@ -5,10 +5,11 @@ import { aliasFor } from "../cli/src/paths.ts";
 import { loadConfig } from "../lib/config.ts";
 import { errorMessage } from "../lib/log.ts";
 import { bootWorkspace, createInvite, type Deps, submitAssessment } from "../lib/services/index.ts";
-import { createLocalStores } from "../lib/storage/stores.ts";
+import { createLocalStores, type Stores } from "../lib/storage/stores.ts";
 import { createSandboxGateway } from "../lib/workspace-gateway.ts";
 import { CLIENT_TARBALL_PATH } from "../lib/editor-commands.ts";
 import { REPO_DIR } from "../workspace/config.ts";
+import { hostedStores, previewSecrets, removeTestInvite } from "../e2e-preview/hosted.ts";
 import { stopWorkspace } from "../workspace/stop.ts";
 import { check, trackingGateway } from "./e2e-checks.ts";
 import { type ClientEnv, ownSshConfigHash, runClient, ssh, startAppRoutes, startForward, timed } from "./ssh-e2e-helpers.ts";
@@ -28,6 +29,38 @@ async function fetchForwarded(attempt = 1): Promise<string | null> {
 
 async function invite(deps: Deps): Promise<string> {
   return (await createInvite(deps, { name: "SSH E2E Candidate", email: "ssh-e2e@example.com" })).token;
+}
+
+/** Where the routes run: in this process on local stores, or on a deployed Preview with the hosted stores. */
+interface Target {
+  readonly origin: string;
+  readonly stores: Stores;
+  /** Headers every request to the app needs (the Preview's bypass secret). */
+  readonly headers: Readonly<Record<string, string>>;
+  readonly close: () => void;
+  /** After the run: hosted test data is deleted; local data goes with the temp folder. */
+  readonly forget: (token: string) => Promise<void>;
+}
+
+async function localTarget(folder: string): Promise<Target> {
+  process.env.DATA_DIR = join(folder, "data");
+  const { origin, server } = await startAppRoutes();
+  return { origin, stores: createLocalStores(process.env.DATA_DIR), headers: {}, close: () => server.close(), forget: async () => {} };
+}
+
+function previewTarget(url: string): Target {
+  const { bypass } = previewSecrets();
+  // The client sends it to the protected Preview; candidates never set it.
+  process.env.CODING_ASSESSMENT_BYPASS = bypass;
+  return { origin: new URL(url).origin, stores: hostedStores(), headers: { "x-vercel-protection-bypass": bypass }, close: () => {}, forget: removeTestInvite };
+}
+
+function previewUrl(): string | null {
+  const at = process.argv.indexOf("--preview");
+  if (at === -1) return null;
+  const url = process.argv[at + 1];
+  if (url === undefined || !url.startsWith("https://")) throw new Error("--preview needs the Preview's https:// URL");
+  return url;
 }
 
 async function clockOf(deps: Deps, token: string): Promise<string | null> {
@@ -56,8 +89,8 @@ async function checkForward(env: ClientEnv, alias: string, token: string, origin
   }
 }
 
-async function runFlow(deps: Deps, env: ClientEnv, origin: string, times: Map<string, number>): Promise<void> {
-  const token = await invite(deps);
+async function runFlow(deps: Deps, env: ClientEnv, target: Target, token: string, times: Map<string, number>): Promise<void> {
+  const { origin } = target;
   const alias = aliasFor(token);
   await timed(times, "boot", () => bootWorkspace(deps, token));
   check((await clockOf(deps, token)) === null, "after boot the clock has not started");
@@ -68,7 +101,7 @@ async function runFlow(deps: Deps, env: ClientEnv, origin: string, times: Map<st
   await workInWorkspace(env, alias, times);
   await checkForward(env, alias, token, origin);
 
-  const open = await fetch(`${origin}/c/${token}/open`, { redirect: "manual" });
+  const open = await fetch(`${origin}/c/${token}/open`, { redirect: "manual", headers: target.headers });
   check(open.status === 303 && (open.headers.get("location") ?? "").includes("tkn="), "Open workspace redirects to the browser editor");
 
   const submitted = await timed(times, "submit", () => submitAssessment(deps, token, "candidate"));
@@ -87,23 +120,25 @@ async function main(): Promise<void> {
   const config = loadConfig();
   if (config.snapshotId === undefined) throw new Error("Set WORKSPACE_SNAPSHOT_ID to a snapshot with sshd (pnpm snapshots)");
   const folder = await mkdtemp(join(tmpdir(), "ssh-e2e-"));
-  process.env.DATA_DIR = join(folder, "data");
+  const preview = previewUrl();
+  const target = preview === null ? await localTarget(folder) : previewTarget(preview);
   const tracked = trackingGateway(createSandboxGateway({ snapshotId: config.snapshotId }));
-  const deps: Deps = { ...createLocalStores(process.env.DATA_DIR), workspaces: tracked.gateway, now: () => new Date(), timeLimitMs: config.timeLimitMs };
+  const deps: Deps = { ...target.stores, workspaces: tracked.gateway, now: () => new Date(), timeLimitMs: config.timeLimitMs };
   const before = await ownSshConfigHash();
-  const { origin, server } = await startAppRoutes();
-  const packed = process.argv.includes("--packed") ? { tarballUrl: `${origin}${CLIENT_TARBALL_PATH}`, npmCache: join(folder, "npm-cache") } : null;
+  const packed = process.argv.includes("--packed") ? { tarballUrl: `${target.origin}${CLIENT_TARBALL_PATH}`, npmCache: join(folder, "npm-cache") } : null;
   const env: ClientEnv = { home: join(folder, "home"), sshConfig: join(folder, "ssh_config"), packed };
-  console.log(`  client: ${packed === null ? "cli/src from the repo" : `npx ${packed.tarballUrl}`}`);
+  console.log(`  app: ${target.origin}; client: ${packed === null ? "cli/src from the repo" : `npx ${packed.tarballUrl}`}`);
   const times = new Map<string, number>();
+  const token = await invite(deps);
   try {
-    await runFlow(deps, env, origin, times);
+    await runFlow(deps, env, target, token, times);
     check((await ownSshConfigHash()) === before, "~/.ssh/config untouched");
     times.forEach((ms, label) => console.log(`  ${label}: ${(ms / 1_000).toFixed(1)}s`));
   } finally {
-    server.close();
+    target.close();
     await Promise.allSettled(tracked.created().map((id) => stopWorkspace(id)));
     console.log(`  cleanup: stop requested for ${tracked.created().length} sandbox(es)`);
+    await target.forget(token);
     await rm(folder, { recursive: true, force: true });
   }
 }
