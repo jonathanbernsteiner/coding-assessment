@@ -21,7 +21,7 @@
     "test:e2e": "playwright test",
     "spike": "node --env-file=.env.local scripts/spike.ts",
     "snapshots": "node --env-file=.env.local scripts/prepare-snapshots.ts",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
   },
   "dependencies": {
     "@supabase/supabase-js": "2.117.3",
