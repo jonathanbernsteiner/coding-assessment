@@ -16,6 +16,8 @@ const MAX_WALKTHROUGH_SECONDS = 600;
 const MIN_REVIEWER_PASSWORD_LENGTH = 12;
 const DEFAULT_FFMPEG_PATH = "ffmpeg";
 const DEFAULT_FFPROBE_PATH = "ffprobe";
+export const STORAGE_BACKENDS = ["local", "supabase"] as const;
+export const MEDIA_TOOL_HOSTS = ["local", "sandbox"] as const;
 
 /** Unset and empty variables both count as missing. */
 const optional = <T extends z.ZodType>(schema: T) =>
@@ -44,6 +46,14 @@ const envSchema = z.object({
   /** ffmpeg and ffprobe cut the answer clips; both default to the ones on PATH. */
   FFMPEG_PATH: optional(z.string().min(1)),
   FFPROBE_PATH: optional(z.string().min(1)),
+  /** Where ffmpeg runs: on this machine (default) or in a Vercel Sandbox (hosting). */
+  MEDIA_TOOLS: optional(z.enum(MEDIA_TOOL_HOSTS)),
+  /** Media sandbox snapshot with ffmpeg installed (pnpm snapshots); without it, every job installs ffmpeg first. */
+  MEDIA_SNAPSHOT_ID: optional(z.string().min(1)),
+  /** local (default): files under DATA_DIR. supabase: Postgres tables and the private bucket. */
+  STORAGE_BACKEND: optional(z.enum(STORAGE_BACKENDS)),
+  SUPABASE_URL: optional(z.url()),
+  SUPABASE_SERVICE_ROLE_KEY: optional(z.string().min(1)),
 });
 type EnvVars = z.infer<typeof envSchema>;
 
@@ -64,7 +74,13 @@ export interface TranscriptionConfig {
   readonly transcribeModel: string;
   readonly ffmpegPath: string;
   readonly ffprobePath: string;
+  readonly mediaTools: (typeof MEDIA_TOOL_HOSTS)[number];
+  readonly mediaSnapshotId: string | undefined;
 }
+
+export type StorageConfig =
+  | { readonly backend: "local"; readonly dataDir: string }
+  | { readonly backend: "supabase"; readonly url: string; readonly serviceRoleKey: string };
 
 export interface AppConfig {
   readonly timeLimitMs: number;
@@ -75,6 +91,7 @@ export interface AppConfig {
   readonly walkthrough: WalkthroughTiming;
   readonly reviewerPassword: string | undefined;
   readonly transcription: TranscriptionConfig;
+  readonly storage: StorageConfig;
 }
 
 function transcriptionConfig(vars: EnvVars): TranscriptionConfig {
@@ -82,7 +99,17 @@ function transcriptionConfig(vars: EnvVars): TranscriptionConfig {
     transcribeModel: vars.TRANSCRIBE_MODEL ?? DEFAULT_TRANSCRIBE_MODEL,
     ffmpegPath: vars.FFMPEG_PATH ?? DEFAULT_FFMPEG_PATH,
     ffprobePath: vars.FFPROBE_PATH ?? DEFAULT_FFPROBE_PATH,
+    mediaTools: vars.MEDIA_TOOLS ?? "local",
+    mediaSnapshotId: vars.MEDIA_SNAPSHOT_ID,
   };
+}
+
+function storageConfig(vars: EnvVars, dataDir: string): StorageConfig {
+  if (vars.STORAGE_BACKEND !== "supabase") return { backend: "local", dataDir };
+  if (vars.SUPABASE_URL === undefined || vars.SUPABASE_SERVICE_ROLE_KEY === undefined) {
+    throw new Error("Invalid environment: STORAGE_BACKEND=supabase needs SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY");
+  }
+  return { backend: "supabase", url: vars.SUPABASE_URL, serviceRoleKey: vars.SUPABASE_SERVICE_ROLE_KEY };
 }
 
 export function loadConfig(env: Readonly<Record<string, string | undefined>> = process.env): AppConfig {
@@ -92,14 +119,16 @@ export function loadConfig(env: Readonly<Record<string, string | undefined>> = p
     throw new Error(`Invalid environment: ${problems.join("; ")}`);
   }
   const vars = parsed.data;
+  const dataDir = vars.DATA_DIR ?? join(process.cwd(), DATA_DIR_NAME);
   return {
     timeLimitMs: vars.TIME_LIMIT_SECONDS === undefined ? DEFAULT_TIME_LIMIT_MS : vars.TIME_LIMIT_SECONDS * SECOND_MS,
-    dataDir: vars.DATA_DIR ?? join(process.cwd(), DATA_DIR_NAME),
+    dataDir,
     appBaseUrl: vars.APP_BASE_URL ?? DEFAULT_APP_BASE_URL,
     snapshotId: vars.WORKSPACE_SNAPSHOT_ID,
     cronSecret: vars.CRON_SECRET,
     walkthrough: walkthroughTiming(vars),
     reviewerPassword: vars.REVIEWER_PASSWORD,
     transcription: transcriptionConfig(vars),
+    storage: storageConfig(vars, dataDir),
   };
 }

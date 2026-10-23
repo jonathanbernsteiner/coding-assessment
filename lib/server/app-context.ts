@@ -3,7 +3,7 @@ import type { Invite } from "../invite/schema.ts";
 import { inviteTokenSchema } from "../invite/schema.ts";
 import type { Deps } from "../services/deps.ts";
 import { syncInvite } from "../services/sync.ts";
-import { createLocalStores } from "../storage/stores.ts";
+import { createStores } from "../storage/stores.ts";
 import { createSandboxGateway } from "../workspace-gateway.ts";
 
 export interface AppContext {
@@ -15,7 +15,7 @@ export interface AppContext {
 export function appContext(): AppContext {
   const config = loadConfig();
   const deps: Deps = {
-    ...createLocalStores(config.dataDir),
+    ...createStores(config.storage),
     workspaces: createSandboxGateway({ snapshotId: config.snapshotId }),
     now: () => new Date(),
     timeLimitMs: config.timeLimitMs,

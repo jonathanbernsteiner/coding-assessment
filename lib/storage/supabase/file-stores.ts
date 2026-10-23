@@ -1,0 +1,92 @@
+/**
+ * Submission files, recording chunks and answer clips in the private bucket. Paths mirror the
+ * local folders: submissions/<token>/<name>, recordings/<token>/take-<n>/<track>-<seq>.chunk,
+ * media/<token>/<name>. Keys stored on invites and transcripts stay `<token>/<name>`, as locally.
+ */
+import { readFile } from "node:fs/promises";
+import { inviteTokenSchema } from "../../invite/schema.ts";
+import { type ChunkParams, chunkParamsSchema } from "../../walkthrough/schema.ts";
+import { ARTIFACT_NAMES, type ArtifactName, type ArtifactStore, parseArtifactKey } from "../artifact-store.ts";
+import { type MediaStore, parseMediaKey } from "../media-store.ts";
+import { chunkFile, chunkOf, compareChunks, type RecordingStore, takeFolder } from "../recording-store.ts";
+import type { Bucket } from "./bucket.ts";
+
+const SUBMISSIONS = "submissions";
+const RECORDINGS = "recordings";
+const MEDIA = "media";
+const OCTET_STREAM = "application/octet-stream";
+
+const ARTIFACT_TYPES: Readonly<Record<ArtifactName, string>> = {
+  [ARTIFACT_NAMES.notes]: "text/markdown; charset=utf-8",
+  [ARTIFACT_NAMES.gitLog]: "text/plain; charset=utf-8",
+  [ARTIFACT_NAMES.tarball]: "application/gzip",
+};
+
+function checkedToken(token: string): string {
+  const parsed = inviteTokenSchema.safeParse(token);
+  if (!parsed.success) throw new Error("Refusing an invite token that is not 64 hex characters");
+  return parsed.data;
+}
+
+export function createSupabaseArtifactStore(bucket: Bucket): ArtifactStore {
+  const pathOf = (key: string) => {
+    const { token, name } = parseArtifactKey(key);
+    return `${SUBMISSIONS}/${token}/${name}`;
+  };
+
+  return {
+    async put(token, name, content) {
+      const key = `${token}/${name}`;
+      await bucket.put(pathOf(key), content, ARTIFACT_TYPES[name]);
+      return { key, bytes: content.byteLength };
+    },
+    get: (key) => bucket.get(pathOf(key)),
+  };
+}
+
+export function createSupabaseRecordingStore(bucket: Bucket): RecordingStore {
+  const folderOf = (token: string) => `${RECORDINGS}/${checkedToken(token)}/`;
+  const pathOf = (token: string, chunk: ChunkParams) => {
+    const { take, track, seq } = chunkParamsSchema.parse(chunk);
+    return `${folderOf(token)}${takeFolder(take)}/${chunkFile(track, seq)}`;
+  };
+
+  return {
+    async putChunk(token, chunk, content) {
+      await bucket.put(pathOf(token, chunk), content, OCTET_STREAM);
+      return { ...chunk, bytes: content.byteLength };
+    },
+    async listChunks(token) {
+      const folder = folderOf(token);
+      const chunks = (await bucket.list(folder)).map((object) => {
+        const [take = "", file = "", ...rest] = object.path.slice(folder.length).split("/");
+        return rest.length === 0 ? chunkOf(take, file, object.bytes) : null;
+      });
+      return chunks.filter((chunk) => chunk !== null).sort(compareChunks);
+    },
+    getChunk: (token, chunk) => bucket.get(pathOf(token, chunk)),
+    deleteRecording: (token) => bucket.removeAll(folderOf(token)),
+  };
+}
+
+export function createSupabaseMediaStore(bucket: Bucket): MediaStore {
+  const pathOf = (key: string) => {
+    const { token, name } = parseMediaKey(key);
+    return `${MEDIA}/${token}/${name}`;
+  };
+  const typeOf = (name: string) => (name.endsWith(".mp3") ? "audio/mpeg" : "video/mp4");
+
+  return {
+    async putFile(token, name, sourcePath) {
+      const key = `${token}/${name}`;
+      const content = await readFile(sourcePath);
+      await bucket.put(pathOf(key), content, typeOf(name));
+      return { key, bytes: content.byteLength };
+    },
+    size: (key) => bucket.size(pathOf(key)),
+    read: (key) => bucket.get(pathOf(key)),
+    stream: (key, range) => bucket.readRange(pathOf(key), range),
+    deleteAll: (token) => bucket.removeAll(`${MEDIA}/${checkedToken(token)}/`),
+    playbackUrl: (key, expiresInSeconds) => bucket.signedUrl(pathOf(key), expiresInSeconds),
+  };
+}

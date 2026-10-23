@@ -4,18 +4,9 @@ import { join } from "node:path";
 import { Readable } from "node:stream";
 import { inviteTokenSchema } from "../invite/schema.ts";
 import { hasErrorCode } from "./fs-errors.ts";
-import { MEDIA_NAME_PATTERN, type MediaStore } from "./media-store.ts";
+import { type MediaStore, parseMediaKey as parseKey } from "./media-store.ts";
 
 const MEDIA_FOLDER = "media";
-
-/** Keys are `<token>/<name>`; both parts are checked so a key can never leave the folder. */
-function parseKey(key: string): { readonly token: string; readonly name: string } {
-  const [token = "", name = "", ...rest] = key.split("/");
-  if (rest.length > 0 || !inviteTokenSchema.safeParse(token).success || !MEDIA_NAME_PATTERN.test(name)) {
-    throw new Error(`Not a media key: ${key}`);
-  }
-  return { token, name };
-}
 
 /** Local dev store: `<dataDir>/media/<token>/<name>`. */
 export function createLocalMediaStore(dataDir: string): MediaStore {
@@ -65,5 +56,8 @@ export function createLocalMediaStore(dataDir: string): MediaStore {
       if (!inviteTokenSchema.safeParse(token).success) throw new Error("Refusing an invite token that is not 64 hex characters");
       await rm(join(root, token), { recursive: true, force: true });
     },
+
+    // The reviewer route streams local files with byte ranges itself.
+    playbackUrl: async () => null,
   };
 }

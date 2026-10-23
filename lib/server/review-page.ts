@@ -4,13 +4,13 @@ import { hasStatus, type Invite, type InviteStatus } from "../invite/schema.ts";
 import { reviewIdFor } from "../review/identity.ts";
 import { type SubmissionStatus, submissionStatus } from "../review/status.ts";
 import { loadSubmittedFiles } from "../services/submitted-files.ts";
-import { createLocalStores, type Stores } from "../storage/stores.ts";
+import { createStores, type Stores } from "../storage/stores.ts";
 import type { SubmittedFile } from "../submission/files.ts";
 import type { TranscriptRecord } from "../transcription/record.ts";
 
 /** Storage for the reviewer pages. Cheap: nothing here opens a connection. */
 export function reviewerStores(): Stores {
-  return createLocalStores(loadConfig().dataDir);
+  return createStores(loadConfig().storage);
 }
 
 export const REVIEW_TABS = ["overview", "code", "video"] as const;

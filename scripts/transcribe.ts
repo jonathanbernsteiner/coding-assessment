@@ -10,7 +10,7 @@ import { errorMessage } from "../lib/log.ts";
 import { reviewIdFor } from "../lib/review/identity.ts";
 import { createTranscriptionDeps } from "../lib/server/transcription-context.ts";
 import { transcribeWalkthrough } from "../lib/services/transcription.ts";
-import { createLocalStores } from "../lib/storage/stores.ts";
+import { createStores } from "../lib/storage/stores.ts";
 import type { TranscriptRecord } from "../lib/transcription/record.ts";
 
 const USAGE = "Usage: pnpm transcribe <invite token>";
@@ -27,7 +27,7 @@ async function main(): Promise<void> {
 
   const config = loadConfig();
   console.log(`Cutting the answers and transcribing them with ${config.transcription.transcribeModel}…`);
-  const { record } = await transcribeWalkthrough(createTranscriptionDeps(config, createLocalStores(config.dataDir)), token.data, "force");
+  const { record } = await transcribeWalkthrough(createTranscriptionDeps(config, createStores(config.storage)), token.data, "force");
   console.log(summary(record));
   console.log(`Review: ${new URL(`/r/${reviewIdFor(token.data)}?tab=video`, config.appBaseUrl).toString()}`);
   if (record.status !== "ready") process.exitCode = 1;

@@ -1,4 +1,4 @@
-import type { ArtifactRef } from "../invite/schema.ts";
+import { type ArtifactRef, inviteTokenSchema } from "../invite/schema.ts";
 
 /** The files a submission stores, by their stored name. */
 export const ARTIFACT_NAMES = {
@@ -7,10 +7,19 @@ export const ARTIFACT_NAMES = {
   tarball: "repo.tar.gz",
 } as const;
 export type ArtifactName = (typeof ARTIFACT_NAMES)[keyof typeof ARTIFACT_NAMES];
+const KNOWN_NAMES: ReadonlySet<string> = new Set(Object.values(ARTIFACT_NAMES));
+
+/** Keys are `<token>/<name>`; both parts are checked so a key can never leave its folder. */
+export function parseArtifactKey(key: string): { readonly token: string; readonly name: string } {
+  const [token = "", name = "", ...rest] = key.split("/");
+  if (rest.length > 0 || !inviteTokenSchema.safeParse(token).success || !KNOWN_NAMES.has(name)) {
+    throw new Error(`Not a submission artifact key: ${key}`);
+  }
+  return { token, name };
+}
 
 /**
- * Where submitted files live. Local folder for dev; Vercel Blob or similar later,
- * behind the same two methods.
+ * Where submitted files live: a local folder for dev, the private Supabase bucket when hosted.
  */
 export interface ArtifactStore {
   put(token: string, name: ArtifactName, content: Buffer): Promise<ArtifactRef>;

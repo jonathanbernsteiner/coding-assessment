@@ -3,7 +3,7 @@ import { loadConfig } from "../config.ts";
 import { logError } from "../log.ts";
 import { attempt, tokenHint } from "../services/common.ts";
 import { transcribeWalkthrough } from "../services/transcription.ts";
-import { createLocalStores } from "../storage/stores.ts";
+import { createStores } from "../storage/stores.ts";
 import { createTranscriptionDeps } from "./transcription-context.ts";
 
 /**
@@ -14,7 +14,7 @@ export function transcribeAfterResponse(token: string): void {
   after(async () => {
     const done = await attempt(async () => {
       const config = loadConfig();
-      return transcribeWalkthrough(createTranscriptionDeps(config, createLocalStores(config.dataDir)), token, "auto");
+      return transcribeWalkthrough(createTranscriptionDeps(config, createStores(config.storage)), token, "auto");
     });
     if (!done.ok) logError(`Automatic transcription of invite ${tokenHint(token)}`, done.error);
   });

@@ -10,3 +10,6 @@ next-env.d.ts
 *.tsbuildinfo
 test-results
 playwright-report
+
+# Supabase CLI state (linked project, versions)
+supabase/.temp

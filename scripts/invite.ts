@@ -9,7 +9,7 @@ import { formatDeadline } from "../lib/invite/deadline.ts";
 import { candidateLink } from "../lib/invite/new-invite.ts";
 import { errorMessage } from "../lib/log.ts";
 import { createInvite } from "../lib/services/create-invite.ts";
-import { createLocalStores } from "../lib/storage/stores.ts";
+import { createStores } from "../lib/storage/stores.ts";
 
 const USAGE = 'Usage: pnpm invite "<name>" <email>';
 
@@ -26,7 +26,7 @@ async function main(): Promise<void> {
   const [name, email] = args;
 
   const config = loadConfig();
-  const { invites } = createLocalStores(config.dataDir);
+  const { invites } = createStores(config.storage);
   const invite = await createInvite({ invites, now: () => new Date() }, { name, email });
 
   console.log(`Invite for ${invite.name} <${invite.email}>`);
