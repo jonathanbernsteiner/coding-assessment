@@ -3,3 +3,8 @@
 .vercel
 .env*
 node_modules
+.data
+.next
+coverage
+next-env.d.ts
+*.tsbuildinfo

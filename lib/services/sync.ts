@@ -1,0 +1,43 @@
+import { hasStatus, type Invite, type InviteStatus } from "../invite/schema.ts";
+import { isTimeUp } from "../invite/timer.ts";
+import { logError } from "../log.ts";
+import { findInvite, tokenHint } from "./common.ts";
+import type { Deps } from "./deps.ts";
+import { submitAssessment } from "./submit.ts";
+
+/** Invites that may still need an automatic submit. */
+const OPEN_STATUSES: readonly InviteStatus[] = ["active", "resetting", "submitting"];
+
+function isDue(invite: Invite, deps: Deps): boolean {
+  return hasStatus(invite, "active") && isTimeUp(invite.state.startedAt, deps.now(), deps.timeLimitMs);
+}
+
+/**
+ * Runs on every request for an invite: settles crashed claims and, once the time
+ * limit has passed without a submit, submits automatically. Null for an unknown token.
+ */
+export async function syncInvite(deps: Deps, token: string): Promise<Invite | null> {
+  const invite = await findInvite(deps, token);
+  if (invite === null || !isDue(invite, deps)) return invite;
+  return submitAssessment(deps, token, "time_up");
+}
+
+export interface SweepResult {
+  readonly checked: number;
+  readonly submitted: number;
+  readonly failed: number;
+}
+
+/** For a cron: syncs every open invite, so time-up submits also happen when nobody has the page open. */
+export async function sweepDueInvites(deps: Deps): Promise<SweepResult> {
+  const open = await deps.invites.listByStatus(OPEN_STATUSES);
+  const results = await Promise.allSettled(open.map((invite) => syncInvite(deps, invite.token)));
+  results.forEach((result, index) => {
+    if (result.status === "rejected") logError(`Sweep invite ${tokenHint(open[index].token)}`, result.reason);
+  });
+  return {
+    checked: open.length,
+    submitted: results.filter((r) => r.status === "fulfilled" && r.value?.state.status === "submitted").length,
+    failed: results.filter((r) => r.status === "rejected").length,
+  };
+}

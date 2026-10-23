@@ -1,0 +1,25 @@
+import { randomBytes } from "node:crypto";
+import { inviteDeadline } from "./deadline.ts";
+import { INVITE_TOKEN_BYTES, type Invite, type NewInviteInput } from "./schema.ts";
+
+export function newInviteToken(): string {
+  return randomBytes(INVITE_TOKEN_BYTES).toString("hex");
+}
+
+/** A fresh invite: not started, deadline 7 days out at 11:59 PM PT. */
+export function buildInvite(input: NewInviteInput, now: Date, token: string = newInviteToken()): Invite {
+  return {
+    token,
+    name: input.name,
+    email: input.email,
+    createdAt: now.toISOString(),
+    deadline: inviteDeadline(now).toISOString(),
+    version: 0,
+    state: { status: "invited", lastError: null },
+  };
+}
+
+/** The link the candidate opens. */
+export function candidateLink(appBaseUrl: string, token: string): string {
+  return new URL(`/c/${token}`, appBaseUrl).toString();
+}

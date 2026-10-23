@@ -1,0 +1,32 @@
+import { hasStatus, type Invite } from "../invite/schema.ts";
+import { isTimeUp } from "../invite/timer.ts";
+import { beginReset, completeReset, failReset } from "../invite/transitions.ts";
+import { logError } from "../log.ts";
+import { attempt, claim, commit, requireInvite, stopQuietly, tokenHint } from "./common.ts";
+import type { Deps } from "./deps.ts";
+import { USER_MESSAGES } from "./errors.ts";
+
+/**
+ * Stops the candidate's sandbox and boots a fresh one from the starter repo.
+ * The clock keeps running; once time is up there is nothing left to reset.
+ */
+export async function resetWorkspace(deps: Deps, token: string): Promise<Invite> {
+  const invite = await requireInvite(deps, token);
+  if (!hasStatus(invite, "active") || isTimeUp(invite.state.startedAt, deps.now(), deps.timeLimitMs)) {
+    return invite;
+  }
+  const resetting = await claim(deps, invite, beginReset(invite, deps.now()));
+  if (resetting === null) return requireInvite(deps, token);
+
+  const { previous } = resetting.state;
+  if (previous !== null) await stopQuietly(deps, previous.sandboxId, "a reset");
+
+  const created = await attempt(() => deps.workspaces.create());
+  if (!created.ok) {
+    logError(`Reset workspace for invite ${tokenHint(token)}`, created.error);
+    return (await commit(deps, resetting, failReset(resetting, USER_MESSAGES.resetFailed))).invite;
+  }
+  const result = await commit(deps, resetting, completeReset(resetting, created.value));
+  if (!result.saved) await stopQuietly(deps, created.value.sandboxId, "an overtaken reset");
+  return result.invite;
+}

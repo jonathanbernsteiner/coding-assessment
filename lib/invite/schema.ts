@@ -1,0 +1,96 @@
+import { z } from "zod";
+
+/** 32 random bytes as hex: the only secret in a candidate link. */
+export const INVITE_TOKEN_BYTES = 32;
+export const INVITE_TOKEN_PATTERN = /^[0-9a-f]{64}$/;
+export const inviteTokenSchema = z.string().regex(INVITE_TOKEN_PATTERN, "Invalid invite token");
+
+export const SUBMIT_REASONS = ["candidate", "time_up"] as const;
+export type SubmitReason = (typeof SUBMIT_REASONS)[number];
+
+const MAX_NAME_LENGTH = 200;
+const isoDate = z.iso.datetime();
+
+const workspaceSchema = z.object({
+  sandboxId: z.string().min(1),
+  /** Opens VS Code in the browser. Holds the editor's connection token. */
+  url: z.url(),
+});
+export type WorkspaceRef = z.infer<typeof workspaceSchema>;
+
+const artifactRefSchema = z.object({
+  key: z.string().min(1),
+  bytes: z.number().int().nonnegative(),
+});
+export type ArtifactRef = z.infer<typeof artifactRefSchema>;
+
+const submissionSchema = z.object({
+  notes: artifactRefSchema.nullable(),
+  gitLog: artifactRefSchema,
+  tarball: artifactRefSchema,
+});
+export type Submission = z.infer<typeof submissionSchema>;
+
+const reasonSchema = z.enum(SUBMIT_REASONS);
+
+/**
+ * Where an invite stands. booting, resetting and submitting are claims held while
+ * a sandbox call runs; a claim older than OPERATION_STALE_MS counts as failed.
+ */
+const stateSchema = z.discriminatedUnion("status", [
+  z.object({ status: z.literal("invited"), lastError: z.string().nullable() }),
+  z.object({ status: z.literal("booting"), since: isoDate }),
+  z.object({
+    status: z.literal("active"),
+    startedAt: isoDate,
+    workspace: workspaceSchema.nullable(),
+    lastError: z.string().nullable(),
+  }),
+  z.object({
+    status: z.literal("resetting"),
+    startedAt: isoDate,
+    since: isoDate,
+    previous: workspaceSchema.nullable(),
+  }),
+  z.object({
+    status: z.literal("submitting"),
+    startedAt: isoDate,
+    since: isoDate,
+    reason: reasonSchema,
+    workspace: workspaceSchema.nullable(),
+  }),
+  z.object({
+    status: z.literal("submitted"),
+    startedAt: isoDate,
+    submittedAt: isoDate,
+    reason: reasonSchema,
+    submission: submissionSchema.nullable(),
+    /** Why nothing could be collected; null when the submission was stored. */
+    collectionError: z.string().nullable(),
+  }),
+]);
+
+export const inviteSchema = z.object({
+  token: inviteTokenSchema,
+  name: z.string().trim().min(1).max(MAX_NAME_LENGTH),
+  email: z.email(),
+  createdAt: isoDate,
+  deadline: isoDate,
+  /** Raised by one on every saved change; saves compare it to detect a concurrent change. */
+  version: z.number().int().nonnegative(),
+  state: stateSchema,
+});
+
+export const newInviteInputSchema = inviteSchema.pick({ name: true, email: true });
+export type NewInviteInput = z.infer<typeof newInviteInputSchema>;
+
+export type Invite = z.infer<typeof inviteSchema>;
+export type InviteState = Invite["state"];
+export type InviteStatus = InviteState["status"];
+export type InviteIn<S extends InviteStatus> = Omit<Invite, "state"> & {
+  readonly state: Extract<InviteState, { status: S }>;
+};
+
+export function hasStatus<S extends InviteStatus>(invite: Invite, ...statuses: readonly S[]): invite is InviteIn<S> {
+  return (statuses as readonly InviteStatus[]).includes(invite.state.status);
+}
