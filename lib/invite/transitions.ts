@@ -2,6 +2,7 @@
  * Pure state transitions of an invite. Each returns a new invite with the version raised by one;
  * none touches storage or sandboxes. The services decide when to apply them.
  */
+import type { Walkthrough } from "../walkthrough/schema.ts";
 import type { Invite, InviteIn, InviteState, Submission, SubmitReason, WorkspaceRef } from "./schema.ts";
 
 /** A boot, reset or submit claim older than this is treated as crashed and may be retried. */
@@ -92,7 +93,13 @@ export function completeSubmit(
     reason: invite.state.reason,
     submission: outcome.submission,
     collectionError: outcome.collectionError,
+    walkthrough: null,
   });
+}
+
+/** Records a step of the video walkthrough; everything else about the submission stays. */
+export function withWalkthrough(invite: InviteIn<"submitted">, walkthrough: Walkthrough): InviteIn<"submitted"> {
+  return withState(invite, { ...invite.state, walkthrough });
 }
 
 /** Collection failed but the workspace still runs: back to active so the submit can be retried. */

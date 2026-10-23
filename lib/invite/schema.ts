@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { walkthroughSchema } from "../walkthrough/schema.ts";
 
 /** 32 random bytes as hex: the only secret in a candidate link. */
 export const INVITE_TOKEN_BYTES = 32;
@@ -67,6 +68,8 @@ const stateSchema = z.discriminatedUnion("status", [
     submission: submissionSchema.nullable(),
     /** Why nothing could be collected; null when the submission was stored. */
     collectionError: z.string().nullable(),
+    /** The video walkthrough after the submit; null until its first take starts. Older files lack it. */
+    walkthrough: walkthroughSchema.nullable().default(null),
   }),
 ]);
 
