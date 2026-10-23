@@ -7,8 +7,13 @@
   },
   "scripts": {
     "dev": "next dev",
-    "build": "next build",
+    "build:client": "node scripts/pack-client.ts",
+    "build": "node scripts/pack-client.ts && next build",
     "start": "next start",
+    "connect": "node cli/src/main.ts connect",
+    "disconnect": "node cli/src/main.ts disconnect",
+    "client": "node cli/src/main.ts",
+    "e2e:ssh": "node --env-file=.env.local scripts/ssh-e2e.ts",
     "invite": "node --env-file-if-exists=.env.local scripts/invite.ts",
     "invite:hosted": "node --env-file-if-exists=.env.local --env-file-if-exists=.env.hosted.local scripts/invite.ts",
     "transcribe": "node --env-file-if-exists=.env.local scripts/transcribe.ts",
@@ -21,7 +26,7 @@
     "test:e2e": "playwright test",
     "spike": "node --env-file=.env.local scripts/spike.ts",
     "snapshots": "node --env-file=.env.local scripts/prepare-snapshots.ts",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "tsc --noEmit && tsc -p cli/tsconfig.json --noEmit",
   },
   "dependencies": {
     "@supabase/supabase-js": "2.117.3",

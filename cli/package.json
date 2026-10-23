@@ -1,0 +1,16 @@
+{
+  "name": "coding-challenge",
+  "version": "0.1.0",
+  "description": "Connect VS Code, Cursor or a terminal to your hosted Coding Assessment assessment workspace over SSH.",
+  "license": "UNLICENSED",
+  "type": "module",
+  "bin": {
+    "coding-challenge": "dist/main.js"
+  },
+  "files": [
+    "dist"
+  ],
+  "engines": {
+    "node": ">=22"
+  }
+}
