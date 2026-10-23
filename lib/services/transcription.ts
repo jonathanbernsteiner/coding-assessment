@@ -20,6 +20,8 @@ import { InviteNotFoundError, UserFacingError } from "./errors.ts";
 
 /** A transcription claim older than this belongs to a crashed run and may be taken over. */
 export const TRANSCRIPTION_STALE_MS = 30 * 60_000;
+/** Automatic tries per walkthrough version (the trigger, then cron retries); a redo by hand starts over. */
+export const MAX_AUTO_ATTEMPTS = 3;
 const UNEXPECTED_FAILURE = "Transcription failed unexpectedly. Check the server log, then transcribe again.";
 
 export interface TranscriptionDeps {
@@ -61,11 +63,20 @@ async function transcribableInvite(deps: TranscriptionDeps, token: string): Prom
   return invite;
 }
 
-function newClaim(deps: TranscriptionDeps, invite: InviteIn<"submitted">): TranscriptRecord {
+export const attemptOf = (record: TranscriptRecord): number => record.attempt ?? 1;
+
+/** The try a new run is: the next one for the same walkthrough version, else the first. */
+function nextAttempt(current: TranscriptRecord | null, version: string, mode: TranscribeMode): number {
+  if (mode === "force" || current === null || current.walkthroughVersion !== version) return 1;
+  return attemptOf(current) + 1;
+}
+
+function newClaim(deps: TranscriptionDeps, invite: InviteIn<"submitted">, attempt: number): TranscriptRecord {
   return {
     token: invite.token,
     walkthroughVersion: walkthroughVersionOf(invite),
     runId: (deps.newRunId ?? randomUUID)(),
+    attempt,
     status: "transcribing",
     startedAt: deps.now().toISOString(),
     finishedAt: null,
@@ -108,7 +119,8 @@ async function run(deps: TranscriptionDeps, invite: InviteIn<"submitted">, claim
 /** Transcribes the walkthrough behind `token`. Throws only for unknown invites and missing walkthroughs. */
 export async function transcribeWalkthrough(deps: TranscriptionDeps, token: string, mode: TranscribeMode): Promise<TranscribeOutcome> {
   const invite = await transcribableInvite(deps, token);
-  const claimed = newClaim(deps, invite);
+  const version = walkthroughVersionOf(invite);
+  const claimed = newClaim(deps, invite, nextAttempt(await deps.transcripts.get(token), version, mode));
   const canReplace = mode === "force" ? () => true : (current: TranscriptRecord | null) => needsTranscription(current, claimed.walkthroughVersion, deps.now());
   if (!(await deps.transcripts.claim(claimed, canReplace))) {
     const current = await deps.transcripts.get(token);

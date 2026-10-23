@@ -18,6 +18,8 @@ export const transcriptRecordSchema = z.object({
   walkthroughVersion: z.string().regex(WALKTHROUGH_VERSION_PATTERN),
   /** The run that owns this record; only that run may save its outcome. */
   runId: z.uuid(),
+  /** Which automatic try this run is for its walkthrough version (1 when missing, as in older records). */
+  attempt: z.number().int().positive().optional(),
   status: z.enum(TRANSCRIPT_RECORD_STATUSES),
   startedAt: isoDate,
   finishedAt: isoDate.nullable(),
