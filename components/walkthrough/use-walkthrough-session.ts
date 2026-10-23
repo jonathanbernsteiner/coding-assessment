@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { IDLE_STATUS, type QueueStatus } from "../../lib/walkthrough/client/send-queue.ts";
 import {
   createSessionController,
@@ -9,6 +9,7 @@ import {
 } from "../../lib/walkthrough/client/session-controller.ts";
 import type { Run } from "../../lib/walkthrough/sequence.ts";
 import type { WalkthroughTiming } from "../../lib/walkthrough/timing.ts";
+import { useFlushOnLeave } from "./use-flush-on-leave.ts";
 
 /** How often the question timers are checked while recording. */
 const SEQUENCE_TICK_MS = 250;
@@ -63,6 +64,7 @@ export function useWalkthroughSession(token: string, timing: WalkthroughTiming, 
   }, [stage, controller]);
 
   useEffect(() => () => controller.dispose(), [controller]);
+  useFlushOnLeave(stage === "recording", useCallback(() => controller.flush(), [controller]));
 
   useEffect(() => {
     if (!BUSY_STAGES.has(stage)) return;

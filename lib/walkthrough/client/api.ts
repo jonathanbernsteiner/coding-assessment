@@ -8,6 +8,11 @@ const EVENT_TIMEOUT_MS = 20_000;
 const CHUNK_TIMEOUT_MS = 60_000;
 const HTTP_CLIENT_ERROR = 400;
 const HTTP_SERVER_ERROR = 500;
+/**
+ * Browsers let a request outlive its page (keepalive) only up to 64 KiB of body in flight. Chunks
+ * that fit go up that way, so a chunk flushed as the page unloads still arrives.
+ */
+export const KEEPALIVE_MAX_BYTES = 60 * 1024;
 /** Client errors that are worth retrying: request timeout and rate limit. */
 const RETRYABLE_CLIENT_ERRORS: ReadonlySet<number> = new Set([408, 429]);
 
@@ -51,7 +56,7 @@ export async function uploadChunk(token: string, chunk: ChunkParams, blob: Blob)
   const query = new URLSearchParams({ take: String(chunk.take), track: chunk.track, seq: String(chunk.seq) });
   await request(
     `${walkthroughApiPath(token)}/chunks?${query.toString()}`,
-    { method: "POST", headers: { "content-type": blob.type || "application/octet-stream" }, body: blob },
+    { method: "POST", headers: { "content-type": blob.type || "application/octet-stream" }, body: blob, keepalive: blob.size <= KEEPALIVE_MAX_BYTES },
     CHUNK_TIMEOUT_MS,
   );
 }

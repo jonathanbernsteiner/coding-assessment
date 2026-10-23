@@ -6,6 +6,8 @@ import { afterEach, describe, expect, it } from "vitest";
 import { createLocalStores } from "../lib/storage/stores.ts";
 import { createClipCutter, RECORDING_MISSING } from "../lib/transcription/clips.ts";
 import { durationSeconds } from "../lib/transcription/ffmpeg.ts";
+import { NO_CLIPS } from "../lib/transcription/types.ts";
+import type { Walkthrough } from "../lib/walkthrough/schema.ts";
 import { hasFfmpeg, storeRecordedTake, TAKE_TOKEN as TOKEN, THREE_ANSWERS as WALKTHROUGH, TWO_PART_ANSWERS } from "./recorded-take.ts";
 
 const TOOLS = { ffmpegPath: "ffmpeg", ffprobePath: "ffprobe" };
@@ -58,5 +60,21 @@ describe.skipIf(!hasFfmpeg())("answer clips from a recorded take", () => {
     expect((await cutter.cut(TOKEN, WALKTHROUGH))[0]).toMatchObject({ status: "failed", error: RECORDING_MISSING });
     expect((await cutter.cut(TOKEN, { ...WALKTHROUGH, recordingDeletedAt: "2026-10-23T16:40:00.000Z" }))[0]?.error).toMatch(/deleted after the retention period/);
     expect(await cutter.cut(TOKEN, null)).toEqual([]);
+  }, FFMPEG_TEST_TIMEOUT_MS);
+
+  it("leaves an answer that starts after its take's video ended without video, and the others intact", async () => {
+    // A reload right after an answer started, before any of it was uploaded: the take holds nothing of the answer.
+    dataDir = await mkdtemp(join(tmpdir(), "clips-test-"));
+    const stores = createLocalStores(dataDir);
+    await storeRecordedTake(stores.recordings, dataDir);
+    const [first, second] = WALKTHROUGH.questions;
+    if (first === undefined || second === undefined) throw new Error("fixture changed");
+    const late = { index: 2, take: 1, shownAtMs: 11_000, answerStartedAtMs: 30_000, endedAtMs: null, endReason: "interrupted" as const };
+    const walkthrough: Walkthrough = { ...WALKTHROUGH, questions: [first, second, late] };
+
+    const answers = await createClipCutter({ recordings: stores.recordings, media: stores.media, tools: TOOLS }).cut(TOKEN, walkthrough);
+
+    expect(answers.map((answer) => answer.status).slice(0, 3)).toEqual(["pending", "silent", "failed"]);
+    expect(answers[2]).toMatchObject({ clips: NO_CLIPS, durationSeconds: null });
   }, FFMPEG_TEST_TIMEOUT_MS);
 });

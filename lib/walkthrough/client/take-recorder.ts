@@ -29,8 +29,19 @@ export interface RecordedChunk {
 export interface TakeRecorder {
   /** performance.now() when both recorders started: offset zero of this take. */
   readonly startedAtMs: number;
+  /**
+   * Hands over what both recorders hold right now as a chunk, instead of waiting for the next
+   * interval: before Next, and when the page is hidden or goes away (a reload must not lose the
+   * last seconds of an answer).
+   */
+  flush(): void;
   /** Resolves once both recorders handed over their last chunk. */
   stop(): Promise<void>;
+}
+
+interface RunningRecorder {
+  readonly flush: () => void;
+  readonly stop: () => Promise<void>;
 }
 
 export type MimeTypes = Take["mimeTypes"];
@@ -50,7 +61,7 @@ function startRecorder(
   options: MediaRecorderOptions,
   onChunk: (chunk: RecordedChunk) => void,
   onError: () => void,
-): () => Promise<void> {
+): RunningRecorder {
   const recorder = new MediaRecorder(stream, options);
   let seq = 0;
   recorder.ondataavailable = (event) => {
@@ -63,9 +74,14 @@ function startRecorder(
     recorder.onstop = () => resolve();
   });
   recorder.start(CHUNK_INTERVAL_MS);
-  return () => {
-    if (recorder.state !== "inactive") recorder.stop();
-    return stopped;
+  return {
+    flush: () => {
+      if (recorder.state === "recording") recorder.requestData();
+    },
+    stop: () => {
+      if (recorder.state !== "inactive") recorder.stop();
+      return stopped;
+    },
   };
 }
 
@@ -77,14 +93,14 @@ export function startTakeRecorder(
 ): TakeRecorder {
   const screenWithVoice = new MediaStream([...streams.screen.getVideoTracks(), ...streams.camera.getAudioTracks()]);
   const cameraOnly = new MediaStream(streams.camera.getVideoTracks());
-  const stopScreen = startRecorder(
+  const screen = startRecorder(
     "screen",
     screenWithVoice,
     { mimeType: mimeTypes.screen, videoBitsPerSecond: SCREEN_VIDEO_BITS_PER_SECOND, audioBitsPerSecond: AUDIO_BITS_PER_SECOND },
     onChunk,
     onError,
   );
-  const stopCamera = startRecorder(
+  const camera = startRecorder(
     "camera",
     cameraOnly,
     { mimeType: mimeTypes.camera, videoBitsPerSecond: CAMERA_VIDEO_BITS_PER_SECOND },
@@ -93,8 +109,12 @@ export function startTakeRecorder(
   );
   return {
     startedAtMs: performance.now(),
+    flush: () => {
+      screen.flush();
+      camera.flush();
+    },
     stop: async () => {
-      await Promise.all([stopScreen(), stopCamera()]);
+      await Promise.all([screen.stop(), camera.stop()]);
     },
   };
 }

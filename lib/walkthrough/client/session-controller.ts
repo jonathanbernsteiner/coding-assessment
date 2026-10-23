@@ -43,7 +43,7 @@ export interface SessionController {
   start(streams: TakeStreams): Promise<void>;
   /** Applies due read and answer timers. Call a few times a second while recording. */
   tick(): void;
-  /** "Next ›", or "Finish walkthrough" on the last question. */
+  /** "Next ›", or "Finish walkthrough" on the last question. Flushes the recorders first. */
   moveOn(): void;
   /** "Previous". */
   goBack(): void;
@@ -54,6 +54,8 @@ export interface SessionController {
   /** Every answer is in already (a reload after the last one): just submit. */
   finishWithoutRecording(): Promise<void>;
   retryNow(): void;
+  /** Hands over what the recorders hold now as chunks (the page is hidden or about to unload). */
+  flush(): void;
   /** Stops recording when the page goes away. The session can still start again. */
   dispose(): void;
 }
@@ -133,6 +135,8 @@ class BrowserSessionController implements SessionController {
   }
 
   moveOn(): void {
+    // The answer ends here: its last seconds go up now, not with the next chunk interval.
+    if (this.#stage === "recording") this.flush();
     this.#act(moveOn);
   }
 
@@ -159,6 +163,10 @@ class BrowserSessionController implements SessionController {
   retryNow(): void {
     this.#events.retryNow();
     this.#chunks.retryNow();
+  }
+
+  flush(): void {
+    this.#recorder?.flush();
   }
 
   dispose(): void {
