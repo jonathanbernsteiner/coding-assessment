@@ -1,4 +1,4 @@
-import { fileURLToPath } from "node:url";
+import { join } from "node:path";
 
 const MINUTE_MS = 60_000;
 
@@ -28,7 +28,11 @@ export const CONNECTION_TOKEN_BYTES = 32;
 
 export const REPO_DIR = "/vercel/sandbox/library-loans";
 export const NOTES_PATH = `${REPO_DIR}/NOTES.md`;
-export const LOCAL_CHALLENGE_DIR = fileURLToPath(new URL("../challenge", import.meta.url));
+/**
+ * Resolved from the working directory (the repo root for pnpm scripts and next dev),
+ * not import.meta.url, which points into the build output once Next.js bundles this file.
+ */
+export const LOCAL_CHALLENGE_DIR = join(process.cwd(), "challenge");
 /** Local clutter that must not land in the candidate's repo. */
 export const COPY_SKIP_NAMES: ReadonlySet<string> = new Set([
   ".DS_Store",
@@ -46,6 +50,11 @@ export const AI_CLIS = [
   { bin: "claude", npmPackage: "@anthropic-ai/claude-code" },
   { bin: "codex", npmPackage: "@openai/codex" },
 ] as const;
+
+/** Where the submission tarball is packed inside the sandbox before it is read out. */
+export const SUBMISSION_TARBALL_PATH = "/tmp/submission.tar.gz";
+/** Folders left out of the submission tarball: rebuildable and large. */
+export const TARBALL_EXCLUDES = [".venv", "node_modules", "__pycache__", ".pytest_cache"] as const;
 
 /** Characters of command output kept in error messages. */
 export const ERROR_OUTPUT_CHARS = 2_000;
