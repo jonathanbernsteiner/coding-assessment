@@ -1,5 +1,6 @@
 /**
- * Creates a candidate invite in the local store and prints the link. Sends no email.
+ * Creates a candidate invite and prints the link. Sends no email. `pnpm invite` writes to the
+ * local store; `pnpm invite:hosted` to Supabase with the hosted link (.env.hosted.local).
  *
  *   pnpm invite "Ada Lovelace" ada@example.com
  */
