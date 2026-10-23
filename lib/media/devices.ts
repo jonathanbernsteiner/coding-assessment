@@ -1,0 +1,79 @@
+/** Browser only: camera, microphone and screen access for the permissions check and the record page. */
+import { MediaUnsupportedError, NotEntireScreenError } from "./messages.ts";
+
+/** A small camera picture is plenty next to the screen recording. */
+const CAMERA_CONSTRAINTS: MediaTrackConstraints = {
+  width: { ideal: 640 },
+  height: { ideal: 480 },
+  frameRate: { ideal: 24 },
+};
+const PREFERRED_MIC_KEY = "assess.walkthrough.microphone";
+
+export interface Microphone {
+  readonly deviceId: string;
+  readonly label: string;
+}
+
+function mediaDevices(): MediaDevices {
+  if (typeof navigator === "undefined" || navigator.mediaDevices === undefined) throw new MediaUnsupportedError();
+  return navigator.mediaDevices;
+}
+
+/** Camera and microphone in one stream. A remembered microphone is preferred, not required. */
+export async function openCameraAndMic(micId: string | null): Promise<MediaStream> {
+  const audio: MediaTrackConstraints | boolean = micId === null ? true : { deviceId: { ideal: micId } };
+  return mediaDevices().getUserMedia({ video: CAMERA_CONSTRAINTS, audio });
+}
+
+/** Asks for the entire screen and refuses a window or a tab (browsers that do not say are trusted). */
+export async function openEntireScreen(): Promise<MediaStream> {
+  const devices = mediaDevices();
+  if (typeof devices.getDisplayMedia !== "function") throw new MediaUnsupportedError();
+  const options: DisplayMediaStreamOptions & { monitorTypeSurfaces?: "include"; surfaceSwitching?: "exclude" } = {
+    video: { displaySurface: "monitor" },
+    audio: false,
+    monitorTypeSurfaces: "include",
+    surfaceSwitching: "exclude",
+  };
+  const stream = await devices.getDisplayMedia(options);
+  const surface = stream.getVideoTracks()[0]?.getSettings().displaySurface;
+  if (surface !== undefined && surface !== "monitor") {
+    stopStream(stream);
+    throw new NotEntireScreenError();
+  }
+  return stream;
+}
+
+/** Labels are only filled in once access was granted. */
+export async function listMicrophones(): Promise<readonly Microphone[]> {
+  const devices = await mediaDevices().enumerateDevices();
+  return devices
+    .filter((device) => device.kind === "audioinput")
+    .map((device, index) => ({ deviceId: device.deviceId, label: device.label || `Microphone ${index + 1}` }));
+}
+
+export function stopStream(stream: MediaStream | null): void {
+  stream?.getTracks().forEach((track) => track.stop());
+}
+
+/** The microphone a stream actually uses, to preselect it in the picker. */
+export function activeMicId(stream: MediaStream | null): string | null {
+  return stream?.getAudioTracks()[0]?.getSettings().deviceId ?? null;
+}
+
+/** Storage can be blocked (private windows, policies); the picker then simply starts on the default. */
+export function readPreferredMic(): string | null {
+  try {
+    return window.localStorage.getItem(PREFERRED_MIC_KEY);
+  } catch {
+    return null;
+  }
+}
+
+export function savePreferredMic(deviceId: string): void {
+  try {
+    window.localStorage.setItem(PREFERRED_MIC_KEY, deviceId);
+  } catch {
+    // Not remembering the choice only means picking it again on the record page.
+  }
+}
