@@ -2,7 +2,7 @@ import { isPastDeadline } from "../invite/deadline.ts";
 import { hasStatus, type Invite, type InviteIn } from "../invite/schema.ts";
 import { beginBoot, completeBoot, failBoot } from "../invite/transitions.ts";
 import { logError } from "../log.ts";
-import { attempt, claim, commit, requireInvite, stopQuietly, tokenHint } from "./common.ts";
+import { attempt, claim, commit, commitWorkspace, requireInvite, tokenHint } from "./common.ts";
 import type { Deps } from "./deps.ts";
 import { InviteExpiredError, USER_MESSAGES } from "./errors.ts";
 
@@ -12,9 +12,8 @@ async function createFor(deps: Deps, booting: InviteIn<"booting">): Promise<Invi
     logError(`Boot workspace for invite ${tokenHint(booting.token)}`, created.error);
     return (await commit(deps, booting, failBoot(booting, USER_MESSAGES.bootFailed))).invite;
   }
-  const result = await commit(deps, booting, completeBoot(booting, created.value, deps.now()));
-  if (!result.saved) await stopQuietly(deps, created.value.sandboxId, "an overtaken boot");
-  return result.invite;
+  const active = completeBoot(booting, created.value, deps.now());
+  return commitWorkspace(deps, booting, active, created.value.sandboxId, "an unsaved boot");
 }
 
 /**

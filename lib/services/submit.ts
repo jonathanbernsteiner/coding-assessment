@@ -1,9 +1,9 @@
 import { hasStatus, type Invite, type InviteIn, type Submission, type SubmitReason } from "../invite/schema.ts";
-import { completeSubmit, revertSubmit, type SubmitOutcome, beginSubmit } from "../invite/transitions.ts";
+import { beginSubmit, completeSubmit, revertSubmit, type SubmitOutcome } from "../invite/transitions.ts";
 import { errorMessage, logError } from "../log.ts";
 import { ARTIFACT_NAMES } from "../storage/artifact-store.ts";
 import { WorkspaceGoneError } from "../workspace-gateway.ts";
-import { attempt, claim, commit, requireInvite, stopQuietly, tokenHint } from "./common.ts";
+import { attempt, type Commit, claim, commit, requireInvite, stopQuietly, tokenHint } from "./common.ts";
 import type { Deps } from "./deps.ts";
 import { USER_MESSAGES } from "./errors.ts";
 
@@ -19,27 +19,32 @@ async function collectAndStore(deps: Deps, token: string, sandboxId: string): Pr
   return { notes, gitLog, tarball };
 }
 
-async function finish(deps: Deps, submitting: InviteIn<"submitting">, outcome: SubmitOutcome): Promise<Invite> {
-  return (await commit(deps, submitting, completeSubmit(submitting, outcome, deps.now()))).invite;
+async function finish(deps: Deps, submitting: InviteIn<"submitting">, outcome: SubmitOutcome): Promise<Commit> {
+  return commit(deps, submitting, completeSubmit(submitting, outcome, deps.now()));
 }
 
 /**
- * Stores the work, then stops the sandbox. A sandbox that is already gone ends the
- * submission without files; any other failure leaves the workspace running and the
- * invite active, so the candidate (or the next auto-submit) can try again.
+ * Stores the work, saves the invite as submitted, and only then stops the sandbox:
+ * if the save fails or is overtaken, the sandbox still runs and a retry can collect again.
+ * A sandbox that is already gone ends the submission without files; any other failure
+ * leaves the workspace running and the invite active, so the candidate (or the next
+ * auto-submit) can try again.
  */
 async function collectAndFinish(deps: Deps, submitting: InviteIn<"submitting">): Promise<Invite> {
   const { workspace } = submitting.state;
-  if (workspace === null) return finish(deps, submitting, { submission: null, collectionError: NO_WORKSPACE_ERROR });
+  if (workspace === null) {
+    return (await finish(deps, submitting, { submission: null, collectionError: NO_WORKSPACE_ERROR })).invite;
+  }
 
   const stored = await attempt(() => collectAndStore(deps, submitting.token, workspace.sandboxId));
   if (stored.ok) {
-    await stopQuietly(deps, workspace.sandboxId, "a submit");
-    return finish(deps, submitting, { submission: stored.value, collectionError: null });
+    const result = await finish(deps, submitting, { submission: stored.value, collectionError: null });
+    if (result.saved) await stopQuietly(deps, workspace.sandboxId, "a submit");
+    return result.invite;
   }
   logError(`Collect submission for invite ${tokenHint(submitting.token)}`, stored.error);
   if (stored.error instanceof WorkspaceGoneError) {
-    return finish(deps, submitting, { submission: null, collectionError: errorMessage(stored.error) });
+    return (await finish(deps, submitting, { submission: null, collectionError: errorMessage(stored.error) })).invite;
   }
   return (await commit(deps, submitting, revertSubmit(submitting, USER_MESSAGES.submitFailed))).invite;
 }

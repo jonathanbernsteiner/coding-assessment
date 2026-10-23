@@ -2,7 +2,7 @@ import { hasStatus, type Invite } from "../invite/schema.ts";
 import { isTimeUp } from "../invite/timer.ts";
 import { beginReset, completeReset, failReset } from "../invite/transitions.ts";
 import { logError } from "../log.ts";
-import { attempt, claim, commit, requireInvite, stopQuietly, tokenHint } from "./common.ts";
+import { attempt, claim, commit, commitWorkspace, requireInvite, stopQuietly, tokenHint } from "./common.ts";
 import type { Deps } from "./deps.ts";
 import { USER_MESSAGES } from "./errors.ts";
 
@@ -26,7 +26,6 @@ export async function resetWorkspace(deps: Deps, token: string): Promise<Invite>
     logError(`Reset workspace for invite ${tokenHint(token)}`, created.error);
     return (await commit(deps, resetting, failReset(resetting, USER_MESSAGES.resetFailed))).invite;
   }
-  const result = await commit(deps, resetting, completeReset(resetting, created.value));
-  if (!result.saved) await stopQuietly(deps, created.value.sandboxId, "an overtaken reset");
-  return result.invite;
+  const active = completeReset(resetting, created.value);
+  return commitWorkspace(deps, resetting, active, created.value.sandboxId, "an unsaved reset");
 }

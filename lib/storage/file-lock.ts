@@ -17,8 +17,8 @@ async function isStaleLock(lockPath: string): Promise<boolean> {
   }
 }
 
-/** Another process may remove the same stale lock first; that is fine. */
-async function removeStaleLock(lockPath: string): Promise<void> {
+/** Another process may already have removed the lock (a stale one, or ours after a stall); that is fine. */
+async function removeLock(lockPath: string): Promise<void> {
   try {
     await unlink(lockPath);
   } catch (error: unknown) {
@@ -33,7 +33,7 @@ async function acquire(lockPath: string, deadline: number): Promise<void> {
   } catch (error: unknown) {
     if (!hasErrorCode(error, "EEXIST")) throw error;
     if (Date.now() > deadline) throw new Error(`Timed out waiting for lock ${lockPath}`);
-    if (await isStaleLock(lockPath)) await removeStaleLock(lockPath);
+    if (await isStaleLock(lockPath)) await removeLock(lockPath);
     await sleep(RETRY_DELAY_MS);
     return acquire(lockPath, deadline);
   }
@@ -48,6 +48,6 @@ export async function withFileLock<T>(lockPath: string, work: () => Promise<T>):
   try {
     return await work();
   } finally {
-    await unlink(lockPath);
+    await removeLock(lockPath);
   }
 }

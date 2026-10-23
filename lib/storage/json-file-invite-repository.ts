@@ -1,7 +1,8 @@
-import { mkdir, readdir, readFile, rename, writeFile } from "node:fs/promises";
+import { link, mkdir, readdir, readFile, rename, unlink, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { inviteSchema, inviteTokenSchema, type Invite, type InviteStatus } from "../invite/schema.ts";
 import { withFileLock } from "./file-lock.ts";
+import { logError } from "../log.ts";
 import { hasErrorCode } from "./fs-errors.ts";
 import { InviteExistsError, type InviteRepository } from "./invite-repository.ts";
 
@@ -37,11 +38,35 @@ export function createJsonFileInviteRepository(dataDir: string): InviteRepositor
     }
   }
 
+  const tempPathOf = (path: string) => `${path}.${process.pid}.${Date.now()}.tmp`;
+
   async function write(invite: Invite): Promise<void> {
     const path = pathOf(invite.token);
-    const tempPath = `${path}.${process.pid}.tmp`;
+    const tempPath = tempPathOf(path);
     await writeFile(tempPath, serialize(invite));
     await rename(tempPath, path);
+  }
+
+  /** Readers never see a half-written file: the full temp file is linked in, which fails if the name is taken. */
+  async function writeNew(invite: Invite): Promise<void> {
+    const path = pathOf(invite.token);
+    const tempPath = tempPathOf(path);
+    await writeFile(tempPath, serialize(invite));
+    try {
+      await link(tempPath, path);
+    } finally {
+      await unlink(tempPath);
+    }
+  }
+
+  /** One broken file must not stop the auto-submit sweep for everybody else. */
+  async function readForListing(path: string): Promise<Invite | null> {
+    try {
+      return await read(path);
+    } catch (error: unknown) {
+      logError(`Skip unreadable invite file ${path}`, error);
+      return null;
+    }
   }
 
   return {
@@ -50,7 +75,7 @@ export function createJsonFileInviteRepository(dataDir: string): InviteRepositor
     async create(invite) {
       await mkdir(folder, { recursive: true });
       try {
-        await writeFile(pathOf(invite.token), serialize(invite), { flag: "wx" });
+        await writeNew(invite);
       } catch (error: unknown) {
         if (hasErrorCode(error, "EEXIST")) throw new InviteExistsError("An invite with this token already exists");
         throw error;
@@ -73,7 +98,7 @@ export function createJsonFileInviteRepository(dataDir: string): InviteRepositor
         throw error;
       });
       const invites = await Promise.all(
-        names.filter((name) => name.endsWith(JSON_EXTENSION)).map((name) => read(join(folder, name))),
+        names.filter((name) => name.endsWith(JSON_EXTENSION)).map((name) => readForListing(join(folder, name))),
       );
       const wanted: readonly InviteStatus[] = statuses;
       return invites.filter((invite): invite is Invite => invite !== null && wanted.includes(invite.state.status));

@@ -58,3 +58,21 @@ export async function stopQuietly(deps: Deps, sandboxId: string, context: string
   const stopped = await attempt(() => deps.workspaces.stop(sandboxId));
   if (!stopped.ok) logError(`Stop sandbox ${sandboxId} after ${context}`, stopped.error);
 }
+
+/**
+ * Saves an outcome that holds a freshly created sandbox. Unless the save lands,
+ * the sandbox is stopped again (overtaken claim or a storage error), so none leaks.
+ */
+export async function commitWorkspace(
+  deps: Deps,
+  claimed: Invite,
+  next: Invite,
+  sandboxId: string,
+  context: string,
+): Promise<Invite> {
+  const result = await attempt(() => commit(deps, claimed, next));
+  if (result.ok && result.value.saved) return result.value.invite;
+  await stopQuietly(deps, sandboxId, context);
+  if (!result.ok) throw result.error;
+  return result.value.invite;
+}

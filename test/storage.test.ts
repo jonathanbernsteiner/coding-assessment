@@ -60,6 +60,12 @@ describe("JSON file invite repository", () => {
     expect(await stores.invites.listByStatus(["active"])).toHaveLength(0);
   });
 
+  it("skips an unreadable file when listing, so one bad invite cannot stop the sweep", async () => {
+    await stores.invites.create(newInvite());
+    await writeFile(join(dataDir, "invites", `${"b".repeat(64)}.json`), "{ not json");
+    expect(await stores.invites.listByStatus(["invited"])).toHaveLength(1);
+  });
+
   it("lists nothing before the first invite exists", async () => {
     expect(await stores.invites.listByStatus(["active"])).toEqual([]);
   });

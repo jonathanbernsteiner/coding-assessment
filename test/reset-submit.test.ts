@@ -32,8 +32,11 @@ describe("reset", () => {
     ctx = await createTestContext();
     const invite = await bootedInvite();
     ctx.clock.advance(TIME_LIMIT_MS);
-    await resetWorkspace(ctx.deps, invite.token);
+    const after = await resetWorkspace(ctx.deps, invite.token);
+    expect(after).toEqual(invite);
+    expect(await ctx.deps.invites.findByToken(invite.token)).toEqual(invite);
     expect(ctx.fake.created).toHaveLength(1);
+    expect(ctx.fake.stopped).toEqual([]);
   });
 
   it("leaves the invite active without a workspace when the new sandbox fails", async () => {
