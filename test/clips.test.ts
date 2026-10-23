@@ -6,8 +6,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import { createLocalStores } from "../lib/storage/stores.ts";
 import { createClipCutter, RECORDING_MISSING } from "../lib/transcription/clips.ts";
 import { durationSeconds } from "../lib/transcription/ffmpeg.ts";
-import type { Walkthrough } from "../lib/walkthrough/schema.ts";
-import { hasFfmpeg, storeRecordedTake, TAKE_TOKEN as TOKEN, THREE_ANSWERS as WALKTHROUGH } from "./recorded-take.ts";
+import { hasFfmpeg, storeRecordedTake, TAKE_TOKEN as TOKEN, THREE_ANSWERS as WALKTHROUGH, TWO_PART_ANSWERS } from "./recorded-take.ts";
 
 const TOOLS = { ffmpegPath: "ffmpeg", ffprobePath: "ffprobe" };
 /** Real video encoding: well past Vitest's 5 s default when the rest of the suite runs alongside. */
@@ -40,14 +39,7 @@ describe.skipIf(!hasFfmpeg())("answer clips from a recorded take", () => {
     dataDir = await mkdtemp(join(tmpdir(), "clips-test-"));
     const stores = createLocalStores(dataDir);
     await storeRecordedTake(stores.recordings, dataDir);
-    const questions: Walkthrough["questions"] = [
-      { index: 0, take: 1, shownAtMs: 0, answerStartedAtMs: 500, endedAtMs: 2_000, endReason: "next" },
-      { index: 1, take: 1, shownAtMs: 2_000, answerStartedAtMs: 2_500, endedAtMs: 5_000, endReason: "previous" },
-      { index: 0, take: 1, shownAtMs: 5_000, answerStartedAtMs: 5_000, endedAtMs: 6_500, endReason: "next" },
-      { index: 1, take: 1, shownAtMs: 6_500, answerStartedAtMs: 6_500, endedAtMs: 7_000, endReason: "time_up" },
-    ];
-
-    const answers = await createClipCutter({ recordings: stores.recordings, media: stores.media, tools: TOOLS }).cut(TOKEN, { ...WALKTHROUGH, questions });
+    const answers = await createClipCutter({ recordings: stores.recordings, media: stores.media, tools: TOOLS }).cut(TOKEN, TWO_PART_ANSWERS);
 
     const [first, second] = answers;
     expect(first).toMatchObject({ status: "pending", take: 1, startMs: 500, endMs: 6_500, endReason: "next" });
