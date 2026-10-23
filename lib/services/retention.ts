@@ -31,8 +31,8 @@ async function deleteRecording(deps: RetentionDeps, invite: InviteIn<"submitted"
 }
 
 /**
- * Deletes every walkthrough recording older than RECORDING_RETENTION_MONTHS. Not scheduled:
- * call it from a cron route or a script once hosting is set up. One failure does not stop the rest.
+ * Deletes every walkthrough recording older than RECORDING_RETENTION_MONTHS. Runs daily from
+ * /api/cron/retention (vercel.json). One failure does not stop the rest.
  */
 export async function deleteExpiredRecordings(deps: RetentionDeps): Promise<RetentionResult> {
   const now = deps.now();

@@ -7,8 +7,11 @@ import { recordWalkthroughEvent } from "../../../../lib/services/walkthrough.ts"
 import { walkthroughEventSchema } from "../../../../lib/walkthrough/schema.ts";
 
 export const dynamic = "force-dynamic";
-/** Cutting and transcribing the answers runs after the response to the last event. */
-export const maxDuration = 300;
+/**
+ * Cutting (in a media sandbox) and transcribing the answers runs after the response to the last
+ * event, inside this function's time; the transcription cron retries whatever it does not finish.
+ */
+export const maxDuration = 800;
 
 interface RouteProps {
   readonly params: Promise<{ token: string }>;

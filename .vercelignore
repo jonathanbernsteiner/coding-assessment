@@ -1,0 +1,16 @@
+# Never upload local secrets, candidate data or build leftovers with `vercel deploy`.
+.env*
+.data
+.next
+.vercel
+node_modules
+coverage
+test-results
+playwright-report
+*.bundle
+*.tsbuildinfo
+.DS_Store
+supabase/.temp
+challenge/.venv
+**/__pycache__
+**/.pytest_cache
