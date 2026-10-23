@@ -1,0 +1,232 @@
+/**
+ * Runs one walkthrough session in the browser: opens a take on the server, records it,
+ * uploads chunks while recording, walks the questions and submits after the last one.
+ * Plain TypeScript with injectable API and recorder, so tests can drive it without a browser.
+ */
+import { USER_MESSAGES } from "../../services/errors.ts";
+import { MEDIA_MESSAGES } from "../../media/messages.ts";
+import { QUESTION_COUNT } from "../questions.ts";
+import type { ChunkParams, WalkthroughEvent, WalkthroughProgress } from "../schema.ts";
+import { advance, moveOn, type Run, type Step, startRun } from "../sequence.ts";
+import type { WalkthroughTiming } from "../timing.ts";
+import { postWalkthroughEvent, uploadChunk } from "./api.ts";
+import { createSendQueue, PermanentSendError, type QueueStatus } from "./send-queue.ts";
+import { type MimeTypes, type RecordedChunk, startTakeRecorder, supportedMimeTypes, type TakeRecorder, type TakeStreams } from "./take-recorder.ts";
+
+export type SessionStage = "idle" | "starting" | "recording" | "interrupted" | "finishing" | "failed";
+
+export interface SessionCallbacks {
+  readonly onStage: (stage: SessionStage) => void;
+  readonly onRun: (run: Run | null, clockMs: number) => void;
+  readonly onFailure: (message: string) => void;
+  readonly onUploads: (status: QueueStatus) => void;
+  readonly onSends: (status: QueueStatus) => void;
+  readonly onSubmitted: () => void;
+}
+
+export interface SessionDeps {
+  readonly postEvent: (token: string, event: WalkthroughEvent) => Promise<WalkthroughProgress>;
+  readonly uploadChunk: (token: string, chunk: ChunkParams, blob: Blob) => Promise<void>;
+  readonly startRecorder: (
+    streams: TakeStreams,
+    mimeTypes: MimeTypes,
+    onChunk: (chunk: RecordedChunk) => void,
+    onError: () => void,
+  ) => TakeRecorder;
+  readonly mimeTypes: () => MimeTypes | null;
+  readonly newId: () => string;
+  readonly now: () => number;
+}
+
+export interface SessionController {
+  /** Opens a take and starts recording at the first unanswered question. */
+  start(streams: TakeStreams): Promise<void>;
+  /** Applies due read and answer timers. Call a few times a second while recording. */
+  tick(): void;
+  /** "Next question". */
+  moveOn(): void;
+  /** Screen sharing stopped: end this take; the next start() opens a new one. */
+  interrupt(): void;
+  /** Every answer is in already (a reload after the last one): just submit. */
+  finishWithoutRecording(): Promise<void>;
+  retryNow(): void;
+  /** Stops recording when the page goes away. The session can still start again. */
+  dispose(): void;
+}
+
+export interface ControllerOptions {
+  readonly token: string;
+  readonly timing: WalkthroughTiming;
+  readonly callbacks: SessionCallbacks;
+  readonly deps?: Partial<SessionDeps>;
+}
+
+interface ChunkUpload extends ChunkParams {
+  readonly blob: Blob;
+}
+
+const BROWSER_DEPS: SessionDeps = {
+  postEvent: postWalkthroughEvent,
+  uploadChunk,
+  startRecorder: startTakeRecorder,
+  mimeTypes: supportedMimeTypes,
+  newId: () => crypto.randomUUID(),
+  now: () => performance.now(),
+};
+
+function failureText(error: unknown): string {
+  return error instanceof PermanentSendError ? error.message : USER_MESSAGES.unexpected;
+}
+
+class BrowserSessionController implements SessionController {
+  readonly #token: string;
+  readonly #timing: WalkthroughTiming;
+  readonly #callbacks: SessionCallbacks;
+  readonly #deps: SessionDeps;
+  readonly #events;
+  readonly #chunks;
+  #stage: SessionStage = "idle";
+  #recorder: TakeRecorder | null = null;
+  #run: Run | null = null;
+  #take: number | null = null;
+
+  constructor({ token, timing, callbacks, deps }: ControllerOptions) {
+    this.#token = token;
+    this.#timing = timing;
+    this.#callbacks = callbacks;
+    this.#deps = { ...BROWSER_DEPS, ...deps };
+    this.#events = createSendQueue({
+      send: (event: WalkthroughEvent) => this.#deps.postEvent(this.#token, event),
+      onStatus: this.#watch(callbacks.onSends),
+    });
+    this.#chunks = createSendQueue({
+      send: ({ blob, ...chunk }: ChunkUpload) => this.#deps.uploadChunk(this.#token, chunk, blob),
+      onStatus: this.#watch(callbacks.onUploads),
+    });
+  }
+
+  async start(streams: TakeStreams): Promise<void> {
+    if (this.#stage !== "idle" && this.#stage !== "interrupted") return;
+    this.#moveTo("starting");
+    const mimeTypes = this.#deps.mimeTypes();
+    if (mimeTypes === null) return this.#fail(MEDIA_MESSAGES.unsupported);
+    try {
+      const progress = await this.#events.push({ type: "start_take", clientId: this.#deps.newId(), mimeTypes });
+      // Screen sharing may have stopped while the take opened.
+      if (!this.#isStage("starting")) return;
+      if (progress.nextIndex >= QUESTION_COUNT) return this.#finish();
+      this.#record(streams, mimeTypes, progress);
+    } catch (error: unknown) {
+      this.#fail(failureText(error));
+    }
+  }
+
+  tick(): void {
+    if (this.#stage !== "recording" || this.#run === null) return;
+    const step = advance(this.#run, this.#clock(), this.#timing);
+    if (step.events.length > 0) this.#apply(step);
+    else this.#callbacks.onRun(this.#run, this.#clock());
+  }
+
+  moveOn(): void {
+    if (this.#stage === "recording" && this.#run !== null) this.#apply(moveOn(this.#run, this.#clock(), this.#timing));
+  }
+
+  interrupt(): void {
+    if (this.#stage !== "recording" && this.#stage !== "starting") return;
+    this.#stopRecorder();
+    this.#run = null;
+    this.#callbacks.onRun(null, 0);
+    this.#moveTo("interrupted");
+  }
+
+  finishWithoutRecording(): Promise<void> {
+    return this.#finish();
+  }
+
+  retryNow(): void {
+    this.#events.retryNow();
+    this.#chunks.retryNow();
+  }
+
+  dispose(): void {
+    this.#stopRecorder();
+  }
+
+  #moveTo(next: SessionStage): void {
+    this.#stage = next;
+    this.#callbacks.onStage(next);
+  }
+
+  /** Reads the stage fresh; TypeScript would otherwise keep a narrowing across an await. */
+  #isStage(stage: SessionStage): boolean {
+    return this.#stage === stage;
+  }
+
+  /** Whole milliseconds into the take: the server stores offsets as integers. */
+  #clock(): number {
+    return this.#recorder === null ? 0 : Math.round(this.#deps.now() - this.#recorder.startedAtMs);
+  }
+
+  /** The last chunk still arrives after stop(); the upload queue takes it. */
+  #stopRecorder(): void {
+    void this.#recorder?.stop();
+    this.#recorder = null;
+  }
+
+  #fail(message: string): void {
+    if (this.#stage === "failed") return;
+    this.#moveTo("failed");
+    this.#callbacks.onFailure(message);
+    this.#stopRecorder();
+  }
+
+  #watch(report: (status: QueueStatus) => void): (status: QueueStatus) => void {
+    return (status) => {
+      report(status);
+      if (status.failure !== null) this.#fail(status.failure);
+    };
+  }
+
+  /** Stops the recorders, waits for every chunk to arrive, then submits. */
+  async #finish(): Promise<void> {
+    if (this.#stage === "finishing" || this.#stage === "failed") return;
+    this.#moveTo("finishing");
+    try {
+      await this.#recorder?.stop();
+      this.#recorder = null;
+      await this.#chunks.drained();
+      await this.#events.push({ type: "complete" });
+      this.#callbacks.onSubmitted();
+    } catch (error: unknown) {
+      this.#fail(failureText(error));
+    }
+  }
+
+  #apply(step: Step): void {
+    const take = this.#take;
+    if (take === null) return;
+    this.#run = step.run;
+    this.#callbacks.onRun(step.run, this.#clock());
+    step.events.forEach((event) => this.#events.enqueue({ ...event, take }));
+    if (step.run.stage === "finished") void this.#finish();
+  }
+
+  #record(streams: TakeStreams, mimeTypes: MimeTypes, progress: WalkthroughProgress): void {
+    const take = progress.take;
+    if (take === null) throw new Error("The server opened no take");
+    this.#take = take;
+    this.#recorder = this.#deps.startRecorder(
+      streams,
+      mimeTypes,
+      (chunk) => this.#chunks.enqueue({ ...chunk, take }),
+      () => this.#fail(MEDIA_MESSAGES.recorderFailed),
+    );
+    this.#moveTo("recording");
+    this.#apply(startRun(progress.nextIndex, 0));
+  }
+}
+
+export function createSessionController(options: ControllerOptions): SessionController {
+  return new BrowserSessionController(options);
+}

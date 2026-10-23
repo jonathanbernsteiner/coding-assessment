@@ -26,3 +26,14 @@ export function candidatePath(token: string): string {
 export function walkthroughPath(token: string): string {
   return `${candidatePath(token)}/walkthrough`;
 }
+
+export function recordPath(token: string): string {
+  return `${candidatePath(token)}/record`;
+}
+
+export function donePath(token: string): string {
+  return `${candidatePath(token)}/done`;
+}
+
+/** Who candidates write to when the recording gets in the way. */
+export const SUPPORT_EMAIL = "support@example.org";
