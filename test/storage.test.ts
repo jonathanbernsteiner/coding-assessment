@@ -100,3 +100,24 @@ describe("local artifact store", () => {
     await expect(stores.artifacts.get(`${"a".repeat(64)}/other.txt`)).rejects.toThrow(/Not a submission artifact key/);
   });
 });
+
+describe("local recording store", () => {
+  const token = "c".repeat(64);
+
+  it("lists nothing before the first chunk and after a delete", async () => {
+    expect(await stores.recordings.listChunks(token)).toEqual([]);
+    await stores.recordings.putChunk(token, { take: 2, track: "screen", seq: 10 }, Buffer.from("b"));
+    await stores.recordings.putChunk(token, { take: 2, track: "screen", seq: 9 }, Buffer.from("a"));
+    await stores.recordings.putChunk(token, { take: 1, track: "camera", seq: 0 }, Buffer.from("c"));
+    expect((await stores.recordings.listChunks(token)).map(({ take, seq }) => `${take}:${seq}`)).toEqual(["1:0", "2:9", "2:10"]);
+    await stores.recordings.deleteRecording(token);
+    expect(await stores.recordings.listChunks(token)).toEqual([]);
+    await stores.recordings.deleteRecording(token);
+  });
+
+  it("refuses tokens and chunk numbers that could escape the folder", async () => {
+    await expect(stores.recordings.listChunks("../x")).rejects.toThrow(/64 hex/);
+    const bad = { take: 1, track: "../../x", seq: 0 } as unknown as Parameters<typeof stores.recordings.getChunk>[1];
+    await expect(stores.recordings.getChunk(token, bad)).rejects.toThrow();
+  });
+});

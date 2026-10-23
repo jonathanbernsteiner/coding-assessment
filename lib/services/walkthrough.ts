@@ -1,0 +1,62 @@
+import { hasStatus, type InviteIn } from "../invite/schema.ts";
+import { withWalkthrough } from "../invite/transitions.ts";
+import type { ChunkRef } from "../storage/recording-store.ts";
+import { applyEvent, currentTake, progressOf } from "../walkthrough/progress.ts";
+import type { ChunkParams, WalkthroughEvent, WalkthroughProgress } from "../walkthrough/schema.ts";
+import { requireInvite } from "./common.ts";
+import type { Deps } from "./deps.ts";
+import { USER_MESSAGES, WalkthroughClosedError, WalkthroughConflictError } from "./errors.ts";
+
+/** A save can lose to a concurrent one (two tabs, a resend); this many tries settle it. */
+const MAX_SAVE_ATTEMPTS = 3;
+/** A chunk covers a few seconds; anything far bigger is not one of ours. */
+export const MAX_CHUNK_BYTES = 16 * 1024 * 1024;
+
+async function submittedInvite(deps: Deps, token: string): Promise<InviteIn<"submitted">> {
+  const invite = await requireInvite(deps, token);
+  if (!hasStatus(invite, "submitted")) throw new WalkthroughClosedError(USER_MESSAGES.walkthroughNotOpen);
+  return invite;
+}
+
+/** Where the walkthrough stands, for the record page to start or resume. */
+export async function walkthroughProgress(deps: Deps, token: string): Promise<WalkthroughProgress> {
+  return progressOf((await submittedInvite(deps, token)).state.walkthrough);
+}
+
+/**
+ * Applies one event from the record page and saves it (compare and set on the invite version).
+ * A resent event changes nothing; one that does not fit throws WalkthroughConflictError.
+ */
+export async function recordWalkthroughEvent(
+  deps: Deps,
+  token: string,
+  event: WalkthroughEvent,
+  attempt: number = 1,
+): Promise<WalkthroughProgress> {
+  const invite = await submittedInvite(deps, token);
+  const result = applyEvent(invite.state.walkthrough, event, deps.now());
+  if (!result.ok) throw new WalkthroughConflictError(result.reason);
+  if (!result.changed) return progressOf(result.walkthrough);
+  if (await deps.invites.save(withWalkthrough(invite, result.walkthrough), invite.version)) {
+    return progressOf(result.walkthrough);
+  }
+  if (attempt >= MAX_SAVE_ATTEMPTS) throw new Error(`Walkthrough ${event.type} lost ${attempt} saves in a row`);
+  return recordWalkthroughEvent(deps, token, event, attempt + 1);
+}
+
+/** Stores one uploaded chunk of a take that exists, while the walkthrough is still recording. */
+export async function storeRecordingChunk(
+  deps: Deps,
+  token: string,
+  chunk: ChunkParams,
+  content: Buffer,
+): Promise<ChunkRef> {
+  const { walkthrough } = (await submittedInvite(deps, token)).state;
+  if (walkthrough === null) throw new WalkthroughConflictError("Chunk before the first take");
+  if (walkthrough.status !== "recording") throw new WalkthroughClosedError(USER_MESSAGES.walkthroughSubmitted);
+  if (chunk.take > (currentTake(walkthrough) ?? 0)) throw new WalkthroughConflictError(`Chunk for unknown take ${chunk.take}`);
+  if (content.byteLength === 0 || content.byteLength > MAX_CHUNK_BYTES) {
+    throw new WalkthroughConflictError(`Chunk of ${content.byteLength} bytes`);
+  }
+  return deps.recordings.putChunk(token, chunk, content);
+}
