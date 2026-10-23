@@ -10,7 +10,9 @@
     "build": "next build",
     "start": "next start",
     "invite": "node --env-file-if-exists=.env.local scripts/invite.ts",
+    "transcribe": "node --env-file-if-exists=.env.local scripts/transcribe.ts",
     "test": "vitest run",
+    "test:live": "vitest run --config vitest.live.config.ts",
     "test:coverage": "vitest run --coverage",
     "e2e": "node --env-file=.env.local scripts/e2e.ts",
     "test:e2e": "playwright test",
@@ -20,8 +22,11 @@
   "dependencies": {
     "@vercel/sandbox": "3.9.0",
     "next": "16.4.2",
+    "openai": "7.35.0",
     "react": "19.3.1",
     "react-dom": "19.3.1",
+    "react-markdown": "10.1.0",
+    "remark-gfm": "4.0.1",
     "zod": "4.6.7"
   },
   "devDependencies": {
