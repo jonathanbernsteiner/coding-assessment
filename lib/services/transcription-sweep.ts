@@ -12,9 +12,7 @@ import { attemptOf, MAX_AUTO_ATTEMPTS, TRANSCRIPTION_STALE_MS, type Transcriptio
 
 export type RetryAction = "run" | "give_up" | "skip";
 
-export const GAVE_UP_MESSAGE =
-  `Transcription did not finish after ${MAX_AUTO_ATTEMPTS} tries, each cut off by a time limit. ` +
-  "Check the server log, then transcribe again with pnpm transcribe.";
+export const GAVE_UP_MESSAGE = `Transcription did not finish after ${MAX_AUTO_ATTEMPTS} tries, each cut off by a time limit.`;
 
 const isStale = (record: TranscriptRecord, now: Date) => now.getTime() - Date.parse(record.startedAt) >= TRANSCRIPTION_STALE_MS;
 
