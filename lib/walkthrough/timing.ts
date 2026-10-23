@@ -35,6 +35,18 @@ export function formatClock(ms: number): string {
   return `${minutes}:${seconds}`;
 }
 
+/** "0:42", "12:05": time since the recording started. Rounds down so a second counts once it is over. */
+export function formatElapsed(ms: number): string {
+  const totalSeconds = Math.floor(Math.max(0, ms) / SECOND_MS);
+  const seconds = String(totalSeconds % SECONDS_PER_MINUTE).padStart(PAD_LENGTH, "0");
+  return `${Math.floor(totalSeconds / SECONDS_PER_MINUTE)}:${seconds}`;
+}
+
+/** The shortest answer time: the "at least" of "at least 1 minute to respond to each question". */
+export function shortestAnswerMs(timing: Pick<WalkthroughTiming, "answerMs">): number {
+  return Math.min(...timing.answerMs);
+}
+
 /** "20 seconds", "1 second", "2 minutes": durations in running text. */
 export function formatDuration(ms: number): string {
   const seconds = Math.round(ms / SECOND_MS);
