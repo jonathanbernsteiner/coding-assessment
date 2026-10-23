@@ -26,10 +26,25 @@ const CAMERA_ARGS = [...MP4_ARGS, "-crf", "28", "-vf", "scale='min(640,trunc(iw/
 /** Mono 16 kHz MP3 at 32 kbit/s: what speech recognition needs, about 1 MB for 4 minutes. */
 const AUDIO_ARGS = ["-vn", "-ac", "1", "-ar", "16000", "-c:a", "libmp3lame", "-b:a", "32k"] as const;
 
-export interface MediaTools {
+export type MediaToolName = "ffmpeg" | "ffprobe";
+
+export interface ToolOutput {
+  readonly stdout: string;
+  readonly stderr: string;
+}
+
+/** ffmpeg and ffprobe on this machine, by path. */
+export interface LocalMediaTools {
   readonly ffmpegPath: string;
   readonly ffprobePath: string;
 }
+
+/** ffmpeg and ffprobe somewhere else (a Vercel Sandbox). `run` throws MediaToolError on failure. */
+export interface RemoteMediaTools {
+  run(tool: MediaToolName, args: readonly string[]): Promise<ToolOutput>;
+}
+
+export type MediaTools = LocalMediaTools | RemoteMediaTools;
 
 /** A media step failed. The message is safe to show reviewers. */
 export class MediaToolError extends Error {
@@ -37,19 +52,28 @@ export class MediaToolError extends Error {
 }
 
 function stderrTail(error: unknown): string {
-  const stderr = error instanceof Error && "stderr" in error ? String(error.stderr) : "";
-  return stderr.trim().slice(-STDERR_TAIL_CHARS);
+  return error instanceof Error && "stderr" in error ? String(error.stderr) : "";
 }
 
-async function runTool(path: string, args: readonly string[]): Promise<{ readonly stdout: string; readonly stderr: string }> {
+async function runLocal(path: string, args: readonly string[]): Promise<ToolOutput> {
   try {
     return await run(path, [...args], { timeout: TOOL_TIMEOUT_MS, maxBuffer: MAX_OUTPUT_BYTES });
   } catch (error: unknown) {
     if (hasErrorCode(error, "ENOENT")) {
       throw new MediaToolError(`${path} is not installed. Install ffmpeg or set FFMPEG_PATH and FFPROBE_PATH.`, { cause: error });
     }
-    throw new MediaToolError(`${path} failed: ${stderrTail(error) || "no output"}`, { cause: error });
+    throw toolFailure(path, stderrTail(error), error);
   }
+}
+
+/** A failed tool's message: what ran and the end of its error output. Safe to show reviewers. */
+export function toolFailure(tool: string, stderr: string, cause?: unknown): MediaToolError {
+  return new MediaToolError(`${tool} failed: ${stderr.trim().slice(-STDERR_TAIL_CHARS) || "no output"}`, { cause });
+}
+
+function runTool(tools: MediaTools, tool: MediaToolName, args: readonly string[]): Promise<ToolOutput> {
+  if ("run" in tools) return tools.run(tool, args);
+  return runLocal(tool === "ffmpeg" ? tools.ffmpegPath : tools.ffprobePath, args);
 }
 
 const seconds = (ms: number) => (ms / MS_PER_SECOND).toFixed(3);
@@ -62,7 +86,7 @@ function windowArgs(input: string, startMs: number, endMs: number | null): reado
 
 /** Browser recordings have no index: copying the streams into a new WebM makes them seekable. */
 export async function remuxWebm(tools: MediaTools, input: string, output: string): Promise<void> {
-  await runTool(tools.ffmpegPath, ["-v", "error", "-y", "-i", input, "-c", "copy", output]);
+  await runTool(tools, "ffmpeg", ["-v", "error", "-y", "-i", input, "-c", "copy", output]);
 }
 
 export interface ClipWindow {
@@ -73,7 +97,7 @@ export interface ClipWindow {
 }
 
 const cut = (tools: MediaTools, clip: ClipWindow, args: readonly string[]) =>
-  runTool(tools.ffmpegPath, ["-v", "error", "-y", ...windowArgs(clip.input, clip.startMs, clip.endMs), ...args, clip.output]);
+  runTool(tools, "ffmpeg", ["-v", "error", "-y", ...windowArgs(clip.input, clip.startMs, clip.endMs), ...args, clip.output]);
 
 /** The screen with the microphone, as MP4. */
 export async function cutScreenClip(tools: MediaTools, clip: ClipWindow): Promise<void> {
@@ -91,20 +115,20 @@ export async function cutAudio(tools: MediaTools, clip: ClipWindow): Promise<voi
 }
 
 export async function hasAudioStream(tools: MediaTools, file: string): Promise<boolean> {
-  const { stdout } = await runTool(tools.ffprobePath, ["-v", "error", "-select_streams", "a", "-show_entries", "stream=index", "-of", "csv=p=0", file]);
+  const { stdout } = await runTool(tools, "ffprobe", ["-v", "error", "-select_streams", "a", "-show_entries", "stream=index", "-of", "csv=p=0", file]);
   return stdout.trim() !== "";
 }
 
 /** Peak loudness in dB (0 is full scale); -Infinity for digital silence. */
 export async function maxVolumeDb(tools: MediaTools, file: string): Promise<number> {
-  const { stderr } = await runTool(tools.ffmpegPath, ["-hide_banner", "-i", file, "-af", "volumedetect", "-f", "null", "-"]);
+  const { stderr } = await runTool(tools, "ffmpeg", ["-hide_banner", "-i", file, "-af", "volumedetect", "-f", "null", "-"]);
   const match = MAX_VOLUME_PATTERN.exec(stderr);
   if (match === null) throw new MediaToolError(`Could not measure the loudness of ${file}`);
   return match[1] === "-inf" ? Number.NEGATIVE_INFINITY : Number(match[1]);
 }
 
 export async function durationSeconds(tools: MediaTools, file: string): Promise<number> {
-  const { stdout } = await runTool(tools.ffprobePath, ["-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", file]);
+  const { stdout } = await runTool(tools, "ffprobe", ["-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", file]);
   const value = Number(stdout.trim());
   if (!Number.isFinite(value) || value < 0) throw new MediaToolError(`Could not read the length of ${file}`);
   return value;
