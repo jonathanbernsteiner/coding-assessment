@@ -11,16 +11,16 @@ export interface CodingTool {
   readonly command: string;
 }
 
-const TOOL_LABELS: Readonly<Record<(typeof AI_CLIS)[number]["bin"], string>> = {
-  claude: "Claude Code",
-  codex: "Codex",
-};
-
 /** The AI CLIs installed in every workspace, for the Tools & APIs tab. */
-export const CODING_TOOLS: readonly CodingTool[] = AI_CLIS.map(({ bin }) => ({ label: TOOL_LABELS[bin], command: bin }));
+export const CODING_TOOLS: readonly CodingTool[] = AI_CLIS.map(({ bin, label }) => ({ label, command: bin }));
 
 export function candidatePath(token: string): string {
   return `/c/${token}`;
+}
+
+/** Opens the browser editor; the first open starts the clock (app/c/[token]/open). */
+export function openWorkspacePath(token: string): string {
+  return `${candidatePath(token)}/open`;
 }
 
 export function walkthroughPath(token: string): string {

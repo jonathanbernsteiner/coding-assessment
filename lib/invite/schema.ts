@@ -12,10 +12,20 @@ export type SubmitReason = (typeof SUBMIT_REASONS)[number];
 const MAX_NAME_LENGTH = 200;
 const isoDate = z.iso.datetime();
 
+/** How desktop editors reach the sandbox: SSH tunnelled through a WebSocket on a published port. */
+const sshAccessSchema = z.object({
+  /** wss:// URL of the bridge in the sandbox. Its path is a secret: treat the URL like the workspace link. */
+  bridgeUrl: z.url(),
+  /** The sandbox's SSH host key ("ssh-ed25519 AAAA..."), written to the client's known_hosts. */
+  hostKey: z.string().min(1),
+});
+
 const workspaceSchema = z.object({
   sandboxId: z.string().min(1),
   /** Opens VS Code in the browser. Holds the editor's connection token. */
   url: z.url(),
+  /** Null when the workspace has no SSH access (older snapshot, or SSH failed to start). Older files lack it. */
+  ssh: sshAccessSchema.nullable().default(null),
 });
 export type WorkspaceRef = z.infer<typeof workspaceSchema>;
 
@@ -34,35 +44,44 @@ export type Submission = z.infer<typeof submissionSchema>;
 
 const reasonSchema = z.enum(SUBMIT_REASONS);
 
+/** When the clock started: the candidate's first entry into the workspace. Null until then. */
+const clockStart = isoDate.nullable();
+/** When the current workspace became ready; null when unknown (older files, no workspace). */
+const bootedAt = isoDate.nullable().default(null);
+
 /**
  * Where an invite stands. booting, resetting and submitting are claims held while
  * a sandbox call runs; a claim older than OPERATION_STALE_MS counts as failed.
+ * The clock (startedAt) starts when the candidate first opens or connects to the workspace, not at boot.
  */
 const stateSchema = z.discriminatedUnion("status", [
   z.object({ status: z.literal("invited"), lastError: z.string().nullable() }),
   z.object({ status: z.literal("booting"), since: isoDate }),
   z.object({
     status: z.literal("active"),
-    startedAt: isoDate,
+    startedAt: clockStart,
+    bootedAt,
     workspace: workspaceSchema.nullable(),
     lastError: z.string().nullable(),
   }),
   z.object({
     status: z.literal("resetting"),
-    startedAt: isoDate,
+    startedAt: clockStart,
     since: isoDate,
     previous: workspaceSchema.nullable(),
   }),
   z.object({
     status: z.literal("submitting"),
-    startedAt: isoDate,
+    startedAt: clockStart,
+    bootedAt,
     since: isoDate,
     reason: reasonSchema,
     workspace: workspaceSchema.nullable(),
   }),
   z.object({
     status: z.literal("submitted"),
-    startedAt: isoDate,
+    /** Null when the candidate submitted without ever entering the workspace. */
+    startedAt: clockStart,
     submittedAt: isoDate,
     reason: reasonSchema,
     submission: submissionSchema.nullable(),

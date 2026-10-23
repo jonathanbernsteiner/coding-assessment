@@ -2,11 +2,24 @@
  * Pure state transitions of an invite. Each returns a new invite with the version raised by one;
  * none touches storage or sandboxes. The services decide when to apply them.
  */
+import { SANDBOX_TIMEOUT_MS } from "../../workspace/config.ts";
 import type { Walkthrough } from "../walkthrough/schema.ts";
 import type { Invite, InviteIn, InviteState, Submission, SubmitReason, WorkspaceRef } from "./schema.ts";
 
 /** A boot, reset or submit claim older than this is treated as crashed and may be retried. */
 export const OPERATION_STALE_MS = 5 * 60_000;
+
+/** Kept free before the sandbox's own timeout, so an entry never races a sandbox that is about to stop. */
+const ENTER_MARGIN_MS = 60_000;
+/**
+ * A booted workspace nobody entered within this window is given up: the sandbox stops itself at its
+ * boot timeout anyway, so the invite goes back to the start (the clock never ran) instead of idling.
+ */
+export const ENTER_WINDOW_MS = SANDBOX_TIMEOUT_MS - ENTER_MARGIN_MS;
+
+/** Shown on the start card after an unattended workspace was given up. */
+export const UNATTENDED_MESSAGE =
+  "Your workspace was stopped because it wasn't opened in time. Your time had not started; boot it again when you're ready.";
 
 function withState<S extends InviteState>(invite: Invite, state: S): Omit<Invite, "state"> & { state: S } {
   return { ...invite, version: invite.version + 1, state };
@@ -28,24 +41,47 @@ export function settleStale(invite: Invite, now: Date): Invite | null {
     case "booting":
       return withState(invite, { status: "invited", lastError: null });
     case "resetting":
-      return withState(invite, { status: "active", startedAt: state.startedAt, workspace: null, lastError: null });
+      return withState(invite, { status: "active", startedAt: state.startedAt, bootedAt: null, workspace: null, lastError: null });
     case "submitting":
       return withState(invite, {
         status: "active",
         startedAt: state.startedAt,
+        bootedAt: state.bootedAt,
         workspace: state.workspace,
         lastError: null,
       });
   }
 }
 
+/** True for a booted workspace the candidate has not entered within ENTER_WINDOW_MS. */
+export function isUnattended(invite: Invite, now: Date): invite is InviteIn<"active"> {
+  const { state } = invite;
+  if (state.status !== "active" || state.startedAt !== null || state.bootedAt === null) return false;
+  return now.getTime() - Date.parse(state.bootedAt) >= ENTER_WINDOW_MS;
+}
+
+/** Gives up an unattended workspace: back to the start, with a message. The clock never ran. */
+export function abandonUnattended(invite: InviteIn<"active">): InviteIn<"invited"> {
+  return withState(invite, { status: "invited", lastError: UNATTENDED_MESSAGE });
+}
+
 export function beginBoot(invite: InviteIn<"invited">, now: Date): InviteIn<"booting"> {
   return withState(invite, { status: "booting", since: now.toISOString() });
 }
 
-/** The clock starts here: once the workspace is ready. */
+/** The workspace is ready; the clock waits for the candidate's first entry (startClock). */
 export function completeBoot(invite: InviteIn<"booting">, workspace: WorkspaceRef, now: Date): InviteIn<"active"> {
-  return withState(invite, { status: "active", startedAt: now.toISOString(), workspace, lastError: null });
+  return withState(invite, { status: "active", startedAt: null, bootedAt: now.toISOString(), workspace, lastError: null });
+}
+
+/** The candidate entered the workspace for the first time (browser or desktop editor): the clock starts. */
+export function startClock(invite: InviteIn<"active">, now: Date): InviteIn<"active"> {
+  return withState(invite, { ...invite.state, startedAt: now.toISOString(), lastError: null });
+}
+
+/** Entering failed (the sandbox could not be kept alive): the clock stays stopped, the candidate sees why. */
+export function failEnter(invite: InviteIn<"active">, message: string): InviteIn<"active"> {
+  return withState(invite, { ...invite.state, lastError: message });
 }
 
 export function failBoot(invite: InviteIn<"booting">, message: string): InviteIn<"invited"> {
@@ -57,23 +93,30 @@ export function beginReset(invite: InviteIn<"active">, now: Date): InviteIn<"res
   return withState(invite, { status: "resetting", startedAt, since: now.toISOString(), previous: workspace });
 }
 
-/** The clock keeps running: startedAt carries over unchanged. */
-export function completeReset(invite: InviteIn<"resetting">, workspace: WorkspaceRef): InviteIn<"active"> {
-  return withState(invite, { status: "active", startedAt: invite.state.startedAt, workspace, lastError: null });
+/** The clock keeps running (or keeps waiting for the first entry): startedAt carries over unchanged. */
+export function completeReset(invite: InviteIn<"resetting">, workspace: WorkspaceRef, now: Date): InviteIn<"active"> {
+  return withState(invite, {
+    status: "active",
+    startedAt: invite.state.startedAt,
+    bootedAt: now.toISOString(),
+    workspace,
+    lastError: null,
+  });
 }
 
 export function failReset(invite: InviteIn<"resetting">, message: string): InviteIn<"active"> {
   return withState(invite, {
     status: "active",
     startedAt: invite.state.startedAt,
+    bootedAt: null,
     workspace: null,
     lastError: message,
   });
 }
 
 export function beginSubmit(invite: InviteIn<"active">, reason: SubmitReason, now: Date): InviteIn<"submitting"> {
-  const { startedAt, workspace } = invite.state;
-  return withState(invite, { status: "submitting", startedAt, since: now.toISOString(), reason, workspace });
+  const { startedAt, bootedAt, workspace } = invite.state;
+  return withState(invite, { status: "submitting", startedAt, bootedAt, since: now.toISOString(), reason, workspace });
 }
 
 export interface SubmitOutcome {
@@ -107,6 +150,7 @@ export function revertSubmit(invite: InviteIn<"submitting">, message: string): I
   return withState(invite, {
     status: "active",
     startedAt: invite.state.startedAt,
+    bootedAt: invite.state.bootedAt,
     workspace: invite.state.workspace,
     lastError: message,
   });

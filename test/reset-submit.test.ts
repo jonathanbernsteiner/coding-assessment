@@ -1,15 +1,15 @@
 import { afterEach, describe, expect, it } from "vitest";
 import type { Invite } from "../lib/invite/schema.ts";
 import { MINUTE_MS } from "../lib/invite/timer.ts";
-import { bootWorkspace, NO_WORKSPACE_ERROR, resetWorkspace, submitAssessment, USER_MESSAGES } from "../lib/services/index.ts";
-import { createTestContext, GIT_LOG, gone, NOTES, START, TARBALL, type TestContext, TIME_LIMIT_MS } from "./helpers.ts";
+import { NO_WORKSPACE_ERROR, resetWorkspace, submitAssessment, USER_MESSAGES } from "../lib/services/index.ts";
+import { bootAndEnter, createTestContext, GIT_LOG, gone, NOTES, START, TARBALL, type TestContext, TIME_LIMIT_MS } from "./helpers.ts";
 
 let ctx: TestContext;
 afterEach(() => ctx.cleanup());
 
 async function bootedInvite(): Promise<Invite> {
   const invite = await ctx.newInvite();
-  return bootWorkspace(ctx.deps, invite.token);
+  return bootAndEnter(ctx.deps, invite.token);
 }
 
 async function artifact(key: string | undefined): Promise<string | undefined> {

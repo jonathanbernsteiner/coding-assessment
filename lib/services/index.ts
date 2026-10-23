@@ -1,5 +1,7 @@
 export { bootWorkspace } from "./boot.ts";
 export { createInvite } from "./create-invite.ts";
+export { connectDesktopEditor, type DesktopConnection } from "./desktop-editor.ts";
+export { enterWorkspace } from "./enter.ts";
 export type { Deps } from "./deps.ts";
 export {
   InviteExpiredError,

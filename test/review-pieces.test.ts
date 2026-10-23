@@ -5,11 +5,10 @@ import { formatMinutes, sessionFacts } from "../lib/review/session-facts.ts";
 import { submissionStatus } from "../lib/review/status.ts";
 import { parseRange } from "../lib/server/byte-range.ts";
 import { findInviteByReviewId, submissionRows } from "../lib/server/review-page.ts";
-import { bootWorkspace } from "../lib/services/index.ts";
 import { answerSlots, takesWithAnswers } from "../lib/transcription/answer-windows.ts";
 import { formatTimestamp } from "../lib/transcription/timestamps.ts";
 import type { Walkthrough } from "../lib/walkthrough/schema.ts";
-import { createTestContext, type TestContext, TIME_LIMIT_MS } from "./helpers.ts";
+import { bootAndEnter, createTestContext, type TestContext, TIME_LIMIT_MS } from "./helpers.ts";
 import { submittedInvite, transcriptionDeps } from "./transcription-helpers.ts";
 import { transcribeWalkthrough } from "../lib/services/transcription.ts";
 
@@ -24,7 +23,7 @@ describe("submission list", () => {
     ctx = await createTestContext();
     await ctx.newInvite(); // never opened: not a submission
     const running = await ctx.newInvite();
-    await bootWorkspace(ctx.deps, running.token);
+    await bootAndEnter(ctx.deps, running.token);
     ctx.clock.advance(MINUTE_MS);
     const code = await submittedInvite(ctx, 0);
     ctx.clock.advance(MINUTE_MS);
@@ -61,7 +60,7 @@ describe("session facts", () => {
   it("shows start, submit and time used, capped at the limit", async () => {
     ctx = await createTestContext();
     const invite = await ctx.newInvite();
-    await bootWorkspace(ctx.deps, invite.token);
+    await bootAndEnter(ctx.deps, invite.token);
     ctx.clock.advance(TIME_LIMIT_MS + 5 * MINUTE_MS);
     const token = invite.token;
     const running = await ctx.deps.invites.findByToken(token);

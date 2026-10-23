@@ -2,7 +2,7 @@
 import type { Invite } from "../invite/schema.ts";
 
 export interface SessionFacts {
-  /** When the workspace was ready and the clock started; null before that. */
+  /** When the candidate first entered the workspace and the clock started; null before that. */
   readonly startedAt: string | null;
   readonly submittedAt: string | null;
   /** Clock time used, never more than the limit (an automatic submit can land a little after it). */
@@ -12,7 +12,9 @@ export interface SessionFacts {
   readonly submittedByTimeUp: boolean;
 }
 
-const usedBetween = (fromIso: string, to: Date, limitMs: number) => Math.min(limitMs, Math.max(0, to.getTime() - Date.parse(fromIso)));
+/** Null while the clock never started (the candidate never entered the workspace). */
+const usedBetween = (fromIso: string | null, to: Date, limitMs: number) =>
+  fromIso === null ? null : Math.min(limitMs, Math.max(0, to.getTime() - Date.parse(fromIso)));
 
 export function sessionFacts(invite: Invite, timeLimitMs: number, now: Date): SessionFacts {
   const { state } = invite;

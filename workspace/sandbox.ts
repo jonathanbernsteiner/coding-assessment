@@ -1,5 +1,6 @@
 import { Sandbox } from "@vercel/sandbox";
 import { SANDBOX_IMAGE, SANDBOX_VCPUS, VSCODE_PORT } from "./config.ts";
+import { SSH_BRIDGE_PORT } from "./ssh/config.ts";
 import { errorMessage } from "./run-script.ts";
 
 /** Settings every workspace sandbox shares, fresh or from a snapshot. */
@@ -7,7 +8,7 @@ function baseOptions(timeoutMs: number) {
   return {
     resources: { vcpus: SANDBOX_VCPUS },
     timeout: timeoutMs,
-    ports: [VSCODE_PORT],
+    ports: [VSCODE_PORT, SSH_BRIDGE_PORT],
     // One-off workspace: no automatic snapshot on stop, no storage cost.
     persistent: false,
   };

@@ -16,8 +16,9 @@ export function remainingMs(startedAtIso: string, now: Date, timeLimitMs: number
   return Math.max(0, endsAtMs(startedAtIso, timeLimitMs) - now.getTime());
 }
 
-export function isTimeUp(startedAtIso: string, now: Date, timeLimitMs: number): boolean {
-  return remainingMs(startedAtIso, now, timeLimitMs) === 0;
+/** False while the clock has not started (startedAt is null until the first entry). */
+export function isTimeUp(startedAtIso: string | null, now: Date, timeLimitMs: number): boolean {
+  return startedAtIso !== null && remainingMs(startedAtIso, now, timeLimitMs) === 0;
 }
 
 export function formatRemaining(ms: number): string {

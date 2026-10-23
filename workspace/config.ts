@@ -46,9 +46,17 @@ export const STARTER_AUTHOR = { name: "Library Loans", email: "starter@library-l
 export const CANDIDATE_GIT_IDENTITY = { name: "Candidate", email: "candidate@workspace.invalid" } as const;
 
 export const PYTHON_VERSION = "3.12";
+export const AIDER_VERSION = "0.86.2";
+
 export const AI_CLIS = [
-  { bin: "claude", npmPackage: "@anthropic-ai/claude-code" },
-  { bin: "codex", npmPackage: "@openai/codex" },
+  { bin: "claude", label: "Claude Code", install: "npm install -g --silent @anthropic-ai/claude-code" },
+  { bin: "codex", label: "Codex", install: "npm install -g --silent @openai/codex" },
+  { bin: "copilot", label: "GitHub Copilot", install: "npm install -g --silent @github/copilot" },
+  {
+    bin: "aider",
+    label: "Aider",
+    install: `uv tool install --quiet --python ${PYTHON_VERSION} aider-chat==${AIDER_VERSION}`,
+  },
 ] as const;
 
 /** Where the submission tarball is packed inside the sandbox before it is read out. */

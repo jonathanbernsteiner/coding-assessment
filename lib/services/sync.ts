@@ -1,7 +1,8 @@
-import { hasStatus, type Invite, type InviteStatus } from "../invite/schema.ts";
+import { hasStatus, type Invite, type InviteIn, type InviteStatus } from "../invite/schema.ts";
 import { isTimeUp } from "../invite/timer.ts";
+import { abandonUnattended, isUnattended } from "../invite/transitions.ts";
 import { logError } from "../log.ts";
-import { findInvite, tokenHint } from "./common.ts";
+import { commit, findInvite, stopQuietly, tokenHint } from "./common.ts";
 import type { Deps } from "./deps.ts";
 import { submitAssessment } from "./submit.ts";
 
@@ -12,13 +13,24 @@ function isDue(invite: Invite, deps: Deps): boolean {
   return hasStatus(invite, "active") && isTimeUp(invite.state.startedAt, deps.now(), deps.timeLimitMs);
 }
 
+/** The safety stop: a workspace nobody entered goes back to the start and its sandbox is stopped. */
+async function releaseUnattended(deps: Deps, invite: InviteIn<"active">): Promise<Invite> {
+  const result = await commit(deps, invite, abandonUnattended(invite));
+  const { workspace } = invite.state;
+  if (result.saved && workspace !== null) await stopQuietly(deps, workspace.sandboxId, "an unattended boot");
+  return result.invite;
+}
+
 /**
- * Runs on every request for an invite: settles crashed claims and, once the time
- * limit has passed without a submit, submits automatically. Null for an unknown token.
+ * Runs on every request for an invite: settles crashed claims, releases a booted workspace
+ * nobody entered in time, and, once the time limit has passed without a submit, submits
+ * automatically. Null for an unknown token.
  */
 export async function syncInvite(deps: Deps, token: string): Promise<Invite | null> {
   const invite = await findInvite(deps, token);
-  if (invite === null || !isDue(invite, deps)) return invite;
+  if (invite === null) return null;
+  if (isUnattended(invite, deps.now())) return releaseUnattended(deps, invite);
+  if (!isDue(invite, deps)) return invite;
   return submitAssessment(deps, token, "time_up");
 }
 

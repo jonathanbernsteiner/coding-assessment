@@ -12,12 +12,13 @@ export async function installOpenVscode(sandbox: Sandbox): Promise<void> {
   await runScript(sandbox, `Install OpenVSCode Server ${OPENVSCODE_VERSION}`, OPENVSCODE_INSTALL_SCRIPT);
 }
 
-/** The universal image may already ship these CLIs; install only what is missing. */
-const AI_CLI_INSTALL_SCRIPT = AI_CLIS.map(
-  ({ bin, npmPackage }) => `command -v ${bin} >/dev/null || npm install -g --silent ${npmPackage}`,
-).join("\n");
+/** The universal image may already ship some of these CLIs; install only what is missing, then check all. */
+const AI_CLI_INSTALL_SCRIPT = [
+  ...AI_CLIS.map(({ bin, install }) => `command -v ${bin} >/dev/null || { ${install}; }`),
+  ...AI_CLIS.map(({ bin }) => `command -v ${bin} >/dev/null`),
+].join("\n");
 
 export async function installAiClis(sandbox: Sandbox): Promise<void> {
-  const names = AI_CLIS.map(({ npmPackage }) => npmPackage).join(", ");
+  const names = AI_CLIS.map(({ label }) => label).join(", ");
   await runScript(sandbox, `Install ${names}`, AI_CLI_INSTALL_SCRIPT);
 }
