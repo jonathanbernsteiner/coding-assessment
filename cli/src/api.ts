@@ -27,11 +27,17 @@ function parseRegistration(body: unknown): Registration {
   return { user, remoteDir, bridgeUrl, hostKey, endsAt: ends };
 }
 
+/** A protected Vercel Preview of the app needs its bypass secret; candidates never set this. */
+const bypassHeader = (): Record<string, string> => {
+  const secret = process.env.CODING_ASSESSMENT_BYPASS;
+  return secret ? { "x-vercel-protection-bypass": secret } : {};
+};
+
 /** Registers this machine's public key with the workspace; the first connect starts the clock. */
 export async function registerKey(server: string, token: string, publicKey: string): Promise<Registration> {
   const response = await fetch(new URL(`/api/ssh/${token}`, server), {
     method: "POST",
-    headers: { "content-type": "application/json", "user-agent": `${CLIENT_NAME}/${CLIENT_VERSION}` },
+    headers: { "content-type": "application/json", "user-agent": `${CLIENT_NAME}/${CLIENT_VERSION}`, ...bypassHeader() },
     body: JSON.stringify({ publicKey }),
     signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
   }).catch((error: unknown) => {
