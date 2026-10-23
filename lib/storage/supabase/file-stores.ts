@@ -40,7 +40,7 @@ export function createSupabaseArtifactStore(bucket: Bucket): ArtifactStore {
       await bucket.put(pathOf(key), content, ARTIFACT_TYPES[name]);
       return { key, bytes: content.byteLength };
     },
-    get: (key) => bucket.get(pathOf(key)),
+    get: async (key) => bucket.get(pathOf(key)),
   };
 }
 
@@ -64,8 +64,8 @@ export function createSupabaseRecordingStore(bucket: Bucket): RecordingStore {
       });
       return chunks.filter((chunk) => chunk !== null).sort(compareChunks);
     },
-    getChunk: (token, chunk) => bucket.get(pathOf(token, chunk)),
-    deleteRecording: (token) => bucket.removeAll(folderOf(token)),
+    getChunk: async (token, chunk) => bucket.get(pathOf(token, chunk)),
+    deleteRecording: async (token) => bucket.removeAll(folderOf(token)),
   };
 }
 
@@ -83,10 +83,10 @@ export function createSupabaseMediaStore(bucket: Bucket): MediaStore {
       await bucket.put(pathOf(key), content, typeOf(name));
       return { key, bytes: content.byteLength };
     },
-    size: (key) => bucket.size(pathOf(key)),
-    read: (key) => bucket.get(pathOf(key)),
-    stream: (key, range) => bucket.readRange(pathOf(key), range),
-    deleteAll: (token) => bucket.removeAll(`${MEDIA}/${checkedToken(token)}/`),
-    playbackUrl: (key, expiresInSeconds) => bucket.signedUrl(pathOf(key), expiresInSeconds),
+    size: async (key) => bucket.size(pathOf(key)),
+    read: async (key) => bucket.get(pathOf(key)),
+    stream: async (key, range) => bucket.readRange(pathOf(key), range),
+    deleteAll: async (token) => bucket.removeAll(`${MEDIA}/${checkedToken(token)}/`),
+    playbackUrl: async (key, expiresInSeconds) => bucket.signedUrl(pathOf(key), expiresInSeconds),
   };
 }

@@ -13,6 +13,7 @@
     "transcribe": "node --env-file-if-exists=.env.local scripts/transcribe.ts",
     "test": "vitest run",
     "test:live": "vitest run --config vitest.live.config.ts",
+    "test:supabase": "vitest run --config vitest.supabase.config.ts",
     "test:coverage": "vitest run --coverage",
     "e2e": "node --env-file=.env.local scripts/e2e.ts",
     "test:e2e": "playwright test",

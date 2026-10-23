@@ -6,10 +6,17 @@ import { DEFAULT_BUCKET, isMissingObject, supabaseError, type SupabaseOptions } 
 const LIST_PAGE_SIZE = 1_000;
 /** Storage removes at most this many objects per request. */
 const REMOVE_BATCH_SIZE = 1_000;
+/**
+ * Storage serves objects through a CDN that caches for an hour by default; a replaced clip or a
+ * deleted recording could then still be served. max-age=0 makes every read revalidate (the CDN
+ * still needs about a minute to drop a deleted object from URLs it already served).
+ */
+const NO_CACHE = "0";
+/** The server reads right after signing, so its own URLs only need to live for that request. */
+const READ_URL_SECONDS = 60;
 const HTTP_PARTIAL = 206;
-const HTTP_OK = 200;
-/** The server reads a range right away, so its URL only needs to live for that one request. */
-const RANGE_URL_SECONDS = 60;
+const HTTP_BAD_REQUEST = 400;
+const HTTP_NOT_FOUND = 404;
 
 export interface StoredObject {
   /** Full path inside the bucket. */
@@ -32,9 +39,18 @@ export interface Bucket {
 }
 
 const listedObjectSchema = z.object({ name: z.string(), metadata: z.object({ size: z.number() }).nullable() });
+const errorBodySchema = z.object({ statusCode: z.string().optional(), error: z.string().optional() });
 
 function batches<T>(items: readonly T[], size: number): readonly (readonly T[])[] {
   return Array.from({ length: Math.ceil(items.length / size) }, (_, index) => items.slice(index * size, (index + 1) * size));
+}
+
+/** Storage answers an object deleted after signing with 400 and a "404" in the body. */
+async function isGoneResponse(response: Response): Promise<boolean> {
+  if (response.status === HTTP_NOT_FOUND) return true;
+  if (response.status !== HTTP_BAD_REQUEST) return false;
+  const body = errorBodySchema.safeParse(await response.json().catch(() => null));
+  return body.success && (body.data.statusCode === String(HTTP_NOT_FOUND) || body.data.error === "not_found");
 }
 
 export function createBucket(client: SupabaseClient, options: SupabaseOptions): Bucket {
@@ -44,8 +60,7 @@ export function createBucket(client: SupabaseClient, options: SupabaseOptions): 
   async function listPage(prefix: string, cursor: string | undefined): Promise<readonly StoredObject[]> {
     const { data, error } = await files().listV2({ prefix, limit: LIST_PAGE_SIZE, cursor });
     if (error !== null) throw supabaseError(`List ${prefix} in bucket ${name}`, error);
-    const objects = data.objects.map((object) => listedObjectSchema.parse(object));
-    const page = objects.map((object) => ({ path: object.name, bytes: object.metadata?.size ?? 0 }));
+    const page = data.objects.map((object) => listedObjectSchema.parse(object)).map((object) => ({ path: object.name, bytes: object.metadata?.size ?? 0 }));
     if (!data.hasNext || data.nextCursor === undefined) return page;
     return [...page, ...(await listPage(prefix, data.nextCursor))];
   }
@@ -57,17 +72,25 @@ export function createBucket(client: SupabaseClient, options: SupabaseOptions): 
     return data.signedUrl;
   }
 
+  /** Reads through a fresh signed URL: unlike download(), it always revalidates with Storage. */
+  async function fetchObject(path: string, headers: Readonly<Record<string, string>>): Promise<Response | null> {
+    const url = await signedUrl(path, READ_URL_SECONDS);
+    if (url === null) return null;
+    const response = await fetch(url, { headers: { ...headers }, cache: "no-store" });
+    if (response.ok) return response;
+    if (await isGoneResponse(response)) return null;
+    throw new Error(`Read ${path} from bucket ${name}: HTTP ${response.status}`);
+  }
+
   return {
     async put(path, content, contentType) {
-      const { error } = await files().upload(path, content, { contentType, upsert: true });
+      const { error } = await files().upload(path, content, { contentType, upsert: true, cacheControl: NO_CACHE });
       if (error !== null) throw supabaseError(`Upload ${path} to bucket ${name}`, error);
     },
 
     async get(path) {
-      const { data, error } = await files().download(path);
-      if (error !== null && isMissingObject(error)) return null;
-      if (error !== null) throw supabaseError(`Download ${path}`, error);
-      return Buffer.from(await data.arrayBuffer());
+      const response = await fetchObject(path, {});
+      return response === null ? null : Buffer.from(await response.arrayBuffer());
     },
 
     async size(path) {
@@ -90,13 +113,9 @@ export function createBucket(client: SupabaseClient, options: SupabaseOptions): 
     signedUrl,
 
     async readRange(path, range) {
-      const url = await signedUrl(path, RANGE_URL_SECONDS);
-      if (url === null) return null;
-      const response = await fetch(url, { headers: { Range: `bytes=${range.start}-${range.end}` } });
-      if (response.status !== HTTP_PARTIAL && response.status !== HTTP_OK) {
-        throw new Error(`Read bytes ${range.start}-${range.end} of ${path}: HTTP ${response.status}`);
-      }
-      return response.body;
+      const response = await fetchObject(path, { Range: `bytes=${range.start}-${range.end}` });
+      if (response !== null && response.status !== HTTP_PARTIAL) throw new Error(`Read bytes of ${path}: no partial content (HTTP ${response.status})`);
+      return response?.body ?? null;
     },
   };
 }
