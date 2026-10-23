@@ -5,13 +5,20 @@ import { QUESTION_COUNT } from "./questions.ts";
 export const RECORDING_TRACKS = ["screen", "camera"] as const;
 export type RecordingTrack = (typeof RECORDING_TRACKS)[number];
 
-/** Answers end by "Next question", by running out of time, or by a reload or crash mid answer. */
-export const END_REASONS = ["next", "time_up", "interrupted"] as const;
+/**
+ * A question leaves the screen by Next (or Finish walkthrough), by running out of time, by
+ * Previous, or by a reload or crash mid answer.
+ */
+export const END_REASONS = ["next", "time_up", "previous", "interrupted"] as const;
 export type EndReason = (typeof END_REASONS)[number];
+/** What the record page reports; "interrupted" is only ever set by the server. */
+const REPORTED_END_REASONS = ["next", "time_up", "previous"] as const;
 
 const MAX_MIME_TYPE_LENGTH = 120;
 /** Twelve hours in milliseconds: far beyond any take, small enough to catch garbage. */
 const MAX_OFFSET_MS = 12 * 60 * 60 * 1_000;
+/** Times a question can come on screen in one walkthrough (Previous and Next add one each): far beyond real use. */
+export const MAX_VISITS = 500;
 
 const isoDate = z.iso.datetime();
 const mimeTypeSchema = z
@@ -37,7 +44,7 @@ const askedQuestionSchema = z.object({
   take: takeNumberSchema,
   shownAtMs: offsetSchema,
   answerStartedAtMs: offsetSchema.nullable(),
-  /** Null while the answer runs, and for an interrupted answer: it then ends where its take's video ends. */
+  /** Null while on screen, and for an interrupted answer: it then ends where its take's video ends. */
   endedAtMs: offsetSchema.nullable(),
   endReason: z.enum(END_REASONS).nullable(),
 });
@@ -49,8 +56,11 @@ export const walkthroughSchema = z.object({
   recordedAt: isoDate,
   submittedAt: isoDate.nullable(),
   takes: z.array(takeSchema),
-  /** In question order; a question appears once its answer started, or while it is being read. */
-  questions: z.array(askedQuestionSchema).max(QUESTION_COUNT),
+  /**
+   * Every time a question was on screen, in the order they came. A question appears again when the
+   * candidate went back to it with Previous; its answer is every one of its entries with an answer start.
+   */
+  questions: z.array(askedQuestionSchema).max(MAX_VISITS),
   /** Set once retention deleted the video files; the offsets stay. */
   recordingDeletedAt: isoDate.nullable(),
 });
@@ -63,7 +73,7 @@ export const walkthroughEventSchema = z.discriminatedUnion("type", [
   z.object({ type: z.literal("start_take"), clientId: z.uuid(), mimeTypes: takeSchema.shape.mimeTypes }),
   z.object({ type: z.literal("question_shown"), ...questionRef }),
   z.object({ type: z.literal("answer_started"), ...questionRef }),
-  z.object({ type: z.literal("question_ended"), ...questionRef, reason: z.enum(["next", "time_up"]) }),
+  z.object({ type: z.literal("question_ended"), ...questionRef, reason: z.enum(REPORTED_END_REASONS) }),
   z.object({ type: z.literal("complete") }),
 ]);
 export type WalkthroughEvent = z.infer<typeof walkthroughEventSchema>;

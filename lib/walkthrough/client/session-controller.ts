@@ -7,7 +7,7 @@ import { USER_MESSAGES } from "../../services/errors.ts";
 import { MEDIA_MESSAGES } from "../../media/messages.ts";
 import { QUESTION_COUNT } from "../questions.ts";
 import type { ChunkParams, WalkthroughEvent, WalkthroughProgress } from "../schema.ts";
-import { advance, moveOn, type Run, type Step, startRun } from "../sequence.ts";
+import { advance, goBack, moveOn, type Run, type Step, startAnswering, startRun } from "../sequence.ts";
 import type { WalkthroughTiming } from "../timing.ts";
 import { postWalkthroughEvent, uploadChunk } from "./api.ts";
 import { createSendQueue, PermanentSendError, type QueueStatus } from "./send-queue.ts";
@@ -43,8 +43,12 @@ export interface SessionController {
   start(streams: TakeStreams): Promise<void>;
   /** Applies due read and answer timers. Call a few times a second while recording. */
   tick(): void;
-  /** "Next question". */
+  /** "Next ›", or "Finish walkthrough" on the last question. */
   moveOn(): void;
+  /** "Previous". */
+  goBack(): void;
+  /** "Start answering": skips the rest of the read time. */
+  startAnswering(): void;
   /** Screen sharing stopped: end this take; the next start() opens a new one. */
   interrupt(): void;
   /** Every answer is in already (a reload after the last one): just submit. */
@@ -129,7 +133,15 @@ class BrowserSessionController implements SessionController {
   }
 
   moveOn(): void {
-    if (this.#stage === "recording" && this.#run !== null) this.#apply(moveOn(this.#run, this.#clock(), this.#timing));
+    this.#act(moveOn);
+  }
+
+  goBack(): void {
+    this.#act(goBack);
+  }
+
+  startAnswering(): void {
+    this.#act(startAnswering);
   }
 
   interrupt(): void {
@@ -203,6 +215,11 @@ class BrowserSessionController implements SessionController {
     }
   }
 
+  /** A button on the question panel: only while recording, at the current offset. */
+  #act(action: (run: Run, nowMs: number, timing: WalkthroughTiming) => Step): void {
+    if (this.#stage === "recording" && this.#run !== null) this.#apply(action(this.#run, this.#clock(), this.#timing));
+  }
+
   #apply(step: Step): void {
     const take = this.#take;
     if (take === null) return;
@@ -223,7 +240,7 @@ class BrowserSessionController implements SessionController {
       () => this.#fail(MEDIA_MESSAGES.recorderFailed),
     );
     this.#moveTo("recording");
-    this.#apply(startRun(progress.nextIndex, 0));
+    this.#apply(startRun(progress.nextIndex, 0, this.#timing));
   }
 }
 

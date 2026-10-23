@@ -114,6 +114,20 @@ export async function cutAudio(tools: MediaTools, clip: ClipWindow): Promise<voi
   await cut(tools, clip, AUDIO_ARGS);
 }
 
+/** The list file of ffmpeg's concat demuxer: one quoted path per line. */
+export function concatList(paths: readonly string[]): string {
+  return paths.map((path) => `file '${path.replaceAll("'", "'\\''")}'\n`).join("");
+}
+
+/**
+ * Joins clips cut with the same settings, in the order of `listFile` (see concatList), without
+ * encoding them again: one answer given in several parts after the candidate went back to it.
+ */
+export async function joinClips(tools: MediaTools, listFile: string, output: string): Promise<void> {
+  const faststart = output.endsWith(".mp4") ? ["-movflags", "+faststart"] : [];
+  await runTool(tools, "ffmpeg", ["-v", "error", "-y", "-f", "concat", "-safe", "0", "-i", listFile, "-c", "copy", ...faststart, output]);
+}
+
 export async function hasAudioStream(tools: MediaTools, file: string): Promise<boolean> {
   const { stdout } = await runTool(tools, "ffprobe", ["-v", "error", "-select_streams", "a", "-show_entries", "stream=index", "-of", "csv=p=0", file]);
   return stdout.trim() !== "";

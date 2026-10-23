@@ -1,19 +1,43 @@
 /**
- * The question sequence as the record page runs it: read, answer, next. Pure and clock free:
- * every function takes the current offset into the take (ms since recording started) and
- * returns the new run plus the events to report, so a late timer tick still yields exact offsets.
+ * The question sequence as the record page runs it: read, answer, Next or Previous. Pure and
+ * clock free: every function takes the current offset into the take (ms since recording started)
+ * and returns the new run plus the events to report, so a late timer tick still yields exact offsets.
+ *
+ * Going back: Previous shows the question before, straight in its answer phase with the answer
+ * time it has left (its clock pauses while it is off screen, so going back never adds time), and
+ * only while it has time left. A question not answered yet is read again in full. Previous stops
+ * at the first question of the take: after a reload, earlier answers are final, so every answer
+ * stays inside one take's video.
  */
 import { QUESTION_COUNT } from "./questions.ts";
 import type { QuestionEvent } from "./schema.ts";
 import type { WalkthroughTiming } from "./timing.ts";
 
+/** One question's answer clock within a take. */
+export interface QuestionClock {
+  readonly isAnswerStarted: boolean;
+  /** Answer time left, not counting the visit on screen now. */
+  readonly answerLeftMs: number;
+}
+
+interface Visit {
+  readonly index: number;
+  readonly shownAtMs: number;
+  readonly clocks: readonly QuestionClock[];
+  /** The first question of this take: Previous stops here. */
+  readonly firstIndex: number;
+}
+
 export type Run =
-  | { readonly stage: "reading"; readonly index: number; readonly shownAtMs: number }
-  | { readonly stage: "answering"; readonly index: number; readonly shownAtMs: number; readonly answerStartedAtMs: number }
+  | ({ readonly stage: "reading" } & Visit)
+  | ({ readonly stage: "answering"; readonly answerStartedAtMs: number } & Visit)
   | { readonly stage: "finished" };
 
+type Active = Exclude<Run, { stage: "finished" }>;
+type Reading = Extract<Run, { stage: "reading" }>;
 type Answering = Extract<Run, { stage: "answering" }>;
 type DistributiveOmit<T, K extends PropertyKey> = T extends unknown ? Omit<T, K> : never;
+type LeaveReason = Extract<QuestionEvent, { type: "question_ended" }>["reason"];
 
 /** A question event without its take number: the record page adds that before sending. */
 export type RunEvent = DistributiveOmit<QuestionEvent, "take">;
@@ -26,42 +50,73 @@ export interface Step {
 const FINISHED: Run = { stage: "finished" };
 type SequenceTiming = Pick<WalkthroughTiming, "readMs" | "answerMs">;
 
-function show(index: number, atMs: number): Step {
-  return { run: { stage: "reading", index, shownAtMs: atMs }, events: [{ type: "question_shown", index, atMs }] };
-}
-
-/** Starts (or resumes) at the first unanswered question. Past the last one there is nothing to ask. */
-export function startRun(nextIndex: number, nowMs: number): Step {
-  return nextIndex >= QUESTION_COUNT ? { run: FINISHED, events: [] } : show(nextIndex, nowMs);
-}
-
-function endAndMoveOn(run: Answering, atMs: number, reason: "next" | "time_up"): Step {
-  const ended: RunEvent = { type: "question_ended", index: run.index, atMs, reason };
-  const nextIndex = run.index + 1;
-  if (nextIndex >= QUESTION_COUNT) return { run: FINISHED, events: [ended] };
-  const shown = show(nextIndex, atMs);
-  return { run: shown.run, events: [ended, ...shown.events] };
-}
-
 export function answerMsOf(timing: SequenceTiming, index: number): number {
   const ms = timing.answerMs[index];
   if (ms === undefined) throw new Error(`No answer time for question ${index + 1}`);
   return ms;
 }
 
+function clockOf(clocks: readonly QuestionClock[], index: number): QuestionClock {
+  const clock = clocks[index];
+  if (clock === undefined) throw new Error(`No clock for question ${index + 1}`);
+  return clock;
+}
+
+const withClock = (clocks: readonly QuestionClock[], index: number, clock: QuestionClock) =>
+  clocks.map((existing, at) => (at === index ? clock : existing));
+
+/** Questions before `nextIndex` were answered in an earlier take: final, no time left. */
+function initialClocks(nextIndex: number, timing: SequenceTiming): readonly QuestionClock[] {
+  return Array.from({ length: QUESTION_COUNT }, (_, index) =>
+    index < nextIndex ? { isAnswerStarted: true, answerLeftMs: 0 } : { isAnswerStarted: false, answerLeftMs: answerMsOf(timing, index) },
+  );
+}
+
+/** Shows a question: read first if its answer never started, else straight back to answering. */
+function enter(index: number, atMs: number, base: Pick<Visit, "clocks" | "firstIndex">): Step {
+  const visit: Visit = { index, shownAtMs: atMs, clocks: base.clocks, firstIndex: base.firstIndex };
+  const shown: RunEvent = { type: "question_shown", index, atMs };
+  if (!clockOf(base.clocks, index).isAnswerStarted) return { run: { stage: "reading", ...visit }, events: [shown] };
+  return { run: { stage: "answering", ...visit, answerStartedAtMs: atMs }, events: [shown, { type: "answer_started", index, atMs }] };
+}
+
+/** Starts (or resumes) at the first unanswered question. Past the last one there is nothing to ask. */
+export function startRun(nextIndex: number, nowMs: number, timing: SequenceTiming): Step {
+  if (nextIndex >= QUESTION_COUNT) return { run: FINISHED, events: [] };
+  return enter(nextIndex, nowMs, { clocks: initialClocks(nextIndex, timing), firstIndex: nextIndex });
+}
+
+function startAnswer(run: Reading, atMs: number): Step {
+  const clocks = withClock(run.clocks, run.index, { ...clockOf(run.clocks, run.index), isAnswerStarted: true });
+  return { run: { ...run, stage: "answering", clocks, answerStartedAtMs: atMs }, events: [{ type: "answer_started", index: run.index, atMs }] };
+}
+
+/** Takes the question off screen, its clock down by the answer time this visit used, and shows `index`. */
+function goTo(run: Active, atMs: number, reason: LeaveReason, index: number): Step {
+  const clock = clockOf(run.clocks, run.index);
+  const usedMs = run.stage === "answering" ? atMs - run.answerStartedAtMs : 0;
+  const clocks = withClock(run.clocks, run.index, { ...clock, answerLeftMs: Math.max(0, clock.answerLeftMs - usedMs) });
+  const ended: RunEvent = { type: "question_ended", index: run.index, atMs, reason };
+  if (index >= QUESTION_COUNT) return { run: FINISHED, events: [ended] };
+  const shown = enter(index, atMs, { clocks, firstIndex: run.firstIndex });
+  return { run: shown.run, events: [ended, ...shown.events] };
+}
+
+/** When the answer on screen runs out; null only for a question without any answer time. */
+function answerEndsAtMs(run: Answering): number | null {
+  const leftMs = clockOf(run.clocks, run.index).answerLeftMs;
+  return leftMs === 0 ? null : run.answerStartedAtMs + leftMs;
+}
+
 /** The one transition due at `nowMs`, timed at the moment it was due rather than when we noticed. */
 function dueTransition(run: Run, nowMs: number, timing: SequenceTiming): Step | null {
   if (run.stage === "reading") {
     const atMs = run.shownAtMs + timing.readMs;
-    if (nowMs < atMs) return null;
-    return {
-      run: { stage: "answering", index: run.index, shownAtMs: run.shownAtMs, answerStartedAtMs: atMs },
-      events: [{ type: "answer_started", index: run.index, atMs }],
-    };
+    return nowMs < atMs ? null : startAnswer(run, atMs);
   }
   if (run.stage === "answering") {
-    const atMs = run.answerStartedAtMs + answerMsOf(timing, run.index);
-    return nowMs < atMs ? null : endAndMoveOn(run, atMs, "time_up");
+    const atMs = answerEndsAtMs(run);
+    return atMs === null || nowMs < atMs ? null : goTo(run, atMs, "time_up", run.index + 1);
   }
   return null;
 }
@@ -75,22 +130,45 @@ export function advance(run: Run, nowMs: number, timing: SequenceTiming): Step {
 }
 
 /**
- * "Next question": ends the answer now and shows the next question (or finishes after the last).
- * Only acts on the answer the candidate is looking at; while reading it does nothing.
+ * Catches up on due timers first, then acts only if the same question is still on screen: a late
+ * click never lands on a question that just appeared.
  */
-export function moveOn(run: Run, nowMs: number, timing: SequenceTiming): Step {
+function actOnScreen(run: Run, nowMs: number, timing: SequenceTiming, act: (current: Active) => Step | null): Step {
   const caughtUp = advance(run, nowMs, timing);
-  if (caughtUp.events.length > 0 || caughtUp.run.stage !== "answering") return caughtUp;
-  return endAndMoveOn(caughtUp.run, nowMs, "next");
+  const current = caughtUp.run;
+  if (run.stage === "finished" || current.stage === "finished" || current.index !== run.index) return caughtUp;
+  const acted = act(current);
+  return acted === null ? caughtUp : { run: acted.run, events: [...caughtUp.events, ...acted.events] };
 }
 
-/** Time left in the current phase: reading or answering. */
+/** "Next ›" (or "Finish walkthrough" on the last question): ends the answer now. Does nothing while reading. */
+export function moveOn(run: Run, nowMs: number, timing: SequenceTiming): Step {
+  return actOnScreen(run, nowMs, timing, (current) => (current.stage === "answering" ? goTo(current, nowMs, "next", current.index + 1) : null));
+}
+
+/** "Start answering": skips the rest of the read time. */
+export function startAnswering(run: Run, nowMs: number, timing: SequenceTiming): Step {
+  return actOnScreen(run, nowMs, timing, (current) => (current.stage === "reading" ? startAnswer(current, nowMs) : null));
+}
+
+/** The question before is in this take and still has answer time. */
+export function canGoBack(run: Run): boolean {
+  if (run.stage === "finished" || run.index <= run.firstIndex) return false;
+  return clockOf(run.clocks, run.index - 1).answerLeftMs > 0;
+}
+
+/** "Previous": back to the question before, in reading or answering. */
+export function goBack(run: Run, nowMs: number, timing: SequenceTiming): Step {
+  return actOnScreen(run, nowMs, timing, (current) => (canGoBack(current) ? goTo(current, nowMs, "previous", current.index - 1) : null));
+}
+
+/** Time left in the current phase: reading, or the answer time this question has left. */
 export function phaseRemainingMs(run: Run, nowMs: number, timing: SequenceTiming): number {
   switch (run.stage) {
     case "reading":
       return Math.max(0, run.shownAtMs + timing.readMs - nowMs);
     case "answering":
-      return Math.max(0, run.answerStartedAtMs + answerMsOf(timing, run.index) - nowMs);
+      return Math.max(0, clockOf(run.clocks, run.index).answerLeftMs - (nowMs - run.answerStartedAtMs));
     case "finished":
       return 0;
   }

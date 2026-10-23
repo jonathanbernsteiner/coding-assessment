@@ -4,13 +4,13 @@
  * transcriber. Silent answers are marked here, so they never go to the transcriber.
  * The ffmpeg work runs on a MediaHost: this machine, or a Vercel Sandbox when hosted.
  */
-import { join } from "node:path";
 import { logError } from "../log.ts";
 import { clipName, type MediaRef, type MediaStore } from "../storage/media-store.ts";
 import type { RecordingStore } from "../storage/recording-store.ts";
 import type { Walkthrough } from "../walkthrough/schema.ts";
-import { type AnswerSlot, type AnswerWindow, answerSlots, takesWithAnswers } from "./answer-windows.ts";
-import { cutAudio, cutCameraClip, cutScreenClip, durationSeconds, hasAudioStream, type LocalMediaTools, maxVolumeDb, MediaToolError } from "./ffmpeg.ts";
+import { cutAnswerFiles, type PartSource } from "./answer-cut.ts";
+import { type AnswerSlot, type AnswerWindow, answerSlots, takesWithAnswers, windowSpan } from "./answer-windows.ts";
+import { durationSeconds, type LocalMediaTools, maxVolumeDb, MediaToolError } from "./ffmpeg.ts";
 import { createLocalHost, type MediaHost, type OpenedHost } from "./media-host.ts";
 import { type PreparedTake, prepareTake } from "./take-files.ts";
 import { NO_CLIPS, type QuestionTranscript } from "./types.ts";
@@ -38,7 +38,7 @@ interface CutContext {
 type TakeState = PreparedTake | { readonly take: number; readonly error: string };
 
 function fromWindow(window: AnswerWindow) {
-  return { question: window.question, take: window.take, startMs: window.startMs, endMs: window.endMs, endReason: window.endReason };
+  return { question: window.question, ...windowSpan(window), endReason: window.endReason };
 }
 
 function failed(window: AnswerWindow, error: string): QuestionTranscript {
@@ -54,40 +54,42 @@ async function isSilent(ctx: CutContext, audioPath: string, length: number): Pro
   return length < MIN_ANSWER_SECONDS || (await maxVolumeDb(ctx.host.tools, audioPath)) < SILENCE_MAX_VOLUME_DB;
 }
 
-function store(ctx: CutContext, clip: { readonly output: string } | null, name: string): Promise<MediaRef> | null {
-  return clip === null ? null : ctx.host.withLocalCopy(clip.output, (localPath) => ctx.media.putFile(ctx.token, name, localPath));
+function store(ctx: CutContext, path: string | null, name: string): Promise<MediaRef> | null {
+  return path === null ? null : ctx.host.withLocalCopy(path, (localPath) => ctx.media.putFile(ctx.token, name, localPath));
 }
 
-async function cutAnswer(ctx: CutContext, take: PreparedTake & { readonly screen: string }, window: AnswerWindow): Promise<QuestionTranscript> {
-  const { tools } = ctx.host;
-  const at = (name: string) => ({ input: take.screen, startMs: window.startMs, endMs: window.endMs, output: join(ctx.workDir, name) });
-  const screenClip = at(clipName(window.question, "screen"));
-  await cutScreenClip(tools, screenClip);
-  const cameraClip = take.camera === null ? null : { ...at(clipName(window.question, "camera")), input: take.camera };
-  if (cameraClip !== null) await cutCameraClip(tools, cameraClip);
-  const length = await durationSeconds(tools, screenClip.output);
-  const audioClip = (await hasAudioStream(tools, take.screen)) ? at(clipName(window.question, "audio")) : null;
-  if (audioClip !== null) await cutAudio(tools, audioClip);
-  const silent = audioClip === null || (await isSilent(ctx, audioClip.output, length));
+async function cutAnswer(ctx: CutContext, window: AnswerWindow, sources: readonly PartSource[]): Promise<QuestionTranscript> {
+  const files = await cutAnswerFiles(ctx.host, ctx.workDir, window.question, sources);
+  const length = await durationSeconds(ctx.host.tools, files.screen);
+  const silent = files.audio === null || (await isSilent(ctx, files.audio, length));
   const [screen, camera, audio] = await Promise.all([
-    store(ctx, screenClip, clipName(window.question, "screen")),
-    store(ctx, cameraClip, clipName(window.question, "camera")),
-    store(ctx, silent ? null : audioClip, clipName(window.question, "audio")),
+    store(ctx, files.screen, clipName(window.question, "screen")),
+    store(ctx, files.camera, clipName(window.question, "camera")),
+    store(ctx, silent ? null : files.audio, clipName(window.question, "audio")),
   ]);
   const status = silent ? "silent" : "pending";
   return { ...fromWindow(window), status, durationSeconds: length, clips: { screen, camera, audio }, text: "", segments: [], error: null };
 }
 
+/** Every part of the answer with its take's files, or why the answer cannot be cut. */
+function partSources(window: AnswerWindow, takes: ReadonlyMap<number, TakeState>): readonly PartSource[] | { readonly error: string } {
+  const sources = window.parts.map((part): PartSource | string => {
+    const take = takes.get(part.take);
+    if (take === undefined) return RECORDING_MISSING;
+    if ("error" in take) return take.error;
+    return take.screen === null ? RECORDING_MISSING : { ...part, screen: take.screen, camera: take.camera };
+  });
+  const error = sources.find((source) => typeof source === "string");
+  return error === undefined ? sources.filter((source) => typeof source !== "string") : { error };
+}
+
 /** Media problems end up on the page as a failed answer; anything else stops the run. */
 async function clipsFor(ctx: CutContext, slot: AnswerSlot, takes: ReadonlyMap<number, TakeState>): Promise<QuestionTranscript> {
   if (slot.kind === "not_answered") return notAnswered(slot.question);
-  const take = takes.get(slot.window.take);
-  if (take === undefined) return failed(slot.window, RECORDING_MISSING);
-  if ("error" in take) return failed(slot.window, take.error);
-  const { screen } = take;
-  if (screen === null) return failed(slot.window, RECORDING_MISSING);
+  const sources = partSources(slot.window, takes);
+  if ("error" in sources) return failed(slot.window, sources.error);
   try {
-    return await cutAnswer(ctx, { ...take, screen }, slot.window);
+    return await cutAnswer(ctx, slot.window, sources);
   } catch (error: unknown) {
     if (!(error instanceof MediaToolError)) throw error;
     logError(`Cut the clips of question ${slot.window.question}`, error);

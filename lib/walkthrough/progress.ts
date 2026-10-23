@@ -1,9 +1,11 @@
 /**
  * Pure sequencing rules of a walkthrough on the server: which event may follow which.
  * Every event is idempotent, so the browser can safely resend one after a network error.
+ * `questions` holds one entry per time a question was on screen; Previous adds entries for a
+ * question already answered, always in the same take, so all of its answer stays in one video.
  */
 import { QUESTION_COUNT } from "./questions.ts";
-import type { AskedQuestion, QuestionEvent, Walkthrough, WalkthroughEvent, WalkthroughProgress } from "./schema.ts";
+import { type AskedQuestion, MAX_VISITS, type QuestionEvent, type Walkthrough, type WalkthroughEvent, type WalkthroughProgress } from "./schema.ts";
 
 export type ApplyResult =
   | { readonly ok: true; readonly walkthrough: Walkthrough; readonly changed: boolean }
@@ -17,10 +19,13 @@ const changed = (walkthrough: Walkthrough): ApplyResult => ({ ok: true, walkthro
 const rejected = (reason: string): ApplyResult => ({ ok: false, reason });
 const label = (index: number) => `Question ${index + 1}`;
 
-const isAnswered = (question: AskedQuestion) => question.answerStartedAtMs !== null;
+const isAnswered = (visit: AskedQuestion) => visit.answerStartedAtMs !== null;
+const isOpen = (visit: AskedQuestion) => visit.endReason === null;
 
+/** Questions whose answer started at some point. Always the first n questions: Next needs an answer. */
 function answeredCount(walkthrough: Walkthrough | null): number {
-  return walkthrough === null ? 0 : walkthrough.questions.filter(isAnswered).length;
+  if (walkthrough === null) return 0;
+  return new Set(walkthrough.questions.filter(isAnswered).map((visit) => visit.index)).size;
 }
 
 export function currentTake(walkthrough: Walkthrough | null): number | null {
@@ -39,10 +44,10 @@ export function progressOf(walkthrough: Walkthrough | null): WalkthroughProgress
  * What a reload or crash leaves behind: an answer that had started counts as given and ends
  * where its take's video ends; a question that was only being read is asked again.
  */
-function settleOpenQuestions(questions: readonly AskedQuestion[]): AskedQuestion[] {
-  return questions
-    .filter(isAnswered)
-    .map((question) => (question.endReason === null ? { ...question, endReason: "interrupted" as const } : question));
+function settleOpenVisits(visits: readonly AskedQuestion[]): AskedQuestion[] {
+  return visits
+    .filter((visit) => !isOpen(visit) || isAnswered(visit))
+    .map((visit) => (isOpen(visit) ? { ...visit, endReason: "interrupted" as const } : visit));
 }
 
 function freshWalkthrough(now: Date): Walkthrough {
@@ -61,29 +66,44 @@ function startTake(walkthrough: Walkthrough | null, event: StartTake, now: Date)
   if (walkthrough !== null && walkthrough.takes.at(-1)?.clientId === event.clientId) return unchanged(walkthrough);
   const base = walkthrough ?? freshWalkthrough(now);
   const take = { number: base.takes.length + 1, clientId: event.clientId, startedAt: now.toISOString(), mimeTypes: event.mimeTypes };
-  return changed({ ...base, takes: [...base.takes, take], questions: settleOpenQuestions(base.questions) });
+  return changed({ ...base, takes: [...base.takes, take], questions: settleOpenVisits(base.questions) });
 }
 
 /** The latest offset already recorded in a take: events must not go back in time. */
-function lastOffset(questions: readonly AskedQuestion[], take: number): number {
-  const offsets = questions
-    .filter((question) => question.take === take)
-    .flatMap((question) => [question.shownAtMs, question.answerStartedAtMs ?? 0, question.endedAtMs ?? 0]);
+function lastOffset(visits: readonly AskedQuestion[], take: number): number {
+  const offsets = visits
+    .filter((visit) => visit.take === take)
+    .flatMap((visit) => [visit.shownAtMs, visit.answerStartedAtMs ?? 0, visit.endedAtMs ?? 0]);
   return Math.max(0, ...offsets);
 }
 
-function replaceQuestion(walkthrough: Walkthrough, next: AskedQuestion): Walkthrough {
-  return { ...walkthrough, questions: walkthrough.questions.map((q) => (q.index === next.index ? next : q)) };
+/** Every event after question_shown is about the question on screen: the last entry. */
+function onScreen(walkthrough: Walkthrough, event: QuestionEvent): AskedQuestion | null {
+  const last = walkthrough.questions.at(-1);
+  return last !== undefined && last.index === event.index && last.take === event.take ? last : null;
+}
+
+function replaceOnScreen(walkthrough: Walkthrough, next: AskedQuestion): Walkthrough {
+  return { ...walkthrough, questions: [...walkthrough.questions.slice(0, -1), next] };
+}
+
+/** The next unanswered question, or one answered earlier in this take (Previous). Null when allowed. */
+function whyNotShown(walkthrough: Walkthrough, event: QuestionEvent): string | null {
+  const answered = answeredCount(walkthrough);
+  if (event.index > answered) return `${label(event.index)} is not the next question`;
+  const isBackInThisTake = walkthrough.questions.some((visit) => visit.index === event.index && visit.take === event.take);
+  if (event.index < answered && !isBackInThisTake) return `${label(event.index)} was answered before take ${event.take}`;
+  if (event.atMs < lastOffset(walkthrough.questions, event.take)) return "Event offset goes back in time";
+  if (walkthrough.questions.length >= MAX_VISITS) return `More than ${MAX_VISITS} question changes`;
+  return null;
 }
 
 function showQuestion(walkthrough: Walkthrough, event: QuestionEvent): ApplyResult {
-  const { questions } = walkthrough;
-  const existing = questions.find((question) => question.index === event.index);
-  if (existing?.take === event.take && existing.shownAtMs === event.atMs) return unchanged(walkthrough);
-  const open = questions.find((question) => question.endReason === null);
-  if (open !== undefined) return rejected(`${label(open.index)} is still open`);
-  if (event.index !== questions.length) return rejected(`${label(event.index)} is not the next question`);
-  if (event.atMs < lastOffset(questions, event.take)) return rejected("Event offset goes back in time");
+  if (onScreen(walkthrough, event)?.shownAtMs === event.atMs) return unchanged(walkthrough);
+  const last = walkthrough.questions.at(-1);
+  if (last !== undefined && isOpen(last)) return rejected(`${label(last.index)} is still open`);
+  const reason = whyNotShown(walkthrough, event);
+  if (reason !== null) return rejected(reason);
   const shown: AskedQuestion = {
     index: event.index,
     take: event.take,
@@ -92,30 +112,28 @@ function showQuestion(walkthrough: Walkthrough, event: QuestionEvent): ApplyResu
     endedAtMs: null,
     endReason: null,
   };
-  return changed({ ...walkthrough, questions: [...questions, shown] });
-}
-
-function findInTake(walkthrough: Walkthrough, event: QuestionEvent): AskedQuestion | undefined {
-  return walkthrough.questions.find((question) => question.index === event.index && question.take === event.take);
+  return changed({ ...walkthrough, questions: [...walkthrough.questions, shown] });
 }
 
 function startAnswer(walkthrough: Walkthrough, event: QuestionEvent): ApplyResult {
-  const question = findInTake(walkthrough, event);
-  if (question === undefined) return rejected(`${label(event.index)} was not shown in take ${event.take}`);
-  if (question.answerStartedAtMs === event.atMs) return unchanged(walkthrough);
-  if (question.answerStartedAtMs !== null) return rejected(`${label(event.index)} is already being answered`);
-  if (event.atMs < question.shownAtMs) return rejected("Event offset goes back in time");
-  return changed(replaceQuestion(walkthrough, { ...question, answerStartedAtMs: event.atMs }));
+  const visit = onScreen(walkthrough, event);
+  if (visit === null) return rejected(`${label(event.index)} is not on screen in take ${event.take}`);
+  if (visit.answerStartedAtMs === event.atMs) return unchanged(walkthrough);
+  if (visit.answerStartedAtMs !== null) return rejected(`${label(event.index)} is already being answered`);
+  if (!isOpen(visit)) return rejected(`${label(event.index)} has already ended`);
+  if (event.atMs < visit.shownAtMs) return rejected("Event offset goes back in time");
+  return changed(replaceOnScreen(walkthrough, { ...visit, answerStartedAtMs: event.atMs }));
 }
 
+/** Next and time up need an answer; Previous may leave a question that was only being read. */
 function endQuestion(walkthrough: Walkthrough, event: QuestionEnded): ApplyResult {
-  const question = findInTake(walkthrough, event);
-  if (question === undefined) return rejected(`${label(event.index)} was not shown in take ${event.take}`);
-  if (question.endedAtMs === event.atMs && question.endReason === event.reason) return unchanged(walkthrough);
-  if (question.answerStartedAtMs === null) return rejected(`${label(event.index)} has no answer yet`);
-  if (question.endReason !== null) return rejected(`${label(event.index)} has already ended`);
-  if (event.atMs < question.answerStartedAtMs) return rejected("Event offset goes back in time");
-  return changed(replaceQuestion(walkthrough, { ...question, endedAtMs: event.atMs, endReason: event.reason }));
+  const visit = onScreen(walkthrough, event);
+  if (visit === null) return rejected(`${label(event.index)} is not on screen in take ${event.take}`);
+  if (visit.endedAtMs === event.atMs && visit.endReason === event.reason) return unchanged(walkthrough);
+  if (!isOpen(visit)) return rejected(`${label(event.index)} has already ended`);
+  if (event.reason !== "previous" && !isAnswered(visit)) return rejected(`${label(event.index)} has no answer yet`);
+  if (event.atMs < (visit.answerStartedAtMs ?? visit.shownAtMs)) return rejected("Event offset goes back in time");
+  return changed(replaceOnScreen(walkthrough, { ...visit, endedAtMs: event.atMs, endReason: event.reason }));
 }
 
 function complete(walkthrough: Walkthrough, now: Date): ApplyResult {
@@ -126,7 +144,7 @@ function complete(walkthrough: Walkthrough, now: Date): ApplyResult {
     ...walkthrough,
     status: "submitted",
     submittedAt: now.toISOString(),
-    questions: settleOpenQuestions(walkthrough.questions),
+    questions: settleOpenVisits(walkthrough.questions),
   });
 }
 

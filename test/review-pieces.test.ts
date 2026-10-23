@@ -109,10 +109,24 @@ describe("answer windows from the stored offsets", () => {
       { index: 2, take: 2, shownAtMs: 0, answerStartedAtMs: 20_000, endedAtMs: 260_000, endReason: "time_up" },
     ]));
     expect(slots).toHaveLength(7);
-    expect(slots[0]).toEqual({ kind: "answered", window: { question: 1, take: 1, startMs: 20_100, endMs: 80_000, endReason: "next" } });
-    expect(slots[1]).toMatchObject({ window: { question: 2, endMs: null, endReason: "interrupted" } });
+    expect(slots[0]).toEqual({ kind: "answered", window: { question: 1, parts: [{ take: 1, startMs: 20_100, endMs: 80_000 }], endReason: "next" } });
+    expect(slots[1]).toMatchObject({ window: { question: 2, parts: [{ endMs: null }], endReason: "interrupted" } });
     expect(slots[3]).toEqual({ kind: "not_answered", question: 4 });
     expect(takesWithAnswers(slots)).toEqual([1, 2]);
+  });
+
+  it("collects every part of an answer the candidate came back to with Previous, in recording order", () => {
+    const slots = answerSlots(walkthrough([
+      { index: 0, take: 1, shownAtMs: 0, answerStartedAtMs: 20, endedAtMs: 100, endReason: "next" },
+      { index: 1, take: 1, shownAtMs: 100, answerStartedAtMs: 120, endedAtMs: 150, endReason: "previous" },
+      { index: 0, take: 1, shownAtMs: 150, answerStartedAtMs: 150, endedAtMs: 190, endReason: "next" },
+      { index: 1, take: 1, shownAtMs: 190, answerStartedAtMs: 190, endedAtMs: 220, endReason: "time_up" },
+      { index: 2, take: 1, shownAtMs: 220, answerStartedAtMs: null, endedAtMs: 225, endReason: "previous" },
+    ]));
+    const first = slots[0]?.kind === "answered" ? slots[0].window : null;
+    expect(first).toEqual({ question: 1, parts: [{ take: 1, startMs: 20, endMs: 100 }, { take: 1, startMs: 150, endMs: 190 }], endReason: "next" });
+    expect(slots[1]).toMatchObject({ window: { parts: [{ startMs: 120, endMs: 150 }, { startMs: 190, endMs: 220 }], endReason: "time_up" } });
+    expect(slots[2]).toEqual({ kind: "not_answered", question: 3 });
   });
 
   it("treats a question that was only read as not answered, and no walkthrough as no answers", () => {
