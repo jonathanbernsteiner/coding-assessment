@@ -1,0 +1,51 @@
+import { fileURLToPath } from "node:url";
+
+const MINUTE_MS = 60_000;
+
+/** The candidate's task length. */
+export const TASK_MINUTES = 30;
+/** Extra time for opening the workspace and submitting. */
+export const BUFFER_MINUTES = 5;
+/** A candidate sandbox stops itself after this, whatever happens. Hobby allows 45 min. */
+export const SANDBOX_TIMEOUT_MS = (TASK_MINUTES + BUFFER_MINUTES) * MINUTE_MS;
+/** Upper bound for building the prepared snapshot. */
+export const PREPARE_TIMEOUT_MS = 15 * MINUTE_MS;
+
+export const SANDBOX_IMAGE = "vercel/sandbox/universal";
+/** Each vCPU comes with 2 GB of memory. */
+export const SANDBOX_VCPUS = 2;
+
+export const VSCODE_PORT = 3000;
+export const OPENVSCODE_VERSION = "1.109.5";
+export const OPENVSCODE_TARBALL_URL =
+  `https://github.com/gitpod-io/openvscode-server/releases/download/` +
+  `openvscode-server-v${OPENVSCODE_VERSION}/openvscode-server-v${OPENVSCODE_VERSION}-linux-x64.tar.gz`;
+export const OPENVSCODE_DIR = "/vercel/openvscode-server";
+export const OPENVSCODE_LOG = "/tmp/openvscode-server.log";
+export const VSCODE_READY_TIMEOUT_SECONDS = 60;
+export const VSCODE_READY_POLL_SECONDS = 0.25;
+export const CONNECTION_TOKEN_BYTES = 32;
+
+export const REPO_DIR = "/vercel/sandbox/library-loans";
+export const NOTES_PATH = `${REPO_DIR}/NOTES.md`;
+export const LOCAL_CHALLENGE_DIR = fileURLToPath(new URL("../challenge", import.meta.url));
+/** Local clutter that must not land in the candidate's repo. */
+export const COPY_SKIP_NAMES: ReadonlySet<string> = new Set([
+  ".DS_Store",
+  ".git",
+  ".venv",
+  ".pytest_cache",
+  "__pycache__",
+]);
+export const STARTER_COMMIT_MESSAGE = "starter";
+export const STARTER_AUTHOR = { name: "Library Loans", email: "starter@library-loans.invalid" } as const;
+export const CANDIDATE_GIT_IDENTITY = { name: "Candidate", email: "candidate@workspace.invalid" } as const;
+
+export const PYTHON_VERSION = "3.12";
+export const AI_CLIS = [
+  { bin: "claude", npmPackage: "@anthropic-ai/claude-code" },
+  { bin: "codex", npmPackage: "@openai/codex" },
+] as const;
+
+/** Characters of command output kept in error messages. */
+export const ERROR_OUTPUT_CHARS = 2_000;
