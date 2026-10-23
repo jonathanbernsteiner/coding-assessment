@@ -1,0 +1,111 @@
+/**
+ * The ffmpeg and ffprobe calls behind the answer clips: make a recorded take seekable, cut one
+ * answer out of it as an MP4 every browser plays and seeks well, cut its audio for the
+ * transcriber, measure loudness and length. Nothing here goes through a shell.
+ */
+import { execFile } from "node:child_process";
+import { promisify } from "node:util";
+import { hasErrorCode } from "../storage/fs-errors.ts";
+
+const run = promisify(execFile);
+const TOOL_TIMEOUT_MS = 20 * 60_000;
+const MAX_OUTPUT_BYTES = 16 * 1024 * 1024;
+const MS_PER_SECOND = 1_000;
+const STDERR_TAIL_CHARS = 300;
+const MAX_VOLUME_PATTERN = /max_volume:\s*(-?[\d.]+|-inf) dB/;
+
+/*
+ * Clips are re-encoded rather than copied: a copy can only start on a keyframe, which browser
+ * recordings have seconds apart, so the clip and its transcript times would drift apart.
+ * Screen recordings report a bogus frame rate: keep the real frame times (vfr) instead of
+ * filling in frames. Even dimensions are required by H.264; text on screen stays sharp at crf 23.
+ */
+const MP4_ARGS = ["-c:v", "libx264", "-preset", "veryfast", "-pix_fmt", "yuv420p", "-fps_mode", "vfr", "-movflags", "+faststart"] as const;
+const SCREEN_ARGS = [...MP4_ARGS, "-crf", "23", "-vf", "scale='min(1920,trunc(iw/2)*2)':-2", "-c:a", "aac", "-b:a", "96k", "-ac", "1"] as const;
+const CAMERA_ARGS = [...MP4_ARGS, "-crf", "28", "-vf", "scale='min(640,trunc(iw/2)*2)':-2", "-an"] as const;
+/** Mono 16 kHz MP3 at 32 kbit/s: what speech recognition needs, about 1 MB for 4 minutes. */
+const AUDIO_ARGS = ["-vn", "-ac", "1", "-ar", "16000", "-c:a", "libmp3lame", "-b:a", "32k"] as const;
+
+export interface MediaTools {
+  readonly ffmpegPath: string;
+  readonly ffprobePath: string;
+}
+
+/** A media step failed. The message is safe to show reviewers. */
+export class MediaToolError extends Error {
+  name = "MediaToolError";
+}
+
+function stderrTail(error: unknown): string {
+  const stderr = error instanceof Error && "stderr" in error ? String(error.stderr) : "";
+  return stderr.trim().slice(-STDERR_TAIL_CHARS);
+}
+
+async function runTool(path: string, args: readonly string[]): Promise<{ readonly stdout: string; readonly stderr: string }> {
+  try {
+    return await run(path, [...args], { timeout: TOOL_TIMEOUT_MS, maxBuffer: MAX_OUTPUT_BYTES });
+  } catch (error: unknown) {
+    if (hasErrorCode(error, "ENOENT")) {
+      throw new MediaToolError(`${path} is not installed. Install ffmpeg or set FFMPEG_PATH and FFPROBE_PATH.`, { cause: error });
+    }
+    throw new MediaToolError(`${path} failed: ${stderrTail(error) || "no output"}`, { cause: error });
+  }
+}
+
+const seconds = (ms: number) => (ms / MS_PER_SECOND).toFixed(3);
+
+/** Seek, then read until the end offset (or the end of the take when it is null). */
+function windowArgs(input: string, startMs: number, endMs: number | null): readonly string[] {
+  const length = endMs === null ? [] : ["-t", seconds(Math.max(0, endMs - startMs))];
+  return ["-ss", seconds(startMs), "-i", input, ...length];
+}
+
+/** Browser recordings have no index: copying the streams into a new WebM makes them seekable. */
+export async function remuxWebm(tools: MediaTools, input: string, output: string): Promise<void> {
+  await runTool(tools.ffmpegPath, ["-v", "error", "-y", "-i", input, "-c", "copy", output]);
+}
+
+export interface ClipWindow {
+  readonly input: string;
+  readonly startMs: number;
+  readonly endMs: number | null;
+  readonly output: string;
+}
+
+const cut = (tools: MediaTools, clip: ClipWindow, args: readonly string[]) =>
+  runTool(tools.ffmpegPath, ["-v", "error", "-y", ...windowArgs(clip.input, clip.startMs, clip.endMs), ...args, clip.output]);
+
+/** The screen with the microphone, as MP4. */
+export async function cutScreenClip(tools: MediaTools, clip: ClipWindow): Promise<void> {
+  await cut(tools, clip, SCREEN_ARGS);
+}
+
+/** The camera, silent and small, as MP4. */
+export async function cutCameraClip(tools: MediaTools, clip: ClipWindow): Promise<void> {
+  await cut(tools, clip, CAMERA_ARGS);
+}
+
+/** The microphone alone, as MP3 for the transcriber. */
+export async function cutAudio(tools: MediaTools, clip: ClipWindow): Promise<void> {
+  await cut(tools, clip, AUDIO_ARGS);
+}
+
+export async function hasAudioStream(tools: MediaTools, file: string): Promise<boolean> {
+  const { stdout } = await runTool(tools.ffprobePath, ["-v", "error", "-select_streams", "a", "-show_entries", "stream=index", "-of", "csv=p=0", file]);
+  return stdout.trim() !== "";
+}
+
+/** Peak loudness in dB (0 is full scale); -Infinity for digital silence. */
+export async function maxVolumeDb(tools: MediaTools, file: string): Promise<number> {
+  const { stderr } = await runTool(tools.ffmpegPath, ["-hide_banner", "-i", file, "-af", "volumedetect", "-f", "null", "-"]);
+  const match = MAX_VOLUME_PATTERN.exec(stderr);
+  if (match === null) throw new MediaToolError(`Could not measure the loudness of ${file}`);
+  return match[1] === "-inf" ? Number.NEGATIVE_INFINITY : Number(match[1]);
+}
+
+export async function durationSeconds(tools: MediaTools, file: string): Promise<number> {
+  const { stdout } = await runTool(tools.ffprobePath, ["-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", file]);
+  const value = Number(stdout.trim());
+  if (!Number.isFinite(value) || value < 0) throw new MediaToolError(`Could not read the length of ${file}`);
+  return value;
+}

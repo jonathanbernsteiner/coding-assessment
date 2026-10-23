@@ -1,6 +1,7 @@
 import { join } from "node:path";
 import { z } from "zod";
 import { TASK_MINUTES } from "../workspace/config.ts";
+import { DEFAULT_TRANSCRIBE_MODEL } from "./transcription/models.ts";
 import { MINUTE_MS, SECOND_MS } from "./invite/timer.ts";
 import { DEFAULT_TIMING, type WalkthroughTiming } from "./walkthrough/timing.ts";
 
@@ -12,6 +13,9 @@ export const DEFAULT_APP_BASE_URL = "http://localhost:3000";
 const DATA_DIR_NAME = ".data";
 /** Walkthrough clocks can only be shortened through env, never stretched past ten minutes. */
 const MAX_WALKTHROUGH_SECONDS = 600;
+const MIN_REVIEWER_PASSWORD_LENGTH = 12;
+const DEFAULT_FFMPEG_PATH = "ffmpeg";
+const DEFAULT_FFPROBE_PATH = "ffprobe";
 
 /** Unset and empty variables both count as missing. */
 const optional = <T extends z.ZodType>(schema: T) =>
@@ -33,6 +37,13 @@ const envSchema = z.object({
   WALKTHROUGH_EXPLORE_SECONDS: walkthroughSeconds(),
   WALKTHROUGH_READ_SECONDS: walkthroughSeconds(),
   WALKTHROUGH_ANSWER_SECONDS: walkthroughSeconds(),
+  /** One shared password for the reviewer pages under /r. Unset keeps them closed. */
+  REVIEWER_PASSWORD: optional(z.string().min(MIN_REVIEWER_PASSWORD_LENGTH)),
+  /** Overrides DEFAULT_TRANSCRIBE_MODEL in lib/transcription/models.ts. */
+  TRANSCRIBE_MODEL: optional(z.string().min(1)),
+  /** ffmpeg and ffprobe cut the answer clips; both default to the ones on PATH. */
+  FFMPEG_PATH: optional(z.string().min(1)),
+  FFPROBE_PATH: optional(z.string().min(1)),
 });
 type EnvVars = z.infer<typeof envSchema>;
 
@@ -48,6 +59,13 @@ function walkthroughTiming(vars: EnvVars): WalkthroughTiming {
   };
 }
 
+/** Model choice and media tools for transcription. The OpenAI key is read by lib/model-access only. */
+export interface TranscriptionConfig {
+  readonly transcribeModel: string;
+  readonly ffmpegPath: string;
+  readonly ffprobePath: string;
+}
+
 export interface AppConfig {
   readonly timeLimitMs: number;
   readonly dataDir: string;
@@ -55,6 +73,16 @@ export interface AppConfig {
   readonly snapshotId: string | undefined;
   readonly cronSecret: string | undefined;
   readonly walkthrough: WalkthroughTiming;
+  readonly reviewerPassword: string | undefined;
+  readonly transcription: TranscriptionConfig;
+}
+
+function transcriptionConfig(vars: EnvVars): TranscriptionConfig {
+  return {
+    transcribeModel: vars.TRANSCRIBE_MODEL ?? DEFAULT_TRANSCRIBE_MODEL,
+    ffmpegPath: vars.FFMPEG_PATH ?? DEFAULT_FFMPEG_PATH,
+    ffprobePath: vars.FFPROBE_PATH ?? DEFAULT_FFPROBE_PATH,
+  };
 }
 
 export function loadConfig(env: Readonly<Record<string, string | undefined>> = process.env): AppConfig {
@@ -71,5 +99,7 @@ export function loadConfig(env: Readonly<Record<string, string | undefined>> = p
     snapshotId: vars.WORKSPACE_SNAPSHOT_ID,
     cronSecret: vars.CRON_SECRET,
     walkthrough: walkthroughTiming(vars),
+    reviewerPassword: vars.REVIEWER_PASSWORD,
+    transcription: transcriptionConfig(vars),
   };
 }

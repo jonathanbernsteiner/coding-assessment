@@ -1,5 +1,6 @@
 import type { ArtifactStore } from "../storage/artifact-store.ts";
 import type { InviteRepository } from "../storage/invite-repository.ts";
+import type { MediaStore } from "../storage/media-store.ts";
 import type { RecordingStore } from "../storage/recording-store.ts";
 import type { WorkspaceGateway } from "../workspace-gateway.ts";
 
@@ -8,6 +9,7 @@ export interface Deps {
   readonly invites: InviteRepository;
   readonly artifacts: ArtifactStore;
   readonly recordings: RecordingStore;
+  readonly media: MediaStore;
   readonly workspaces: WorkspaceGateway;
   readonly now: () => Date;
   readonly timeLimitMs: number;

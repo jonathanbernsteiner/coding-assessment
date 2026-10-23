@@ -11,20 +11,22 @@ export interface RetentionResult {
   readonly failed: number;
 }
 
-type RetentionDeps = Pick<Deps, "invites" | "recordings" | "now">;
+type RetentionDeps = Pick<Deps, "invites" | "recordings" | "media" | "now">;
 
 function withExpiredRecording(invite: Invite, now: Date): invite is InviteIn<"submitted"> {
   return hasStatus(invite, "submitted") && invite.state.walkthrough !== null && isRecordingExpired(invite.state.walkthrough, now);
 }
 
 /**
- * Deletes the video files and marks the walkthrough. The offsets stay for the report.
+ * Deletes the video files (and the answer clips cut from them) and marks the walkthrough. The
+ * offsets and transcripts stay for the review page.
  * If the mark loses to a concurrent save, the files are gone anyway and the next run marks it.
  */
 async function deleteRecording(deps: RetentionDeps, invite: InviteIn<"submitted">, now: Date): Promise<void> {
   const { walkthrough } = invite.state;
   if (walkthrough === null) return;
   await deps.recordings.deleteRecording(invite.token);
+  await deps.media.deleteAll(invite.token);
   await deps.invites.save(withWalkthrough(invite, { ...walkthrough, recordingDeletedAt: now.toISOString() }), invite.version);
 }
 
