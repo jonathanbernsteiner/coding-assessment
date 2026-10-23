@@ -47,89 +47,107 @@ export interface SendQueueOptions<T, R> {
   readonly retryDelaysMs?: readonly number[];
 }
 
-export function createSendQueue<T, R>({ send, onStatus, retryDelaysMs = RETRY_DELAYS_MS }: SendQueueOptions<T, R>): SendQueue<T, R> {
-  let entries: readonly Entry<T, R>[] = [];
-  let waiters: readonly Waiter[] = [];
-  let failures = 0;
-  let stopped: PermanentSendError | null = null;
-  let isPumping = false;
-  let wake: (() => void) | null = null;
+class RetryingSendQueue<T, R> implements SendQueue<T, R> {
+  readonly #send: (item: T) => Promise<R>;
+  readonly #onStatus: (status: QueueStatus) => void;
+  readonly #retryDelaysMs: readonly number[];
+  #entries: readonly Entry<T, R>[] = [];
+  #waiters: readonly Waiter[] = [];
+  #failures = 0;
+  #stopped: PermanentSendError | null = null;
+  #isPumping = false;
+  #wake: (() => void) | null = null;
 
-  const report = () => onStatus?.({ pending: entries.length, isRetrying: failures > 0, failure: stopped?.message ?? null });
+  constructor({ send, onStatus, retryDelaysMs = RETRY_DELAYS_MS }: SendQueueOptions<T, R>) {
+    this.#send = send;
+    this.#onStatus = onStatus ?? (() => undefined);
+    this.#retryDelaysMs = retryDelaysMs;
+  }
 
-  const pause = (ms: number) =>
-    new Promise<void>((resolve) => {
+  push(item: T): Promise<R> {
+    if (this.#stopped !== null) return Promise.reject(this.#stopped);
+    const pushed = new Promise<R>((resolve, reject) => {
+      this.#entries = [...this.#entries, { item, resolve, reject }];
+    });
+    this.#report();
+    void this.#pump();
+    return pushed;
+  }
+
+  enqueue(item: T): void {
+    // The failure is reported through onStatus; nobody awaits this promise.
+    this.push(item).catch(() => undefined);
+  }
+
+  drained(): Promise<void> {
+    if (this.#stopped !== null) return Promise.reject(this.#stopped);
+    if (this.#entries.length === 0) return Promise.resolve();
+    return new Promise<void>((resolve, reject) => {
+      this.#waiters = [...this.#waiters, { resolve, reject }];
+    });
+  }
+
+  retryNow(): void {
+    this.#wake?.();
+  }
+
+  #report(): void {
+    this.#onStatus({ pending: this.#entries.length, isRetrying: this.#failures > 0, failure: this.#stopped?.message ?? null });
+  }
+
+  #pause(ms: number): Promise<void> {
+    return new Promise<void>((resolve) => {
       const done = () => {
-        wake = null;
+        this.#wake = null;
         clearTimeout(timer);
         resolve();
       };
       const timer = setTimeout(done, ms);
-      wake = done;
+      this.#wake = done;
     });
-
-  function settleWaiters(): void {
-    if (stopped === null && entries.length > 0) return;
-    const settled = waiters;
-    waiters = [];
-    settled.forEach((waiter) => (stopped === null ? waiter.resolve() : waiter.reject(stopped)));
   }
 
-  function stop(error: PermanentSendError): void {
-    stopped = error;
-    const dropped = entries;
-    entries = [];
+  async #pump(): Promise<void> {
+    if (this.#isPumping) return;
+    this.#isPumping = true;
+    while (this.#entries.length > 0 && this.#stopped === null) {
+      await this.#sendHead(this.#entries[0]);
+      this.#report();
+    }
+    this.#isPumping = false;
+    this.#settleWaiters();
+  }
+
+  async #sendHead(head: Entry<T, R>): Promise<void> {
+    try {
+      const result = await this.#send(head.item);
+      this.#entries = this.#entries.slice(1);
+      this.#failures = 0;
+      head.resolve(result);
+    } catch (error: unknown) {
+      if (error instanceof PermanentSendError) return this.#stop(error);
+      this.#failures += 1;
+      this.#report();
+      await this.#pause(this.#retryDelaysMs[Math.min(this.#failures, this.#retryDelaysMs.length) - 1] ?? 0);
+    }
+  }
+
+  #stop(error: PermanentSendError): void {
+    this.#stopped = error;
+    const dropped = this.#entries;
+    this.#entries = [];
     dropped.forEach((entry) => entry.reject(error));
   }
 
-  async function sendHead(head: Entry<T, R>): Promise<void> {
-    try {
-      const result = await send(head.item);
-      entries = entries.slice(1);
-      failures = 0;
-      head.resolve(result);
-    } catch (error: unknown) {
-      if (error instanceof PermanentSendError) return stop(error);
-      failures += 1;
-      report();
-      await pause(retryDelaysMs[Math.min(failures, retryDelaysMs.length) - 1] ?? 0);
-    }
+  #settleWaiters(): void {
+    if (this.#stopped === null && this.#entries.length > 0) return;
+    const settled = this.#waiters;
+    const stopped = this.#stopped;
+    this.#waiters = [];
+    settled.forEach((waiter) => (stopped === null ? waiter.resolve() : waiter.reject(stopped)));
   }
+}
 
-  async function pump(): Promise<void> {
-    if (isPumping) return;
-    isPumping = true;
-    while (entries.length > 0 && stopped === null) {
-      await sendHead(entries[0]);
-      report();
-    }
-    isPumping = false;
-    settleWaiters();
-  }
-
-  function push(item: T): Promise<R> {
-    if (stopped !== null) return Promise.reject(stopped);
-    const pushed = new Promise<R>((resolve, reject) => {
-      entries = [...entries, { item, resolve, reject }];
-    });
-    report();
-    void pump();
-    return pushed;
-  }
-
-  return {
-    push,
-    enqueue: (item) => {
-      // The failure is reported through onStatus; nobody awaits this promise.
-      push(item).catch(() => undefined);
-    },
-    drained: () => {
-      if (stopped !== null) return Promise.reject(stopped);
-      if (entries.length === 0) return Promise.resolve();
-      return new Promise<void>((resolve, reject) => {
-        waiters = [...waiters, { resolve, reject }];
-      });
-    },
-    retryNow: () => wake?.(),
-  };
+export function createSendQueue<T, R>(options: SendQueueOptions<T, R>): SendQueue<T, R> {
+  return new RetryingSendQueue(options);
 }
