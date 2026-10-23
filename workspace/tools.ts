@@ -1,11 +1,23 @@
 import type { Sandbox } from "@vercel/sandbox";
-import { AI_CLIS, OPENVSCODE_DIR, OPENVSCODE_TARBALL_URL, OPENVSCODE_VERSION } from "./config.ts";
+import {
+  AI_CLIS,
+  OPENVSCODE_DIR,
+  OPENVSCODE_MACHINE_SETTINGS,
+  OPENVSCODE_MACHINE_SETTINGS_DIR,
+  OPENVSCODE_TARBALL_URL,
+  OPENVSCODE_VERSION,
+} from "./config.ts";
 import { runScript } from "./run-script.ts";
 
-const OPENVSCODE_INSTALL_SCRIPT = `
+/** Installs the server and writes its Machine settings into the image, so every snapshot boots with them. */
+export const OPENVSCODE_INSTALL_SCRIPT = `
 mkdir -p ${OPENVSCODE_DIR}
 curl -fsSL ${OPENVSCODE_TARBALL_URL} | tar -xz -C ${OPENVSCODE_DIR} --strip-components=1
 test -x ${OPENVSCODE_DIR}/bin/openvscode-server
+mkdir -p "${OPENVSCODE_MACHINE_SETTINGS_DIR}"
+cat > "${OPENVSCODE_MACHINE_SETTINGS_DIR}/settings.json" <<'JSON'
+${JSON.stringify(OPENVSCODE_MACHINE_SETTINGS, null, 2)}
+JSON
 `;
 
 export async function installOpenVscode(sandbox: Sandbox): Promise<void> {

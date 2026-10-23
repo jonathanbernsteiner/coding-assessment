@@ -22,6 +22,12 @@ export const OPENVSCODE_TARBALL_URL =
   `openvscode-server-v${OPENVSCODE_VERSION}/openvscode-server-v${OPENVSCODE_VERSION}-linux-x64.tar.gz`;
 export const OPENVSCODE_DIR = "/vercel/openvscode-server";
 export const OPENVSCODE_LOG = "/tmp/openvscode-server.log";
+/** OpenVSCode Server's Machine settings: server-side defaults every candidate's browser editor starts with. */
+export const OPENVSCODE_MACHINE_SETTINGS_DIR = "$HOME/.openvscode-server/data/Machine";
+export const OPENVSCODE_MACHINE_SETTINGS = {
+  "chat.disableAIFeatures": true,
+  "workbench.secondarySideBar.defaultVisibility": "hidden",
+} as const;
 export const VSCODE_READY_TIMEOUT_SECONDS = 60;
 export const VSCODE_READY_POLL_SECONDS = 0.25;
 export const CONNECTION_TOKEN_BYTES = 32;
