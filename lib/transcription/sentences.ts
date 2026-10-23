@@ -1,7 +1,8 @@
 /**
- * whisper-1 sometimes returns one segment for a long stretch of speech. The review page wants a
- * clickable time per sentence, so segments are split at sentence ends and each sentence is timed
- * by the word timestamps inside it. Pure.
+ * The review page shows one clickable line per sentence. whisper-1 cuts its segments by time, so
+ * one can hold several sentences and another can end mid sentence: segments are first joined
+ * until a sentence ends, then split at sentence ends, each sentence timed by the word timestamps
+ * inside it. Pure.
  */
 import type { TranscriptSegment } from "./types.ts";
 
@@ -12,6 +13,8 @@ export interface TimedWord {
 }
 
 const SENTENCE_BREAK = /(?<=[.!?])\s+/u;
+/** Ends with a full stop, question or exclamation mark, maybe followed by a closing quote or bracket. */
+const SENTENCE_END = /[.!?]["'”’)\]]*$/u;
 /** Word times can sit a hair outside their segment's bounds. */
 const BOUNDS_SLACK_SECONDS = 0.05;
 
@@ -41,9 +44,19 @@ function splitSegment(segment: TranscriptSegment, words: readonly TimedWord[]): 
   }));
 }
 
-/** One segment per sentence, timed by the words; segments without words stay as they are. */
+/** Joins each segment that stops mid sentence with the ones after it, up to a sentence end. */
+export function joinAtSentenceEnds(segments: readonly TranscriptSegment[]): readonly TranscriptSegment[] {
+  return segments.reduce<readonly TranscriptSegment[]>((lines, segment) => {
+    const last = lines.at(-1);
+    if (last === undefined || SENTENCE_END.test(last.text.trim())) return [...lines, segment];
+    const joined = { text: `${last.text.trim()} ${segment.text.trim()}`.trim(), startSeconds: last.startSeconds, endSeconds: segment.endSeconds };
+    return [...lines.slice(0, -1), joined];
+  }, []);
+}
+
+/** One segment per sentence, timed by the words; a sentence in a segment without words keeps the segment's times. */
 export function sentenceSegments(segments: readonly TranscriptSegment[], words: readonly TimedWord[]): readonly TranscriptSegment[] {
-  return segments.flatMap((segment) =>
+  return joinAtSentenceEnds(segments).flatMap((segment) =>
     splitSegment(
       segment,
       words.filter((word) => word.start >= segment.startSeconds - BOUNDS_SLACK_SECONDS && word.end <= segment.endSeconds + BOUNDS_SLACK_SECONDS),
