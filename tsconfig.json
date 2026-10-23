@@ -36,6 +36,7 @@
     "workspace",
     "scripts",
     "test",
+    "e2e",
     "*.ts",
     "next-env.d.ts",
     ".next/types/**/*.ts",
