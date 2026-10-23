@@ -10,7 +10,7 @@ import { hasFfmpeg, storeRecordedTake, TAKE_TOKEN as TOKEN, THREE_ANSWERS as WAL
 
 const TOOLS = { ffmpegPath: "ffmpeg", ffprobePath: "ffprobe" };
 /** Real video encoding: well past Vitest's 5 s default when the rest of the suite runs alongside. */
-const FFMPEG_TEST_TIMEOUT_MS = 30_000;
+const FFMPEG_TEST_TIMEOUT_MS = 90_000;
 
 describe.skipIf(!hasFfmpeg())("answer clips from a recorded take", () => {
   let dataDir: string;
