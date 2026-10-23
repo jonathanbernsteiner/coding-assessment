@@ -6,12 +6,22 @@ import { createTestContext, failingSaves, type TestContext } from "./helpers.ts"
 let ctx: TestContext;
 afterEach(() => ctx.cleanup());
 
+const POLL_MS = 2;
+
+/** Waits until the claim is really saved; a fixed delay loses that race on a busy machine. */
+async function untilStored(token: string, status: string): Promise<void> {
+  const stored = await ctx.deps.invites.findByToken(token);
+  if (stored?.state.status === status) return;
+  await new Promise((resolve) => setTimeout(resolve, POLL_MS));
+  return untilStored(token, status);
+}
+
 describe("no sandbox leaks", () => {
   it("stops the new sandbox when the boot was overtaken while it booted", async () => {
-    ctx = await createTestContext({ createDelayMs: 30 });
+    ctx = await createTestContext({ createDelayMs: 300 });
     const invite = await ctx.newInvite();
     const booting = bootWorkspace(ctx.deps, invite.token);
-    await new Promise((resolve) => setTimeout(resolve, 5));
+    await untilStored(invite.token, "booting");
     ctx.clock.advance(OPERATION_STALE_MS);
     await syncInvite(ctx.deps, invite.token); // settles the "crashed" boot back to invited
 
