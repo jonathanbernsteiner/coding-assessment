@@ -31,7 +31,7 @@ function NavEntry({ item, isActive }: { readonly item: NavItem; readonly isActiv
   );
 }
 
-/** A list of sidebar items; the current section highlighted, pages not built yet greyed. */
+/** A list of sidebar items, 36 px each with a 16 px icon; the current section filled, pages not built yet greyed. */
 export function SidebarNav({ items, activeId, label }: SidebarNavProps) {
   return (
     <nav className="admin-nav" aria-label={label}>

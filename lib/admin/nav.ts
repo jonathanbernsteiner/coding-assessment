@@ -1,6 +1,7 @@
 /**
- * The admin sidebar: Dashboard, Roles, Submissions, Challenges, Settings. A page that is not built yet
- * has href null and shows greyed; whoever builds it sets its href here.
+ * The admin sidebar: Dashboard, Roles, Submissions, Challenges, then Settings as a row above the user
+ * row (the user menu holds Settings too). A page that is not built yet has href null and shows greyed;
+ * whoever builds it sets its href here.
  */
 import { ROLES_PATH } from "../challenges/roles.ts";
 import { LOGIN_PATH, REVIEWER_HOME } from "../server/reviewer-auth.ts";
