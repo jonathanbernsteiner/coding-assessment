@@ -1,0 +1,41 @@
+"use client";
+
+import { useRouter } from "next/navigation";
+import { useState, useTransition } from "react";
+import { retrySnapshotAction } from "../../../app/r/challenges/[id]/actions.ts";
+import type { SnapshotChip } from "../../../lib/challenges/snapshot-view.ts";
+import { Button } from "../ui/button.tsx";
+import { Chip } from "../ui/chip.tsx";
+import { CHALLENGE_TEXT } from "./texts.ts";
+
+interface SnapshotStatusProps {
+  readonly challengeId: string;
+  readonly chip: SnapshotChip;
+}
+
+/** "Preparing workspace image…" / "Workspace ready" / "Image failed" with Retry, which queues the build again. */
+export function SnapshotStatus({ challengeId, chip }: SnapshotStatusProps) {
+  const router = useRouter();
+  const [error, setError] = useState<string | null>(null);
+  const [isPending, startRetry] = useTransition();
+  const retry = () =>
+    startRetry(async () => {
+      setError(null);
+      const result = await retrySnapshotAction(challengeId);
+      if (!result.ok) return setError(result.message);
+      router.refresh();
+    });
+  return (
+    <span className="challenge-snapshot" role="status">
+      <Chip tone={chip.tone} dot title={chip.hint ?? undefined}>
+        {chip.label}
+      </Chip>
+      {chip.canRetry ? (
+        <Button variant="ghost" size="xs" isBusy={isPending} onClick={retry}>
+          {isPending ? CHALLENGE_TEXT.snapshot.retrying : CHALLENGE_TEXT.snapshot.retry}
+        </Button>
+      ) : null}
+      {error === null ? null : <span className="error">{error}</span>}
+    </span>
+  );
+}
