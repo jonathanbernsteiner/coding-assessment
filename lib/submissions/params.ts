@@ -3,6 +3,7 @@
  * no challenge files), so the browser's filter bar builds the same links as the server.
  */
 import type { BoardStatus } from "../admin/status.ts";
+import { VERDICT_KEYS } from "../admin/verdict-summary.ts";
 
 export const SUBMISSIONS_PATH = "/r/submissions";
 export const PAGE_SIZE = 50;
@@ -13,6 +14,11 @@ export const LIST_SEPARATOR = ",";
 export const LIST_STATUSES = ["in_progress", "submitted", "transcribed", "expired"] as const satisfies readonly BoardStatus[];
 export type ListStatus = (typeof LIST_STATUSES)[number];
 
+/** The verdict summary of a row (all Yes, all No, split), or none yet. */
+export const NO_VERDICT = "none";
+export const VERDICT_FILTERS = [VERDICT_KEYS.yes, VERDICT_KEYS.no, VERDICT_KEYS.split, NO_VERDICT] as const;
+export type VerdictFilter = (typeof VERDICT_FILTERS)[number];
+
 /** "Any time" or the last N days, counted back from now. */
 export const DATE_RANGES = { any: null, "7d": 7, "30d": 30, "90d": 90 } as const satisfies Readonly<Record<string, number | null>>;
 export type DateRange = keyof typeof DATE_RANGES;
@@ -22,13 +28,14 @@ export const SORT_ORDERS = ["newest", "oldest"] as const;
 export type SortOrder = (typeof SORT_ORDERS)[number];
 
 /** The filters with tick boxes; nothing ticked in a group means the whole group. */
-export const FILTER_GROUPS = ["status", "challenge"] as const;
+export const FILTER_GROUPS = ["status", "verdict", "challenge"] as const;
 export type FilterGroupId = (typeof FILTER_GROUPS)[number];
 
 export interface SubmissionsQuery {
   /** Part of a name or email. */
   readonly q: string;
   readonly status: readonly ListStatus[];
+  readonly verdict: readonly VerdictFilter[];
   /** Challenge ids. */
   readonly challenge: readonly string[];
   readonly date: DateRange;
@@ -37,7 +44,7 @@ export interface SubmissionsQuery {
   readonly page: number;
 }
 
-export const DEFAULT_QUERY: SubmissionsQuery = { q: "", status: [], challenge: [], date: "any", sort: "newest", page: 1 };
+export const DEFAULT_QUERY: SubmissionsQuery = { q: "", status: [], verdict: [], challenge: [], date: "any", sort: "newest", page: 1 };
 
 /** The query's URL parameters, leaving out every default, so the plain list stays /r/submissions. */
 function changedParams(query: SubmissionsQuery): readonly (readonly [string, string])[] {

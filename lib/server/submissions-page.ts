@@ -4,11 +4,19 @@ import { verdictChipsOf } from "../admin/verdict-summary.ts";
 import { timeLimitsWith } from "../challenges/clocks.ts";
 import { loadConfig } from "../config.ts";
 import { createStores } from "../storage/stores.ts";
+import { reviewerNamesOf } from "../submissions/reviewers.ts";
 import { type SubmissionListRow, submissionListRows } from "../submissions/row.ts";
 
 export async function loadSubmissionRows(now: Date): Promise<readonly SubmissionListRow[]> {
   const config = loadConfig();
   const { invites, transcripts, verdicts } = createStores(config.storage);
   const [listed, records, allVerdicts] = await Promise.all([listedInvites(invites), transcripts.list(), verdicts.list()]);
-  return submissionListRows({ invites: listed, records, timeLimitOf: timeLimitsWith(config.clocks), now, verdicts: verdictChipsOf(allVerdicts) });
+  return submissionListRows({
+    invites: listed,
+    records,
+    timeLimitOf: timeLimitsWith(config.clocks),
+    now,
+    verdicts: verdictChipsOf(allVerdicts),
+    reviewers: reviewerNamesOf(allVerdicts),
+  });
 }

@@ -9,10 +9,13 @@ import {
   LIST_SEPARATOR,
   LIST_STATUSES,
   type ListStatus,
+  NO_VERDICT,
   PAGE_SIZE,
   SORT_ORDERS,
   type SortOrder,
   type SubmissionsQuery,
+  VERDICT_FILTERS,
+  type VerdictFilter,
 } from "./params.ts";
 import type { SubmissionListRow } from "./row.ts";
 
@@ -28,12 +31,14 @@ function tickedList<T extends string>(isKnown: (value: string) => value is T) {
 }
 
 const isListStatus = (value: string): value is ListStatus => (LIST_STATUSES as readonly string[]).includes(value);
+const isVerdictFilter = (value: string): value is VerdictFilter => (VERDICT_FILTERS as readonly string[]).includes(value);
 const isChallengeId = (value: string): value is string => isKnownChallenge(value);
 
 /** Anything unreadable falls back to its default: a hand-edited URL never breaks the page. */
 const submissionsQuerySchema = z.object({
   q: z.string().trim().max(MAX_SEARCH_LENGTH).catch(DEFAULT_QUERY.q),
   status: tickedList(isListStatus),
+  verdict: tickedList(isVerdictFilter),
   challenge: tickedList(isChallengeId),
   date: z.enum(DATE_RANGE_KEYS).catch(DEFAULT_QUERY.date),
   sort: z.enum(SORT_ORDERS).catch(DEFAULT_QUERY.sort),
@@ -58,6 +63,12 @@ function withinRange(row: SubmissionListRow, range: DateRange, now: Date): boole
   return days === null || Date.parse(row.activityAt) >= now.getTime() - days * DAY_MS;
 }
 
+/** The row's verdict summary as the filter names it. */
+const verdictOf = (row: SubmissionListRow): VerdictFilter => {
+  const key = row.verdict?.key ?? NO_VERDICT;
+  return isVerdictFilter(key) ? key : NO_VERDICT;
+};
+
 /** Nothing ticked lets every value through. */
 const isTicked = <T extends string>(ticked: readonly T[], value: T) => ticked.length === 0 || ticked.includes(value);
 
@@ -65,6 +76,7 @@ function matches(row: SubmissionListRow, query: SubmissionsQuery, now: Date): bo
   return (
     matchesSearch(row, query.q) &&
     isTicked(query.status, row.status) &&
+    isTicked(query.verdict, verdictOf(row)) &&
     isTicked(query.challenge, row.challengeId) &&
     withinRange(row, query.date, now)
   );

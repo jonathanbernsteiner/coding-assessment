@@ -9,6 +9,7 @@ import { reviewIdFor } from "../review/identity.ts";
 import { sessionFacts } from "../review/session-facts.ts";
 import type { TranscriptRecord } from "../transcription/record.ts";
 import { LIST_STATUSES, type ListStatus } from "./params.ts";
+import { NO_REVIEWERS } from "./reviewers.ts";
 
 const isListStatus = (status: BoardStatus): status is ListStatus => (LIST_STATUSES as readonly BoardStatus[]).includes(status);
 
@@ -29,6 +30,8 @@ export interface SubmissionListRow {
   readonly reviewHref: string | null;
   /** The reviewers' verdicts in a few words ("Yes · Max", "2 Yes"); null before the first. */
   readonly verdict: VerdictChip | null;
+  /** Who gave those verdicts, each once; empty before the first. */
+  readonly reviewers: readonly string[];
 }
 
 export interface RowSources {
@@ -39,6 +42,8 @@ export interface RowSources {
   readonly now: Date;
   /** Verdict summaries by invite token (lib/admin/verdict-summary.ts). */
   readonly verdicts?: ReadonlyMap<string, VerdictChip>;
+  /** Reviewer names by invite token (reviewers.ts). */
+  readonly reviewers?: ReadonlyMap<string, readonly string[]>;
 }
 
 function rowOf(invite: Invite, status: ListStatus, sources: RowSources): SubmissionListRow {
@@ -58,6 +63,7 @@ function rowOf(invite: Invite, status: ListStatus, sources: RowSources): Submiss
     timeLimitMs: facts.timeLimitMs,
     reviewHref: stageOf(invite) === "not_started" ? null : `/r/${reviewId}`,
     verdict: (sources.verdicts ?? NO_VERDICTS).get(invite.token) ?? null,
+    reviewers: (sources.reviewers ?? NO_REVIEWERS).get(invite.token) ?? [],
   };
 }
 
