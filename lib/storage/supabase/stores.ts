@@ -2,6 +2,8 @@ import { createChallengeCatalog } from "../../challenges/store.ts";
 import { createSupabaseChallengeRepository } from "../../challenges/supabase-repository.ts";
 import type { Actor } from "../../history/actor.ts";
 import { withHistory } from "../../history/logging.ts";
+import { createRoleCatalog } from "../../roles/store.ts";
+import { createSupabaseRoleRepository } from "../../roles/supabase-repository.ts";
 import type { Stores } from "../stores.ts";
 import { createBucket } from "./bucket.ts";
 import { createServiceClient, type SupabaseOptions } from "./client.ts";
@@ -26,6 +28,7 @@ export function createSupabaseStores(options: SupabaseOptions, actor: Actor | nu
     verdicts: createSupabaseVerdictRepository(client, options),
     decisions: createSupabaseDecisionRepository(client, options),
     challenges: createChallengeCatalog(createSupabaseChallengeRepository(client, options)),
+    roles: createRoleCatalog(createSupabaseRoleRepository(client, options)),
   };
   return withHistory(stores, actor);
 }

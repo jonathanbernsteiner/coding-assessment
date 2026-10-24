@@ -1,54 +1,57 @@
 /**
- * The roles the challenges hire for (challenges/roles.json): the role page's title and chips.
- * A challenge belongs to the role whose title its settings name. Pure, no Node imports.
+ * The seed roles (challenges/roles.json) and the role paths. The stored roles (lib/roles/store.ts,
+ * `Stores.roles`) are what the pages read; the seeds only fill an empty store once. A challenge
+ * belongs to the role whose title its settings name. Pure, no Node imports.
  */
 import { z } from "zod";
 import registeredRoles from "../../challenges/roles.json" with { type: "json" };
+import { employmentTypeLabel } from "../roles/options.ts";
+import { type Role, roleSeedSchema } from "../roles/schema.ts";
 import { CHALLENGE_SEEDS, DEFAULT_CHALLENGE_ID, seedOf } from "./registry.ts";
-import { type Challenge, CHALLENGE_ID_PATTERN } from "./schema.ts";
+import type { Challenge } from "./schema.ts";
 
-const MAX_ID_LENGTH = 60;
-const MAX_LABEL_LENGTH = 80;
+export type { Role } from "../roles/schema.ts";
 
-const label = z.string().trim().min(1).max(MAX_LABEL_LENGTH);
+/** The seeds' first version; the day the list was written. */
+const SEED_VERSION = 1;
+const SEED_WRITTEN_AT = "2026-10-24T00:00:00.000Z";
 
-export const roleSchema = z
-  .object({
-    /** The role page's path segment: lower case letters, digits and single dashes. */
-    id: z.string().max(MAX_ID_LENGTH).regex(CHALLENGE_ID_PATTERN, "A role id is lower case letters, digits and single dashes, starting with a letter"),
-    /** Must equal the `role` of each of its challenges. */
-    title: label,
-    location: label,
-    employmentType: label,
-    team: label,
-  })
-  .strict();
-
-export type Role = Readonly<z.infer<typeof roleSchema>>;
-
-/** Validates the role list against the challenges: unique ids and titles, and a role for every challenge. */
-export function parseRoles(raw: unknown, challenges: readonly Challenge[]): readonly Role[] {
-  const parsed = z.array(roleSchema).min(1).safeParse(raw);
+/** Validates the seed list against the challenges: unique ids and titles, and a role for every challenge. Every seed starts open. */
+export function parseSeedRoles(raw: unknown, challenges: readonly Challenge[]): readonly Role[] {
+  const parsed = z.array(roleSeedSchema).min(1).safeParse(raw);
   if (!parsed.success) {
     const problems = parsed.error.issues.map((issue) => `${issue.path.join(".") || "roles"}: ${issue.message}`);
     throw new Error(`challenges/roles.json is invalid: ${problems.join("; ")}`);
   }
-  const roles = parsed.data;
-  const repeated = roles.find((role, index) => roles.findIndex((other) => other.id === role.id || other.title === role.title) !== index);
+  const seeds = parsed.data;
+  const repeated = seeds.find((role, index) => seeds.findIndex((other) => other.id === role.id || other.title === role.title) !== index);
   if (repeated !== undefined) throw new Error(`challenges/roles.json lists "${repeated.title}" twice`);
-  const orphan = challenges.find((challenge) => !roles.some((role) => role.title === challenge.role));
+  const orphan = challenges.find((challenge) => !seeds.some((role) => role.title === challenge.role));
   if (orphan !== undefined) throw new Error(`Challenge "${orphan.id}" names the role "${orphan.role}", which challenges/roles.json does not list`);
-  return roles;
+  return seeds.map((seed) => ({ ...seed, isOpen: true, createdAt: SEED_WRITTEN_AT, updatedAt: SEED_WRITTEN_AT, version: SEED_VERSION }));
 }
 
-export const ROLES: readonly Role[] = parseRoles(registeredRoles, CHALLENGE_SEEDS);
+export const ROLE_SEEDS: readonly Role[] = parseSeedRoles(registeredRoles, CHALLENGE_SEEDS);
 
-/** The roles list; each role's page sits under it. */
+/**
+ * The seeds under their old name, for the readers that still take a role list without a store at hand
+ * (the role board page, the Challenges cards' default). A page that can reads `Stores.roles`.
+ */
+export const ROLES: readonly Role[] = ROLE_SEEDS;
+
+/** The roles list; each role's page sits under it, its Settings tab under that. */
 export const ROLES_PATH = "/r/roles";
 export const rolePath = (roleId: string) => `${ROLES_PATH}/${roleId}`;
+export const roleSettingsPath = (roleId: string) => `${rolePath(roleId)}/settings`;
 
+/** The seed with this id; a page with the store at hand uses `Stores.roles.find`. */
 export function findRole(roleId: string): Role | null {
-  return ROLES.find((role) => role.id === roleId) ?? null;
+  return ROLE_SEEDS.find((role) => role.id === roleId) ?? null;
+}
+
+/** The role a challenge names, in a loaded list; null when the list has none (a stale seed list after a rename). */
+export function findRoleByTitle(roles: readonly Role[], title: string): Role | null {
+  return roles.find((role) => role.title === title) ?? null;
 }
 
 /** The challenges a role hires with, in registry order. */
@@ -56,15 +59,15 @@ export function challengesOfRole(role: Role, challenges: readonly Challenge[]): 
   return challenges.filter((challenge) => challenge.role === role.title);
 }
 
-/** The role a challenge belongs to; parseRoles guarantees there is one. */
-export function roleOfChallenge(challenge: Challenge, roles: readonly Role[] = ROLES): Role {
-  const role = roles.find((candidate) => candidate.title === challenge.role);
-  if (role === undefined) throw new Error(`No role for challenge "${challenge.id}"`);
+/** The role a challenge belongs to; parseSeedRoles guarantees one among the seeds. */
+export function roleOfChallenge(challenge: Challenge, roles: readonly Role[] = ROLE_SEEDS): Role {
+  const role = findRoleByTitle(roles, challenge.role);
+  if (role === null) throw new Error(`No role for challenge "${challenge.id}"`);
   return role;
 }
 
 /** The chips under the role title: "Remote", "Full Time", "Engineering". */
-export const roleChipsOf = (role: Role): readonly string[] => [role.location, role.employmentType, role.team];
+export const roleChipsOf = (role: Role): readonly string[] => [role.location, employmentTypeLabel(role.employmentType), role.team];
 
 /** The page of the default challenge's role: where the old invite page and the Invite shortcut lead. */
 export const defaultRolePath = () => rolePath(roleOfChallenge(seedOf(DEFAULT_CHALLENGE_ID)).id);
