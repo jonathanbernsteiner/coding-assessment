@@ -13,8 +13,8 @@
 .settings-nav-link:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 1px; }
 
 @media (max-width: 900px) {
-  .settings-layout { grid-template-columns: 1fr; gap: var(--space-4); }
-  .settings-nav { position: static; }
+  .settings-layout { grid-template-columns: minmax(0, 1fr); gap: var(--space-4); }
+  .settings-nav { position: static; min-width: 0; }
   .settings-nav ul { display: flex; gap: var(--space-1); overflow-x: auto; }
   .settings-nav-link { white-space: nowrap; }
 }
