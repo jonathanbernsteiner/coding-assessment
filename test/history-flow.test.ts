@@ -8,6 +8,7 @@ import type { InviteEvent } from "../lib/history/events.ts";
 import { withInviteHistory } from "../lib/history/logging.ts";
 import { buildInvite } from "../lib/invite/new-invite.ts";
 import { submitAssessment, syncInvite } from "../lib/services/index.ts";
+import { createJsonFileSettingsRepository } from "../lib/settings/json-file-repository.ts";
 import { transcribeWalkthrough } from "../lib/services/transcription.ts";
 import type { EventRepository } from "../lib/storage/event-repository.ts";
 import { createJsonFileInviteRepository } from "../lib/storage/json-file-invite-repository.ts";
@@ -32,7 +33,7 @@ const typesOf = (events: readonly InviteEvent[]) => events.map((event) => event.
 
 function companyDeps(mailer: AdminDeps["mailer"]): AdminDeps {
   const stores = createLocalStores(ctx.dataDir, MAX);
-  return { invites: stores.invites, transcripts: stores.transcripts, mailer, now: ctx.clock.now };
+  return { invites: stores.invites, transcripts: stores.transcripts, mailer, settings: createJsonFileSettingsRepository(ctx.dataDir), now: ctx.clock.now };
 }
 
 describe("history written by the candidate's flow", () => {
