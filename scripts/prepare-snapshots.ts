@@ -11,7 +11,7 @@
  *   pnpm snapshots media                   only the media one
  */
 import { z } from "zod";
-import { CHALLENGES, challengeOf } from "../lib/challenges/registry.ts";
+import { CHALLENGE_SEEDS, seedOf } from "../lib/challenges/registry.ts";
 import type { Challenge } from "../lib/challenges/schema.ts";
 import { snapshotEnvName } from "../lib/config.ts";
 import { prepareMediaSnapshot } from "../lib/transcription/media-sandbox.ts";
@@ -35,7 +35,7 @@ const MEDIA_BUILDER: Builder = { name: "MEDIA_SNAPSHOT_ID", build: () => prepare
 /** `workspace <id>` builds one challenge; an unknown id fails before any sandbox starts. */
 function buildersFor(argv: readonly string[]): readonly Builder[] {
   const which = whichSchema.parse(argv[0] ?? "all");
-  const challenges = argv[1] === undefined ? CHALLENGES : [challengeOf(argv[1])];
+  const challenges = argv[1] === undefined ? CHALLENGE_SEEDS : [seedOf(argv[1])];
   const workspace = challenges.map(workspaceBuilder);
   if (which === "workspace") return workspace;
   if (which === "media") return [MEDIA_BUILDER];

@@ -3,7 +3,7 @@
  * none touches storage or sandboxes. The services decide when to apply them.
  */
 import { sandboxTimeoutMsOf } from "../../workspace/config.ts";
-import { challengeOf } from "../challenges/registry.ts";
+import type { Challenge } from "../challenges/schema.ts";
 import type { Walkthrough } from "../walkthrough/schema.ts";
 import type { Invite, InviteIn, InviteState, Submission, SubmitReason, WorkspaceRef } from "./schema.ts";
 
@@ -16,8 +16,8 @@ const ENTER_MARGIN_MS = 60_000;
  * A booted workspace nobody entered within this window is given up: the sandbox stops itself at its
  * boot timeout anyway, so the invite goes back to the start (the clock never ran) instead of idling.
  */
-export function enterWindowMsOf(challengeId: string): number {
-  return sandboxTimeoutMsOf(challengeOf(challengeId)) - ENTER_MARGIN_MS;
+export function enterWindowMsOf(challenge: Pick<Challenge, "timeLimitMinutes">): number {
+  return sandboxTimeoutMsOf(challenge) - ENTER_MARGIN_MS;
 }
 
 /** Shown on the start card after an unattended workspace was given up. */
@@ -57,10 +57,10 @@ export function settleStale(invite: Invite, now: Date): Invite | null {
 }
 
 /** True for a booted workspace the candidate has not entered within its challenge's enter window. */
-export function isUnattended(invite: Invite, now: Date): invite is InviteIn<"active"> {
+export function isUnattended(invite: Invite, now: Date, challenge: Pick<Challenge, "timeLimitMinutes">): invite is InviteIn<"active"> {
   const { state } = invite;
   if (state.status !== "active" || state.startedAt !== null || state.bootedAt === null) return false;
-  return now.getTime() - Date.parse(state.bootedAt) >= enterWindowMsOf(invite.challengeId);
+  return now.getTime() - Date.parse(state.bootedAt) >= enterWindowMsOf(challenge);
 }
 
 /** Gives up an unattended workspace: back to the start, with a message. The clock never ran. */

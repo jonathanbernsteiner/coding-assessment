@@ -1,4 +1,3 @@
-import { challengeOf } from "../challenges/registry.ts";
 import { hasStatus, type Invite, type InviteIn, type Submission, type SubmitReason } from "../invite/schema.ts";
 import { beginSubmit, completeSubmit, revertSubmit, type SubmitOutcome } from "../invite/transitions.ts";
 import { errorMessage, logError } from "../log.ts";
@@ -12,7 +11,7 @@ export const NO_WORKSPACE_ERROR = "No workspace was running at submit (the last 
 
 async function collectAndStore(deps: Deps, invite: Invite, sandboxId: string): Promise<Submission> {
   const { token } = invite;
-  const work = await deps.workspaces.collect(sandboxId, challengeOf(invite.challengeId));
+  const work = await deps.workspaces.collect(sandboxId, await deps.challenges.get(invite.challengeId));
   const [notes, gitLog, tarball] = await Promise.all([
     work.notes === null ? null : deps.artifacts.put(token, ARTIFACT_NAMES.notes, Buffer.from(work.notes, "utf8")),
     deps.artifacts.put(token, ARTIFACT_NAMES.gitLog, Buffer.from(work.gitLog, "utf8")),

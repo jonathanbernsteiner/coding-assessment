@@ -1,3 +1,4 @@
+import type { Challenge } from "../challenges/schema.ts";
 import { hasStatus, type Invite, type InviteIn, type InviteStatus } from "../invite/schema.ts";
 import { isTimeUp } from "../invite/timer.ts";
 import { abandonUnattended, isUnattended } from "../invite/transitions.ts";
@@ -9,9 +10,8 @@ import { submitAssessment } from "./submit.ts";
 /** Invites that may still need an automatic submit. */
 const OPEN_STATUSES: readonly InviteStatus[] = ["active", "resetting", "submitting"];
 
-function isDue(invite: Invite, deps: Deps): boolean {
-  return hasStatus(invite, "active") && isTimeUp(invite.state.startedAt, deps.now(), deps.timeLimitMsOf(invite.challengeId));
-}
+const isDue = (invite: Invite, deps: Deps, challenge: Pick<Challenge, "timeLimitMinutes">): boolean =>
+  hasStatus(invite, "active") && isTimeUp(invite.state.startedAt, deps.now(), deps.timeLimitMsOf(challenge));
 
 /** The safety stop: a workspace nobody entered goes back to the start and its sandbox is stopped. */
 async function releaseUnattended(deps: Deps, invite: InviteIn<"active">): Promise<Invite> {
@@ -29,8 +29,9 @@ async function releaseUnattended(deps: Deps, invite: InviteIn<"active">): Promis
 export async function syncInvite(deps: Deps, token: string): Promise<Invite | null> {
   const invite = await findInvite(deps, token);
   if (invite === null) return null;
-  if (isUnattended(invite, deps.now())) return releaseUnattended(deps, invite);
-  if (!isDue(invite, deps)) return invite;
+  const challenge = await deps.challenges.get(invite.challengeId);
+  if (isUnattended(invite, deps.now(), challenge)) return releaseUnattended(deps, invite);
+  if (!isDue(invite, deps, challenge)) return invite;
   return submitAssessment(deps, token, "time_up");
 }
 

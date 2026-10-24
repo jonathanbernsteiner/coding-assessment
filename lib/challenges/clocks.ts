@@ -1,7 +1,6 @@
 /** A challenge's clocks, with the shorter ones tests and Previews set through env. Pure. */
 import { MINUTE_MS, SECOND_MS } from "../invite/timer.ts";
 import { BREATHER_SECONDS, EXPLORE_SECONDS, type WalkthroughTiming } from "../walkthrough/timing.ts";
-import { challengeOf } from "./registry.ts";
 import type { Challenge } from "./schema.ts";
 
 /** Env overrides (lib/config.ts): unset means the challenge's own value. */
@@ -17,7 +16,7 @@ export interface ClockOverrides {
 export const NO_OVERRIDES: ClockOverrides = {};
 
 /** The assessment clock. An override can only shorten it, so the sandbox always outlives the clock. */
-export function challengeTimeLimitMs(challenge: Challenge, overrides: ClockOverrides): number {
+export function challengeTimeLimitMs(challenge: Pick<Challenge, "timeLimitMinutes">, overrides: ClockOverrides): number {
   const ownMs = challenge.timeLimitMinutes * MINUTE_MS;
   return overrides.timeLimitMs === undefined ? ownMs : Math.min(overrides.timeLimitMs, ownMs);
 }
@@ -39,13 +38,12 @@ export interface ChallengeSetup {
   readonly timing: WalkthroughTiming;
 }
 
-/** Throws UnknownChallengeError for an id this app does not have. */
-export function challengeSetup(challengeId: string, overrides: ClockOverrides): ChallengeSetup {
-  const challenge = challengeOf(challengeId);
+/** The loaded challenge (lib/challenges/store.ts) with its clocks. */
+export function challengeSetup(challenge: Challenge, overrides: ClockOverrides): ChallengeSetup {
   return { challenge, timeLimitMs: challengeTimeLimitMs(challenge, overrides), timing: challengeTiming(challenge, overrides) };
 }
 
 /** Deps.timeLimitMsOf for these overrides: each challenge's own limit, or the shorter override. */
-export function timeLimitsWith(overrides: ClockOverrides): (challengeId: string) => number {
-  return (challengeId) => challengeTimeLimitMs(challengeOf(challengeId), overrides);
+export function timeLimitsWith(overrides: ClockOverrides): (challenge: Pick<Challenge, "timeLimitMinutes">) => number {
+  return (challenge) => challengeTimeLimitMs(challenge, overrides);
 }

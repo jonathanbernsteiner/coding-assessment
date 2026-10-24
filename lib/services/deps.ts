@@ -1,3 +1,5 @@
+import type { Challenge } from "../challenges/schema.ts";
+import type { ChallengeCatalog } from "../challenges/store.ts";
 import type { TeamTrigger } from "../notifications/events.ts";
 import type { ArtifactStore } from "../storage/artifact-store.ts";
 import type { InviteRepository } from "../storage/invite-repository.ts";
@@ -11,10 +13,12 @@ export interface Deps {
   readonly artifacts: ArtifactStore;
   readonly recordings: RecordingStore;
   readonly media: MediaStore;
+  /** The challenge settings as stored (seeded from challenges/<id>/challenge.json). */
+  readonly challenges: ChallengeCatalog;
   readonly workspaces: WorkspaceGateway;
   readonly now: () => Date;
   /** The assessment clock of a challenge (its own limit, or the shorter one env sets). */
-  readonly timeLimitMsOf: (challengeId: string) => number;
+  readonly timeLimitMsOf: (challenge: Pick<Challenge, "timeLimitMinutes">) => number;
   /** Told once when an invite is saved as submitted or its walkthrough as done (team notifications). Never throws. */
   readonly notify?: (trigger: TeamTrigger) => void;
 }

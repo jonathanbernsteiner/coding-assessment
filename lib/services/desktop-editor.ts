@@ -1,5 +1,4 @@
 import { repoDirOf } from "../../workspace/config.ts";
-import { challengeOf } from "../challenges/registry.ts";
 import { SANDBOX_USER } from "../../workspace/ssh/config.ts";
 import { hasStatus, type Invite } from "../invite/schema.ts";
 import { endsAtMs } from "../invite/timer.ts";
@@ -48,14 +47,15 @@ export async function connectDesktopEditor(deps: Deps, token: string, publicKey:
   await authorize(deps, token, workspace.sandboxId, publicKey);
   const entered = await enterWorkspace(deps, token);
   const startedAt = hasStatus(entered, "active") ? entered.state.startedAt : null;
+  const challenge = await deps.challenges.get(entered.challengeId);
   if (startedAt === null) throw new UserFacingError(USER_MESSAGES.enterFailed);
   const remoteDir = repoDirOf(entered.challengeId);
   return {
     user: SANDBOX_USER,
     remoteDir,
-    readmePath: `${remoteDir}/${challengeOf(entered.challengeId).readme}`,
+    readmePath: `${remoteDir}/${challenge.readme}`,
     bridgeUrl: workspace.ssh.bridgeUrl,
     hostKey: workspace.ssh.hostKey,
-    endsAt: new Date(endsAtMs(startedAt, deps.timeLimitMsOf(entered.challengeId))).toISOString(),
+    endsAt: new Date(endsAtMs(startedAt, deps.timeLimitMsOf(challenge))).toISOString(),
   };
 }

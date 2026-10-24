@@ -25,8 +25,8 @@ function pickedCard(board: Board, candidate: unknown) {
 
 export async function rolePageData(role: Role, candidate: unknown): Promise<RolePageData> {
   const { config, deps, mail, verdicts, events } = adminContext();
-  const [invites, records, allVerdicts, origin] = await Promise.all([listedInvites(deps.invites), deps.transcripts.list(), verdicts.list(), requestOrigin(config.appBaseUrl)]);
-  const board = boardOf(invitesOfRole(invites, role), records, deps.now(), origin, verdictChipsOf(allVerdicts));
+  const [invites, records, allVerdicts, origin, challenges] = await Promise.all([listedInvites(deps.invites), deps.transcripts.list(), verdicts.list(), requestOrigin(config.appBaseUrl), deps.challenges.list()]);
+  const board = boardOf(invitesOfRole(invites, role, challenges), records, deps.now(), origin, verdictChipsOf(allVerdicts), challenges);
   const card = pickedCard(board, candidate);
   if (card === null) return { board, details: null, isMailReady: mail.isReady };
   const history = await candidateHistory(events, card.token);

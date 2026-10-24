@@ -1,4 +1,8 @@
-/** The challenges this app runs, parsed once from challenges/index.ts. Pure: no Node imports, safe anywhere. */
+/**
+ * The challenges this app knows: the ids registered in challenges/index.ts with their seeds
+ * (challenges/<id>/challenge.json), parsed once at startup. The stored records (store.ts) are the
+ * truth once seeded; the seeds decide which ids exist. Pure: no Node imports, safe anywhere.
+ */
 import { DEFAULT_CHALLENGE_ID, REGISTERED_CHALLENGES, type RegisteredChallenge } from "../../challenges/index.ts";
 import { type Challenge, type ChallengeChoice, challengeSettingsSchema } from "./schema.ts";
 
@@ -9,6 +13,10 @@ export class UnknownChallengeError extends Error {
   name = "UnknownChallengeError";
 }
 
+/** The seed's first version; its updatedAt is the day it was written. */
+const SEED_VERSION = 1;
+const seedUpdatedAt = (createdOn: string) => `${createdOn}T00:00:00.000Z`;
+
 function parseOne({ folder, settings }: RegisteredChallenge): Challenge {
   const parsed = challengeSettingsSchema.safeParse(settings);
   if (!parsed.success) {
@@ -16,12 +24,12 @@ function parseOne({ folder, settings }: RegisteredChallenge): Challenge {
     throw new Error(`challenges/${folder}/challenge.json is invalid: ${problems.join("; ")}`);
   }
   if (parsed.data.id !== folder) throw new Error(`challenges/${folder}/challenge.json has id "${parsed.data.id}"; it must match its folder`);
-  return parsed.data;
+  return { ...parsed.data, version: SEED_VERSION, updatedAt: seedUpdatedAt(parsed.data.createdOn) };
 }
 
 /**
- * Validates every registered settings file and the default. Throws, naming the file, on the first
- * broken one, a repeated id or a default that is not registered: the app does not start half set up.
+ * Validates every registered seed and the default. Throws, naming the file, on the first broken
+ * one, a repeated id or a default that is not registered: the app does not start half set up.
  */
 export function parseChallenges(registered: readonly RegisteredChallenge[], defaultId: string): readonly Challenge[] {
   const challenges = registered.map(parseOne);
@@ -32,21 +40,29 @@ export function parseChallenges(registered: readonly RegisteredChallenge[], defa
   return challenges;
 }
 
-export const CHALLENGES: readonly Challenge[] = parseChallenges(REGISTERED_CHALLENGES, DEFAULT_CHALLENGE_ID);
+/** Every registered seed, in registry order. */
+export const CHALLENGE_SEEDS: readonly Challenge[] = parseChallenges(REGISTERED_CHALLENGES, DEFAULT_CHALLENGE_ID);
+
+export const REGISTERED_CHALLENGE_IDS: readonly string[] = CHALLENGE_SEEDS.map((challenge) => challenge.id);
 
 export function isKnownChallenge(id: string): boolean {
-  return CHALLENGES.some((challenge) => challenge.id === id);
+  return REGISTERED_CHALLENGE_IDS.includes(id);
 }
 
-/** The challenge of an invite or a form. Throws UnknownChallengeError for an id this app does not have. */
-export function challengeOf(id: string): Challenge {
-  const found = CHALLENGES.find((challenge) => challenge.id === id);
+/** The challenge with this id in a loaded list. Throws UnknownChallengeError for an id this app does not have. */
+export function challengeById(challenges: readonly Challenge[], id: string): Challenge {
+  const found = challenges.find((challenge) => challenge.id === id);
   if (found === undefined) throw new UnknownChallengeError(`Unknown challenge "${id}"`);
   return found;
 }
 
+/** The seed of a registered challenge: what the record starts as. Throws UnknownChallengeError. */
+export function seedOf(id: string): Challenge {
+  return challengeById(CHALLENGE_SEEDS, id);
+}
+
 /** Id and title of every challenge, the default first: what the invite dialog and CLI offer. */
-export function challengeChoices(): readonly ChallengeChoice[] {
+export function choicesOf(challenges: readonly Challenge[]): readonly ChallengeChoice[] {
   const isDefault = (challenge: Challenge) => challenge.id === DEFAULT_CHALLENGE_ID;
-  return [...CHALLENGES.filter(isDefault), ...CHALLENGES.filter((challenge) => !isDefault(challenge))].map(({ id, title }) => ({ id, title }));
+  return [...challenges.filter(isDefault), ...challenges.filter((challenge) => !isDefault(challenge))].map(({ id, title }) => ({ id, title }));
 }

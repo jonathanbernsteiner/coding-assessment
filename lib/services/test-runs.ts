@@ -5,7 +5,7 @@ import { logError } from "../log.ts";
 import type { Stores } from "../storage/stores.ts";
 import { tokenHint } from "./common.ts";
 
-export type TestRunDeps = Pick<Stores, "invites"> & { readonly now: () => Date };
+export type TestRunDeps = Pick<Stores, "invites" | "challenges"> & { readonly now: () => Date };
 export type TestRunCleanupDeps = Pick<Stores, "invites" | "artifacts" | "recordings" | "media" | "transcripts"> & { readonly now: () => Date };
 
 export interface TestRunCleanup {
@@ -14,9 +14,9 @@ export interface TestRunCleanup {
   readonly failed: number;
 }
 
-/** Test runs: stores a test invite to the challenge. Throws a ZodError for an unknown challenge. */
+/** Test runs: stores a test invite to the challenge. Throws for an unknown challenge. */
 export async function createTestRun(deps: TestRunDeps, challengeId: string): Promise<Invite> {
-  const invite = buildTestRun(challengeId, deps.now());
+  const invite = buildTestRun(await deps.challenges.get(challengeId), deps.now());
   await deps.invites.create(invite);
   return invite;
 }

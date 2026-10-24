@@ -1,6 +1,6 @@
 /** The arguments of `pnpm invite`: name, email and an optional challenge (the default when left out). */
 import { parseArgs } from "node:util";
-import { challengeChoices, DEFAULT_CHALLENGE_ID, isKnownChallenge } from "../lib/challenges/registry.ts";
+import { CHALLENGE_SEEDS, choicesOf, DEFAULT_CHALLENGE_ID, isKnownChallenge } from "../lib/challenges/registry.ts";
 
 export const INVITE_USAGE = 'Usage: pnpm invite "<name>" <email> [--challenge <id>]';
 
@@ -22,7 +22,7 @@ export function parseInviteArgs(argv: readonly string[]): InviteArgs {
   const [name, email] = positionals;
   const challengeId = values.challenge;
   if (!isKnownChallenge(challengeId)) {
-    const known = challengeChoices().map((choice) => choice.id).join(", ");
+    const known = choicesOf(CHALLENGE_SEEDS).map((choice) => choice.id).join(", ");
     throw new Error(`Unknown challenge "${challengeId}". Known: ${known}.\n${INVITE_USAGE}`);
   }
   return { name, email, challengeId };

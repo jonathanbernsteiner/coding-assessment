@@ -1,3 +1,4 @@
+import { createChallengeStore, type ChallengeCatalog } from "../challenges/store.ts";
 import type { StorageConfig } from "../config.ts";
 import type { Actor } from "../history/actor.ts";
 import { withHistory } from "../history/logging.ts";
@@ -27,6 +28,8 @@ export interface Stores {
   /** The candidate history. Saves through `invites` and `transcripts` append to it by themselves. */
   readonly events: EventRepository;
   readonly verdicts: VerdictRepository;
+  /** The challenge settings, seeded from challenges/<id>/challenge.json and edited in the app. */
+  readonly challenges: ChallengeCatalog;
 }
 
 /**
@@ -42,6 +45,7 @@ export function createLocalStores(dataDir: string, actor: Actor | null = null): 
     media: createLocalMediaStore(dataDir),
     events: createJsonFileEventRepository(dataDir),
     verdicts: createJsonFileVerdictRepository(dataDir),
+    challenges: createChallengeStore({ backend: "local", dataDir }),
   };
   return withHistory(stores, actor);
 }

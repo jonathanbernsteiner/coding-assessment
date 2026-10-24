@@ -9,7 +9,7 @@ import { createTestContext, START, type TestContext, TIME_LIMIT_MS } from "./hel
 
 /** Library Loans: 30 minutes plus the 5 minute buffer. */
 const SANDBOX_TIMEOUT_MS = sandboxTimeoutMsOf(SAMPLE);
-const ENTER_WINDOW_MS = enterWindowMsOf(SAMPLE.id);
+const ENTER_WINDOW_MS = enterWindowMsOf(SAMPLE);
 
 let ctx: TestContext;
 afterEach(() => ctx.cleanup());

@@ -1,8 +1,8 @@
 /** The Library Loans challenge as the tests use it: its settings and its clocks without env overrides. */
 import { challengeTiming, NO_OVERRIDES } from "../lib/challenges/clocks.ts";
-import { challengeOf } from "../lib/challenges/registry.ts";
+import { seedOf } from "../lib/challenges/registry.ts";
 
-export const SAMPLE = challengeOf("library-loans");
+export const SAMPLE = seedOf("library-loans");
 export const QUESTIONS = SAMPLE.questions;
 export const QUESTION_COUNT = QUESTIONS.length;
 export const QUESTION_TEXTS: readonly string[] = QUESTIONS.map((question) => question.text);

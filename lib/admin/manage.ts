@@ -1,3 +1,4 @@
+import type { Challenge } from "../challenges/schema.ts";
 import { formatDeadline } from "../invite/deadline.ts";
 import { candidateLink } from "../invite/new-invite.ts";
 import { hasStatus, type Invite } from "../invite/schema.ts";
@@ -20,10 +21,10 @@ export async function resendInvitation(deps: AdminDeps, token: string, origin: s
   return sent.invite;
 }
 
-function extended(invite: Invite, form: ExtendForm, now: Date): Invite {
+function extended(invite: Invite, challenge: Pick<Challenge, "deadlineDays">, form: ExtendForm, now: Date): Invite {
   if (!canExtend(invite)) throw new AdminError(ADMIN_MESSAGES.extendSubmitted);
   if (hasStatus(invite, "booting", "resetting", "submitting")) throw new AdminError(ADMIN_MESSAGES.busy);
-  const deadline = extendedDeadline(invite, form.days, now);
+  const deadline = extendedDeadline(invite, challenge, form.days, now);
   if (deadline.getTime() <= now.getTime()) throw new AdminError(ADMIN_MESSAGES.extendPast(formatDeadline(deadline)));
   const extension = { days: form.days, reason: form.reason, at: now.toISOString() };
   return withVersion(invite, { deadline: deadline.toISOString(), extension });
@@ -37,7 +38,9 @@ export interface ExtendOutcome {
 
 /** Extend deadline: replaces any earlier extension; optionally emails a not yet started candidate the new date. */
 export async function extendDeadline(deps: AdminDeps, token: string, form: ExtendForm, origin: string): Promise<ExtendOutcome> {
-  const { after } = await updateInvite(deps, token, (invite) => extended(invite, form, deps.now()));
+  const current = await requireListedInvite(deps, token);
+  const challenge = await deps.challenges.get(current.challengeId);
+  const { after } = await updateInvite(deps, token, (invite) => extended(invite, challenge, form, deps.now()));
   if (!form.notify || deps.mailer === null || stageOf(after) !== "not_started") return { invite: after, isNotified: false };
   const sent = await sendInvitation({ ...deps, mailer: deps.mailer }, after, candidateLink(origin, token));
   return { invite: sent.invite, isNotified: sent.isEmailed };

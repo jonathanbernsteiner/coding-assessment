@@ -1,6 +1,5 @@
 import { createHash } from "node:crypto";
 import type { IdeLookup } from "../../workspace/walkthrough-ide.ts";
-import { challengeOf } from "../challenges/registry.ts";
 import type { Challenge } from "../challenges/schema.ts";
 import { hasStatus } from "../invite/schema.ts";
 import { logError } from "../log.ts";
@@ -44,7 +43,7 @@ export async function openWalkthroughIde(deps: Deps, ides: IdeGateway, token: st
   if (found.kind === "starting") return { status: "starting" };
   const tarball = await deps.artifacts.get(tarballKey);
   if (tarball === null) throw new Error(`Tarball ${tarballKey} is missing`);
-  return { status: "ready", url: (await ides.start(key, tarball, challengeOf(invite.challengeId))).url };
+  return { status: "ready", url: (await ides.start(key, tarball, await deps.challenges.get(invite.challengeId))).url };
 }
 
 /** Stops the invite's IDE once the walkthrough is over. Never throws: the IDE stops by itself later anyway. */
