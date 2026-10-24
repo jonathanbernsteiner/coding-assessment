@@ -63,7 +63,10 @@ function jsonMembers({ read, modify, replace }: FileAccess): MemberStore {
         return { ...file, members: [...file.members, member] };
       }),
     update: (id, changes) =>
-      modify((file) => ({ next: { ...file, members: file.members.map((member) => (member.id === id ? { ...member, ...changes } : member)) }, result: exists(file, id) })),
+      modify((file) => {
+        if (changes.email !== undefined && file.members.some((member) => member.id !== id && member.email === changes.email)) throw new MemberExistsError(`${changes.email} is already on the team`);
+        return { next: { ...file, members: file.members.map((member) => (member.id === id ? { ...member, ...changes } : member)) }, result: exists(file, id) };
+      }),
     remove: (id) =>
       modify((file) => ({
         next: {
@@ -103,6 +106,7 @@ function jsonLinks({ read, modify, replace }: FileAccess): LinkStore {
         const used = { ...link, usedAt: now.toISOString() };
         return { next: { ...file, links: file.links.map((candidate) => (candidate === link ? used : candidate)) }, result: used };
       }),
+    latestOf: async (memberId) => (await read()).links.filter((link) => link.memberId === memberId && link.usedAt === null).toSorted((a, b) => b.createdAt.localeCompare(a.createdAt))[0] ?? null,
   };
 }
 

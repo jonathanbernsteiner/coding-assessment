@@ -11,6 +11,10 @@ export const TEAM_MESSAGES = {
   lastOwner: "The team needs at least one owner. Make someone else an owner first.",
   duplicate: (email: string) => `${email} is already on the team.`,
   notFound: "This teammate no longer exists. Reload the page.",
+  notPending: "This invitation was already accepted; the teammate is a member now.",
+  wrongPassword: "That is not your current password.",
+  ownLoginOnly: "Log in with your own email and password to change this.",
+  mailFailed: "The email could not be sent. Send the link yourself instead.",
   loggedOut: "Your session ended. Reload the page and log in again.",
   unexpected: "Something went wrong on our side. Please try again.",
 } as const;
