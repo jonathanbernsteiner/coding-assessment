@@ -22,6 +22,10 @@ export function buildInvite(input: NewInviteInput, challenge: Pick<Challenge, "d
     extension: null,
     removedAt: null,
     isTest: false,
+    source: "email_invite",
+    section: null,
+    withdrawn: null,
+    feedback: null,
   };
 }
 

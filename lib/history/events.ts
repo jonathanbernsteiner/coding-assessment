@@ -5,7 +5,7 @@
  */
 import { z } from "zod";
 import { DECISIONS } from "../decisions/schema.ts";
-import { inviteTokenSchema, MAX_EXTENSION_DAYS, MAX_EXTENSION_REASON_LENGTH, MIN_EXTENSION_DAYS, SUBMIT_REASONS } from "../invite/schema.ts";
+import { inviteTokenSchema, MAX_EXTENSION_DAYS, MAX_EXTENSION_REASON_LENGTH, MAX_REOPEN_REASON_LENGTH, MAX_WITHDRAW_REASON_LENGTH, MIN_EXTENSION_DAYS, SUBMIT_REASONS } from "../invite/schema.ts";
 import { MAX_VERDICT_NOTE_LENGTH, VERDICT_DECISIONS } from "../verdicts/schema.ts";
 import { actorSchema } from "./actor.ts";
 
@@ -23,6 +23,14 @@ const base = {
 };
 
 const plain = <T extends string>(type: T) => z.object({ ...base, type: z.literal(type) });
+
+const reopened = {
+  until: isoDate,
+  reason: z.string().max(MAX_REOPEN_REASON_LENGTH),
+  /** True when the candidate was emailed about it. */
+  isEmailed: z.boolean(),
+};
+const namedEmail = z.object({ name: z.string(), email: z.string() });
 
 export const inviteEventSchema = z.discriminatedUnion("type", [
   plain("invited"),
@@ -55,6 +63,17 @@ export const inviteEventSchema = z.discriminatedUnion("type", [
   }),
   /** The team's Pending / Advance / Reject on the submission (lib/decisions). */
   z.object({ ...base, type: z.literal("decision"), decision: z.enum(DECISIONS) }),
+  /** "Re-record walkthrough": the video step reopened until `until`. */
+  z.object({ ...base, type: z.literal("walkthrough_reopened"), ...reopened }),
+  /** "Request missing video": the same window, with the incomplete-assessment email. */
+  z.object({ ...base, type: z.literal("missing_video_requested"), ...reopened }),
+  z.object({ ...base, type: z.literal("withdrawn"), reason: z.string().max(MAX_WITHDRAW_REASON_LENGTH) }),
+  /** The invitation sent again from "Remind all". */
+  plain("reminded"),
+  z.object({ ...base, type: z.literal("details_changed"), from: namedEmail, to: namedEmail }),
+  plain("feedback_generated"),
+  /** Bulk uploaded, waiting for "Invite all". */
+  plain("uploaded"),
 ]);
 export type InviteEvent = z.infer<typeof inviteEventSchema>;
 export type InviteEventType = InviteEvent["type"];

@@ -9,4 +9,6 @@ export interface EventRepository {
   append(events: readonly NewInviteEvent[]): Promise<number>;
   /** One invite's events, oldest first. */
   listByToken(token: string): Promise<readonly InviteEvent[]>;
+  /** Removes the invite's whole history ("Force delete", the one exception to append only). The hosted store leaves this out: the row cascades. */
+  deleteByToken?(token: string): Promise<void>;
 }

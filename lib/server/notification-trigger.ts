@@ -1,7 +1,7 @@
 import { after } from "next/server";
 import { DEFAULT_APP_BASE_URL, loadConfig } from "../config.ts";
 import { logError } from "../log.ts";
-import { createResendMailer } from "../mail/resend.ts";
+import { createMailer } from "../mail/create-mailer.ts";
 import { mailSetup } from "../mail/setup.ts";
 import { dispatchTeamEvent, type NotifyDeps } from "../notifications/dispatch.ts";
 import type { TeamTrigger } from "../notifications/events.ts";
@@ -20,7 +20,7 @@ export function notifyDeps(): NotifyDeps {
   const key = secretKeySetup();
   return {
     settings: createSettingsRepository(config.storage),
-    mailer: mail.isReady ? createResendMailer({ apiKey: mail.apiKey, from: mail.from }) : null,
+    mailer: createMailer(mail),
     secretKey: key.isReady ? key.key : null,
     fetch,
     teamEmails: async () => (await teamContacts()).map((contact) => contact.email),

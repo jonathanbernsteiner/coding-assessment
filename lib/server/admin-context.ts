@@ -1,7 +1,7 @@
 import { type AppConfig, loadConfig } from "../config.ts";
 import type { AdminDeps } from "../admin/deps.ts";
 import type { Actor } from "../history/actor.ts";
-import { createResendMailer } from "../mail/resend.ts";
+import { createMailer } from "../mail/create-mailer.ts";
 import { mailSetup, type MailSetup } from "../mail/setup.ts";
 import { createSettingsRepository } from "../settings/store.ts";
 import type { EventRepository } from "../storage/event-repository.ts";
@@ -23,7 +23,7 @@ export interface AdminContext {
 export function adminContext(actor: Actor | null = null): AdminContext {
   const config = loadConfig();
   const mail = mailSetup();
-  const mailer = mail.isReady ? createResendMailer({ apiKey: mail.apiKey, from: mail.from }) : null;
+  const mailer = createMailer(mail);
   const { invites, transcripts, verdicts, events, challenges } = createStores(config.storage, actor);
   const settings = createSettingsRepository(config.storage);
   return { config, mail, deps: { invites, challenges, transcripts, mailer, settings, now: () => new Date() }, verdicts, events };

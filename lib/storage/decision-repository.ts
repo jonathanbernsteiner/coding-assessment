@@ -11,4 +11,6 @@ export interface DecisionRepository {
    * expectedVersion (compare and set). False when someone saved first.
    */
   save(record: DecisionRecord, expectedVersion: number | null): Promise<boolean>;
+  /** Removes the invite's decision ("Force delete"). The hosted store leaves this out: the invite's row cascades. */
+  deleteByToken?(token: string): Promise<void>;
 }

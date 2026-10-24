@@ -1,7 +1,8 @@
 import { hasStatus, type InviteIn } from "../invite/schema.ts";
 import { startExplore, withWalkthrough } from "../invite/transitions.ts";
 import type { ChunkRef } from "../storage/recording-store.ts";
-import { applyEvent, currentTake, progressOf } from "../walkthrough/progress.ts";
+import { applyEvent, currentTake, firstTakeAfter, progressOf } from "../walkthrough/progress.ts";
+import { isWindowClosed } from "../walkthrough/window.ts";
 import type { ChunkParams, WalkthroughEvent, WalkthroughProgress } from "../walkthrough/schema.ts";
 import { requireInvite } from "./common.ts";
 import type { Deps } from "./deps.ts";
@@ -12,9 +13,11 @@ const MAX_SAVE_ATTEMPTS = 3;
 /** A chunk covers a few seconds; anything far bigger is not one of ours. */
 export const MAX_CHUNK_BYTES = 16 * 1024 * 1024;
 
+/** A submitted invite whose reopened window, if any, is still open (lib/walkthrough/window.ts). */
 async function submittedInvite(deps: Deps, token: string): Promise<InviteIn<"submitted">> {
   const invite = await requireInvite(deps, token);
   if (!hasStatus(invite, "submitted")) throw new WalkthroughClosedError(USER_MESSAGES.walkthroughNotOpen);
+  if (isWindowClosed(invite.state, deps.now())) throw new WalkthroughClosedError(USER_MESSAGES.walkthroughWindowClosed);
   return invite;
 }
 
@@ -36,7 +39,7 @@ export async function recordWalkthroughEvent(
 ): Promise<WalkthroughProgress> {
   const invite = await submittedInvite(deps, token);
   const questionCount = (await deps.challenges.get(invite.challengeId)).questions.length;
-  const result = applyEvent(invite.state.walkthrough, event, deps.now(), questionCount);
+  const result = applyEvent(invite.state.walkthrough, event, deps.now(), questionCount, firstTakeAfter(invite.state.walkthroughArchive));
   if (!result.ok) throw new WalkthroughConflictError(result.reason);
   if (!result.changed) return progressOf(result.walkthrough);
   const saved = withWalkthrough(invite, result.walkthrough);

@@ -33,6 +33,9 @@ function extensionLine(event: Extract<InviteEvent, { type: "deadline_extended" }
 }
 
 const SIMPLE_TITLES = {
+  uploaded: "Uploaded, awaiting invite",
+  reminded: "Reminder sent",
+  feedback_generated: "Candidate feedback generated",
   invited: "Invited",
   email_sent: "Invitation email sent",
   email_resent: "Invitation email resent",
@@ -45,10 +48,31 @@ const SIMPLE_TITLES = {
   transcribed: "Answers transcribed",
 } as const satisfies Partial<Record<InviteEventType, string>>;
 
+const reopenedLine = (title: string, event: Extract<InviteEvent, { type: "walkthrough_reopened" | "missing_video_requested" }>): Line => ({
+  title,
+  detail: `Window closes ${deadline(event.until)}. Reason: ${event.reason}`,
+});
+
+function detailsLine(event: Extract<InviteEvent, { type: "details_changed" }>): Line {
+  const changes = [
+    event.from.name === event.to.name ? null : `Name: ${event.from.name} → ${event.to.name}`,
+    event.from.email === event.to.email ? null : `Email: ${event.from.email} → ${event.to.email}`,
+  ].filter((change): change is string => change !== null);
+  return { title: "Candidate details changed", detail: changes.join(". ") || null };
+}
+
 function lineOf(event: InviteEvent): Line {
   switch (event.type) {
     case "deadline_extended":
       return extensionLine(event);
+    case "walkthrough_reopened":
+      return reopenedLine("Walkthrough reopened for a re-record", event);
+    case "missing_video_requested":
+      return reopenedLine("Missing video requested", event);
+    case "withdrawn":
+      return { title: "Marked as withdrawn", detail: `Reason: ${event.reason}` };
+    case "details_changed":
+      return detailsLine(event);
     case "submitted":
       return { title: event.reason === "time_up" ? "Submitted automatically, time ran out" : "Submitted by the candidate", detail: null };
     case "decision":

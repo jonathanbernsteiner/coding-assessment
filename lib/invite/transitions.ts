@@ -5,7 +5,7 @@
 import { sandboxTimeoutMsOf } from "../../workspace/config.ts";
 import type { Challenge } from "../challenges/schema.ts";
 import type { Walkthrough } from "../walkthrough/schema.ts";
-import type { Invite, InviteIn, InviteState, Submission, SubmitReason, WorkspaceRef } from "./schema.ts";
+import type { ArchivedWalkthrough, Invite, InviteIn, InviteState, ReopenWindow, Submission, SubmitReason, WorkspaceRef } from "./schema.ts";
 
 /** A boot, reset or submit claim older than this is treated as crashed and may be retried. */
 export const OPERATION_STALE_MS = 5 * 60_000;
@@ -141,7 +141,14 @@ export function completeSubmit(
     collectionError: outcome.collectionError,
     walkthrough: null,
     exploreStartedAt: null,
+    reopen: null,
+    walkthroughArchive: [],
   });
+}
+
+/** The company reopened the video step (reopen-walkthrough.ts): a fresh explore clock, and the window until `reopen.until`. */
+export function reopenWalkthroughStep(invite: InviteIn<"submitted">, reopen: ReopenWindow, archive: readonly ArchivedWalkthrough[]): InviteIn<"submitted"> {
+  return withState(invite, { ...invite.state, walkthrough: null, exploreStartedAt: null, reopen, walkthroughArchive: [...archive] });
 }
 
 /** The record page opened for the first time: the explore clock starts. Callers check it has not started yet. */
