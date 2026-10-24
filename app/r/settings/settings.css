@@ -1,20 +1,30 @@
-/* Settings (/r/settings): the section links on the left, the open section beside them. Values from app/tokens.css. */
-.settings-layout { display: grid; grid-template-columns: 200px minmax(0, 1fr); gap: var(--space-8); align-items: start; }
-.settings-content { display: grid; gap: var(--space-5); min-width: 0; }
+.settings-layout { display: grid; grid-template-columns: 224px minmax(0, 1fr); flex: 1; min-height: 0; }
+.settings-content { display: grid; gap: 0; align-content: start; min-width: 0; max-width: 704px; width: 100%; padding: 32px; margin: 0 auto; }
+.settings-content .dx-settings-title + .settings-intro { margin-top: 4px; }
+.settings-intro { color: var(--color-text-muted); font-size: 14px; line-height: 20px; }
+.settings-title-row { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+.settings-content .dx-settings-heading { padding: 24px 0 16px; }
+.settings-content .dx-settings-card { max-width: none; }
+.settings-table { margin-top: 24px; }
+.settings-table .ui-table-wrap { border-radius: 0; }
+.settings-value { font-size: 14px; }
 
-.settings-nav { position: sticky; top: var(--space-8); }
+/* The sub-nav: a group label, 36 px items, the current one filled */
+.settings-nav { padding: 8px; border-right: 1px solid var(--color-border); background: var(--dx-subtle); }
+.settings-nav-label { height: 32px; display: flex; align-items: center; padding: 0 8px; color: var(--color-text-muted); font-size: 12px; line-height: 18px; font-weight: 500; }
 .settings-nav ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
 .settings-nav-link {
-  display: flex; align-items: center; height: 34px; padding: 0 var(--space-3); border-radius: var(--radius-md);
-  color: var(--color-text-muted); font-weight: var(--weight-medium); text-decoration: none;
+  display: flex; align-items: center; height: 36px; padding: 0 12px; border-radius: 6px;
+  color: var(--color-text); font-size: 14px; line-height: 21px; font-weight: 400; text-decoration: none;
 }
-.settings-nav-link:hover { background: var(--color-surface-hover); color: var(--color-text); }
-.settings-nav-link[aria-current="page"] { background: var(--color-accent-soft); color: var(--color-accent); }
-.settings-nav-link:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 1px; }
+.settings-nav-link:hover { background: color-mix(in srgb, var(--color-surface-hover) 93%, black); }
+.settings-nav-link[aria-current="page"] { background: var(--color-surface-hover); font-weight: 500; }
+.settings-nav-link:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 1px; }
 
 @media (max-width: 900px) {
-  .settings-layout { grid-template-columns: minmax(0, 1fr); gap: var(--space-4); }
-  .settings-nav { position: static; min-width: 0; }
-  .settings-nav ul { display: flex; gap: var(--space-1); overflow-x: auto; }
+  .settings-layout { grid-template-columns: minmax(0, 1fr); }
+  .settings-nav { border-right: 0; border-bottom: 1px solid var(--color-border); }
+  .settings-nav ul { display: flex; gap: 4px; overflow-x: auto; }
   .settings-nav-link { white-space: nowrap; }
+  .settings-content { padding: 20px 16px; }
 }

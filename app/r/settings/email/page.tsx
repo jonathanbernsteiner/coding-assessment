@@ -1,8 +1,8 @@
-import { PageHeader } from "../../../../components/admin/ui/page-header.tsx";
 import { EmailSettingsForm } from "../../../../components/settings/email-settings-form.tsx";
 import { SETTINGS_TEXT } from "../../../../components/settings/texts.ts";
 import { candidatePath } from "../../../../lib/assessment.ts";
-import { challengeOf, DEFAULT_CHALLENGE_ID } from "../../../../lib/challenges/registry.ts";
+import { DEFAULT_CHALLENGE_ID } from "../../../../lib/challenges/registry.ts";
+import { reviewerStores } from "../../../../lib/server/review-page.ts";
 import { loadConfig } from "../../../../lib/config.ts";
 import { inviteDeadline } from "../../../../lib/invite/deadline.ts";
 import { DEFAULT_EMAIL_SETTINGS, loadEmailSettings } from "../../../../lib/mail/email-settings.ts";
@@ -22,12 +22,12 @@ const SAMPLE_TOKEN = "0".repeat(64);
 export default async function EmailSettingsPage() {
   const { canEdit } = await requireSettingsPage("email");
   const mail = mailSetup();
-  const [settings, origin] = await Promise.all([loadEmailSettings(settingsRepository()), requestOrigin(loadConfig().appBaseUrl)]);
-  const challenge = challengeOf(DEFAULT_CHALLENGE_ID);
+  const [settings, origin, challenge] = await Promise.all([loadEmailSettings(settingsRepository()), requestOrigin(loadConfig().appBaseUrl), reviewerStores().challenges.get(DEFAULT_CHALLENGE_ID)]);
   const sample = placeholderValuesOf({ name: SAMPLE_NAME, link: `${origin}${candidatePath(SAMPLE_TOKEN)}`, deadline: inviteDeadline(new Date(), challenge.deadlineDays), challengeTitle: challenge.title });
   return (
     <>
-      <PageHeader title={SETTINGS_TEXT.email.title} subtitle={SETTINGS_TEXT.email.intro} />
+      <h1 className="dx-settings-title">{SETTINGS_TEXT.email.title}</h1>
+      <p className="settings-intro">{SETTINGS_TEXT.email.intro}</p>
       <EmailSettingsForm
         saved={settings}
         defaults={DEFAULT_EMAIL_SETTINGS}

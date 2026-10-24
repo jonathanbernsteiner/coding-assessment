@@ -1,4 +1,3 @@
-import { PageHeader } from "../../../../components/admin/ui/page-header.tsx";
 import { NotificationSettingsForm } from "../../../../components/settings/notification-settings-form.tsx";
 import { SETTINGS_TEXT } from "../../../../components/settings/texts.ts";
 import { mailSetup } from "../../../../lib/mail/setup.ts";
@@ -17,7 +16,8 @@ export default async function NotificationSettingsPage() {
   const view = notificationViewOf(settings);
   return (
     <>
-      <PageHeader title={SETTINGS_TEXT.notifications.title} subtitle={SETTINGS_TEXT.notifications.intro} />
+      <h1 className="dx-settings-title">{SETTINGS_TEXT.notifications.title}</h1>
+      <p className="settings-intro">{SETTINGS_TEXT.notifications.intro}</p>
       <NotificationSettingsForm saved={view} team={team} canEdit={canEdit} isMailReady={mailSetup().isReady} isSlackReady={secretKeySetup().isReady} />
     </>
   );
