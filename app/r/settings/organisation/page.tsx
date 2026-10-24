@@ -20,7 +20,7 @@ export default async function OrganisationSettingsPage() {
       <h1 className="dx-settings-title">{TEXT.title}</h1>
       <p className="settings-intro">{TEXT.intro}</p>
       <EmailSettingsForm {...await loadEmailForm(canEdit)} />
-      <h2 className="dx-settings-heading">{RETENTION.heading}</h2>
+      <h2 className="dx-settings-heading">{RETENTION.title}</h2>
       <SettingsCard>
         <ConfigRow label={RETENTION.rule} hint={RETENTION.detail}>
           <span className="settings-value">{RETENTION.automatic}</span>
