@@ -1,4 +1,5 @@
 /** The candidate history as lines to read: what happened, when, by whom. Pure. */
+import { DECISION_LABELS } from "../decisions/schema.ts";
 import { formatDeadline } from "../invite/deadline.ts";
 import { VERDICT_LABELS } from "../verdicts/schema.ts";
 import { formatSubmitted } from "../walkthrough/submitted.ts";
@@ -50,6 +51,8 @@ function lineOf(event: InviteEvent): Line {
       return extensionLine(event);
     case "submitted":
       return { title: event.reason === "time_up" ? "Submitted automatically, time ran out" : "Submitted by the candidate", detail: null };
+    case "decision":
+      return { title: `Decision: ${DECISION_LABELS[event.decision]}`, detail: null };
     case "verdict":
       return { title: `${event.isEdit ? "Verdict changed to" : "Verdict:"} ${VERDICT_LABELS[event.decision]}`, detail: event.note === "" ? null : event.note };
     default:

@@ -4,6 +4,8 @@ import { withHistory } from "../history/logging.ts";
 import type { ArtifactStore } from "./artifact-store.ts";
 import type { EventRepository } from "./event-repository.ts";
 import type { InviteRepository } from "./invite-repository.ts";
+import type { DecisionRepository } from "./decision-repository.ts";
+import { createJsonFileDecisionRepository } from "./json-file-decision-repository.ts";
 import { createJsonFileEventRepository } from "./json-file-event-repository.ts";
 import { createJsonFileInviteRepository } from "./json-file-invite-repository.ts";
 import { createLocalArtifactStore } from "./local-artifact-store.ts";
@@ -27,6 +29,8 @@ export interface Stores {
   /** The candidate history. Saves through `invites` and `transcripts` append to it by themselves. */
   readonly events: EventRepository;
   readonly verdicts: VerdictRepository;
+  /** The team's Pending / Advance / Reject per submission. */
+  readonly decisions: DecisionRepository;
 }
 
 /**
@@ -42,6 +46,7 @@ export function createLocalStores(dataDir: string, actor: Actor | null = null): 
     media: createLocalMediaStore(dataDir),
     events: createJsonFileEventRepository(dataDir),
     verdicts: createJsonFileVerdictRepository(dataDir),
+    decisions: createJsonFileDecisionRepository(dataDir),
   };
   return withHistory(stores, actor);
 }
