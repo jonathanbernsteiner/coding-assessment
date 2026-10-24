@@ -20,7 +20,7 @@
 
 /* Responses: 32 px squares in the accent */
 .video-under { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
-.video-responses { display: grid; gap: 8px; }
+.video-responses { display: flex; align-items: center; gap: 12px; }
 .video-response-row { display: flex; gap: 8px; flex-wrap: wrap; }
 .video-response {
   display: inline-grid; place-items: center; width: 32px; height: 32px; border-radius: 4px; border: 1px solid var(--color-accent);
@@ -49,7 +49,7 @@
 
 /* The transcript: timestamps left, text right, the spoken line filled */
 .video-transcript { display: grid; gap: 8px; align-content: start; min-width: 0; }
-.video-lines { list-style: none; margin: 0; padding: 0; display: grid; gap: 1px; max-height: 70vh; overflow-y: auto; border: 1px solid var(--color-border); border-radius: 2px; }
+.video-lines { list-style: none; margin: 0; padding: 0; display: grid; gap: 1px; max-height: 70vh; overflow-y: auto; }
 .video-line { display: block; }
 .video-line--heading { display: grid; grid-template-columns: 52px minmax(0, 1fr); gap: 12px; padding: 10px 12px 4px; color: var(--color-text-muted); font-size: 14px; line-height: 20px; }
 .video-line-button {
