@@ -1,5 +1,5 @@
 import { randomBytes } from "node:crypto";
-import { challengeOf } from "../challenges/registry.ts";
+import type { Challenge } from "../challenges/schema.ts";
 import { inviteDeadline } from "./deadline.ts";
 import { INVITE_TOKEN_BYTES, type Invite, type NewInviteInput } from "./schema.ts";
 
@@ -8,14 +8,14 @@ export function newInviteToken(): string {
 }
 
 /** A fresh invite: not started, deadline the challenge's deadlineDays out at 11:59 PM PT. */
-export function buildInvite(input: NewInviteInput, now: Date, token: string = newInviteToken()): Invite {
+export function buildInvite(input: NewInviteInput, challenge: Pick<Challenge, "deadlineDays">, now: Date, token: string = newInviteToken()): Invite {
   return {
     token,
     challengeId: input.challengeId,
     name: input.name,
     email: input.email,
     createdAt: now.toISOString(),
-    deadline: inviteDeadline(now, challengeOf(input.challengeId).deadlineDays).toISOString(),
+    deadline: inviteDeadline(now, challenge.deadlineDays).toISOString(),
     version: 0,
     state: { status: "invited", lastError: null },
     emailedAt: null,

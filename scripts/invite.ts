@@ -24,8 +24,8 @@ function describeError(error: unknown): string {
 async function main(): Promise<void> {
   const input = parseInviteArgs(process.argv.slice(2));
   const config = loadConfig();
-  const { invites } = createStores(config.storage);
-  const invite = await createInvite({ invites, now: () => new Date() }, input);
+  const { invites, challenges } = createStores(config.storage);
+  const invite = await createInvite({ invites, challenges, now: () => new Date() }, input);
 
   console.log(`Invite for ${invite.name} <${invite.email}> to ${invite.challengeId}`);
   console.log(`Deadline: ${formatDeadline(new Date(invite.deadline))}`);

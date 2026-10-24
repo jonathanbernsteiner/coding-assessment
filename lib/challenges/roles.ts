@@ -4,7 +4,7 @@
  */
 import { z } from "zod";
 import registeredRoles from "../../challenges/roles.json" with { type: "json" };
-import { CHALLENGES, challengeOf, DEFAULT_CHALLENGE_ID } from "./registry.ts";
+import { CHALLENGE_SEEDS, DEFAULT_CHALLENGE_ID, seedOf } from "./registry.ts";
 import { type Challenge, CHALLENGE_ID_PATTERN } from "./schema.ts";
 
 const MAX_ID_LENGTH = 60;
@@ -41,7 +41,7 @@ export function parseRoles(raw: unknown, challenges: readonly Challenge[]): read
   return roles;
 }
 
-export const ROLES: readonly Role[] = parseRoles(registeredRoles, CHALLENGES);
+export const ROLES: readonly Role[] = parseRoles(registeredRoles, CHALLENGE_SEEDS);
 
 /** The roles list; each role's page sits under it. */
 export const ROLES_PATH = "/r/roles";
@@ -52,7 +52,7 @@ export function findRole(roleId: string): Role | null {
 }
 
 /** The challenges a role hires with, in registry order. */
-export function challengesOfRole(role: Role, challenges: readonly Challenge[] = CHALLENGES): readonly Challenge[] {
+export function challengesOfRole(role: Role, challenges: readonly Challenge[]): readonly Challenge[] {
   return challenges.filter((challenge) => challenge.role === role.title);
 }
 
@@ -67,4 +67,4 @@ export function roleOfChallenge(challenge: Challenge, roles: readonly Role[] = R
 export const roleChipsOf = (role: Role): readonly string[] => [role.location, role.employmentType, role.team];
 
 /** The page of the default challenge's role: where the old invite page and the Invite shortcut lead. */
-export const defaultRolePath = () => rolePath(roleOfChallenge(challengeOf(DEFAULT_CHALLENGE_ID)).id);
+export const defaultRolePath = () => rolePath(roleOfChallenge(seedOf(DEFAULT_CHALLENGE_ID)).id);

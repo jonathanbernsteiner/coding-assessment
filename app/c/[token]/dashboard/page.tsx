@@ -19,14 +19,14 @@ export default async function DashboardPage({ params, searchParams }: DashboardP
   const { deps, config } = appContext();
   const invite = await loadInviteForPage(deps, (await params).token);
   if (invite === null) notFound();
-  const [{ tab }, invites] = await Promise.all([searchParams, deps.invites.listByEmail(invite.email)]);
+  const [{ tab }, invites, challenges] = await Promise.all([searchParams, deps.invites.listByEmail(invite.email), deps.challenges.list()]);
   const now = deps.now();
   return (
     <CandidateDashboard
       token={invite.token}
       firstName={firstNameOf(invite.name)}
       tab={dashboardTabOf(tab, tabOf(invite, now))}
-      dashboard={dashboardOf(invites, config.clocks, now)}
+      dashboard={dashboardOf(invites, challenges, config.clocks, now)}
     />
   );
 }

@@ -52,5 +52,7 @@ export const questionTranscriptSchema = z.object({
   segments: z.array(transcriptSegmentSchema),
   /** Why this answer could not be cut; null otherwise. Shown to reviewers. */
   error: z.string().nullable(),
+  /** Two or three sentences on what was said, made once after transcription; null when none could be made (records from before have none). */
+  summary: z.string().nullable().default(null),
 });
 export type QuestionTranscript = z.infer<typeof questionTranscriptSchema>;

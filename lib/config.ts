@@ -1,7 +1,7 @@
 import { join } from "node:path";
 import { z } from "zod";
 import type { ClockOverrides } from "./challenges/clocks.ts";
-import { CHALLENGES } from "./challenges/registry.ts";
+import { REGISTERED_CHALLENGE_IDS } from "./challenges/registry.ts";
 import { MAX_TIME_LIMIT_MINUTES } from "./challenges/schema.ts";
 import { DEFAULT_TRANSCRIBE_MODEL } from "./transcription/models.ts";
 import { SECOND_MS } from "./invite/timer.ts";
@@ -78,7 +78,7 @@ const snapshotIdSchema = optional(z.string().trim().min(1));
 
 /** The snapshot of every challenge that has one set; the others boot fresh (minutes instead of seconds). */
 function snapshotIds(env: Readonly<Record<string, string | undefined>>): Readonly<Record<string, string>> {
-  const entries = CHALLENGES.flatMap(({ id }): [string, string][] => {
+  const entries = REGISTERED_CHALLENGE_IDS.flatMap((id): [string, string][] => {
     const name = snapshotEnvName(id);
     const parsed = snapshotIdSchema.safeParse(env[name]);
     if (!parsed.success) throw new Error(`Invalid environment: ${name}: ${parsed.error.issues[0]?.message ?? "invalid"}`);

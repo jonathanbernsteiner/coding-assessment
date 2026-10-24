@@ -1,4 +1,5 @@
 /** The history as the real flows write it: candidate run, company actions, failures and the backfill. */
+import { SAMPLE } from "./challenge.ts";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { AdminDeps } from "../lib/admin/deps.ts";
 import { inviteCandidate } from "../lib/admin/invite-candidate.ts";
@@ -33,7 +34,7 @@ const typesOf = (events: readonly InviteEvent[]) => events.map((event) => event.
 
 function companyDeps(mailer: AdminDeps["mailer"]): AdminDeps {
   const stores = createLocalStores(ctx.dataDir, MAX);
-  return { invites: stores.invites, transcripts: stores.transcripts, mailer, settings: createJsonFileSettingsRepository(ctx.dataDir), now: ctx.clock.now };
+  return { invites: stores.invites, challenges: stores.challenges, transcripts: stores.transcripts, mailer, settings: createJsonFileSettingsRepository(ctx.dataDir), now: ctx.clock.now };
 }
 
 describe("history written by the candidate's flow", () => {
@@ -88,7 +89,7 @@ describe("history logging never gets in the way", () => {
     const failing: EventRepository = { append: () => Promise.reject(new Error("history down")), listByToken: () => Promise.resolve([]) };
     const invites = withInviteHistory(createJsonFileInviteRepository(ctx.dataDir), failing, MAX);
     const errors = vi.spyOn(console, "error").mockImplementation(() => {});
-    const invite = buildInvite(ADA, ctx.clock.now());
+    const invite = buildInvite(ADA, SAMPLE, ctx.clock.now());
     await invites.create(invite);
     expect(await invites.save({ ...invite, version: 1, removedAt: ctx.clock.now().toISOString() }, invite.version)).toBe(true);
     expect((await invites.findByToken(invite.token))?.removedAt).not.toBeNull();
@@ -112,7 +113,7 @@ describe("backfill", () => {
   it("rebuilds the history of invites stored before it, and adds nothing the second time", async () => {
     ctx = await createTestContext();
     const raw = createJsonFileInviteRepository(ctx.dataDir);
-    const old = buildInvite(ADA, ctx.clock.now());
+    const old = buildInvite(ADA, SAMPLE, ctx.clock.now());
     await raw.create({ ...old, emailedAt: ctx.clock.now().toISOString() });
     const submitted = await submittedInvite(ctx);
     const stores = createLocalStores(ctx.dataDir);

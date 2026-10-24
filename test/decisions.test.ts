@@ -11,6 +11,7 @@ import { createLocalStores } from "../lib/storage/stores.ts";
 import { submissionListRows } from "../lib/submissions/row.ts";
 import { createTestContext, START, type TestContext } from "./helpers.ts";
 import { submittedInvite } from "./transcription-helpers.ts";
+import { CHALLENGE_SEEDS } from "../lib/challenges/registry.ts";
 
 const MAX = { id: "max", name: "Max" };
 const ISAAC = { id: "isaac", name: "Isaac" };
@@ -119,9 +120,9 @@ describe("setting decisions", () => {
     const invites = await ctx.deps.invites.listByStatus(["invited", "submitted"]);
     expect(invites.map((invite) => invite.token)).toEqual(expect.arrayContaining([decided, open, working.token]));
     expect(countPendingDecisions(invites, byToken)).toBe(1);
-    const rows = submissionListRows({ invites, records: [], timeLimitOf: () => MINUTE_MS, now: ctx.clock.now(), decisions: byToken });
+    const rows = submissionListRows({ invites, records: [], challenges: CHALLENGE_SEEDS, timeLimitOf: () => MINUTE_MS, now: ctx.clock.now(), decisions: byToken });
     const byId = Object.fromEntries(rows.map((row) => [row.reviewId, [row.decision, row.hasSubmission]]));
     expect(byId).toEqual({ [reviewIdFor(decided)]: ["advance", true], [reviewIdFor(open)]: ["pending", true] });
-    expect(submissionListRows({ invites, records: [], timeLimitOf: () => MINUTE_MS, now: ctx.clock.now() }).map((row) => row.decision)).toEqual(["pending", "pending"]);
+    expect(submissionListRows({ invites, records: [], challenges: CHALLENGE_SEEDS, timeLimitOf: () => MINUTE_MS, now: ctx.clock.now() }).map((row) => row.decision)).toEqual(["pending", "pending"]);
   });
 });

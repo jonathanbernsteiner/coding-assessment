@@ -1,5 +1,4 @@
-import { Card } from "../../../../components/admin/ui/card.tsx";
-import { PageHeader } from "../../../../components/admin/ui/page-header.tsx";
+import { ConfigRow, SettingsCard } from "../../../../components/admin/settings/settings-rows.tsx";
 import { SETTINGS_TEXT } from "../../../../components/settings/texts.ts";
 import { requireSettingsPage } from "../../../../lib/server/settings-access.ts";
 import "../settings-forms.css";
@@ -13,10 +12,13 @@ export default async function RetentionSettingsPage() {
   await requireSettingsPage("retention");
   return (
     <>
-      <PageHeader title={TEXT.title} />
-      <Card title={TEXT.rule} className="settings-narrow">
-        <p className="settings-note">{TEXT.detail}</p>
-      </Card>
+      <h1 className="dx-settings-title">{TEXT.title}</h1>
+      <h2 className="dx-settings-heading">{TEXT.heading}</h2>
+      <SettingsCard>
+        <ConfigRow label={TEXT.rule} hint={TEXT.detail}>
+          <span className="settings-value">{TEXT.automatic}</span>
+        </ConfigRow>
+      </SettingsCard>
     </>
   );
 }

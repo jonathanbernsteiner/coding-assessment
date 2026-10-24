@@ -18,11 +18,11 @@ interface RecordPageProps {
  * next unanswered question, and the explore clock runs on from the first visit (no fresh explore time).
  */
 export default async function RecordPage({ params }: RecordPageProps) {
-  const { invite, deps, config } = await loadWalkthroughPage((await params).token);
+  const { invite, challenge: stored, deps, config } = await loadWalkthroughPage((await params).token);
   const { walkthrough, exploreStartedAt } = invite.state;
   if (walkthroughStepOf(invite.state) === "done") redirect(donePath(invite.token));
   const files = await loadSubmittedFiles(deps, invite);
-  const { challenge, timing } = challengeSetup(invite.challengeId, config.clocks);
+  const { challenge, timing } = challengeSetup(stored, config.clocks);
 
   return (
     <div className="walkthrough-page">

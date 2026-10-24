@@ -1,15 +1,15 @@
 import Link from "next/link";
 import type { RecentSubmission } from "../../../lib/admin/dashboard.ts";
-import { ArrowRightIcon } from "../board/board-icons.tsx";
+import { ArrowRightIcon, InboxIcon } from "../board/board-icons.tsx";
+import { CountPill, SectionLabel } from "../page-top.tsx";
 import { DASHBOARD_TEXT } from "../texts.ts";
-import { Card } from "../ui/card.tsx";
 import { Chip } from "../ui/chip.tsx";
 import { chipToneOf } from "../ui/chip-tones.ts";
 
 function SubmissionRow({ row }: { readonly row: RecentSubmission }) {
   const chip = row.verdict ?? row.status;
   return (
-    <li>
+    <li className="dash-submission-item">
       <Link className="dash-submission" href={row.href}>
         <span className="dash-submission-main">
           <span className="dash-submission-name">{row.name}</span>
@@ -31,32 +31,29 @@ interface RecentSubmissionsProps {
   readonly submissionsHref: string;
 }
 
-/** The newest submissions with their verdict (or status while there is none), and the way to all of them. */
+/** The RECENT SUBMISSIONS section: the newest first with their verdict (or status while there is none), and the way to all of them. */
 export function RecentSubmissions({ rows, pending, submissionsHref }: RecentSubmissionsProps) {
-  const pill = (
-    <Chip className="dash-count-pill" title={DASHBOARD_TEXT.pendingHint}>
-      {DASHBOARD_TEXT.pendingLower(pending)}
-    </Chip>
-  );
+  const pill = <CountPill title={DASHBOARD_TEXT.pendingHint}>{DASHBOARD_TEXT.pendingLower(pending)}</CountPill>;
   const arrow = (
-    <Link className="ui-menu-trigger" href={submissionsHref} aria-label={DASHBOARD_TEXT.allSubmissions}>
+    <Link className="dx-icon-button" href={submissionsHref} aria-label={DASHBOARD_TEXT.allSubmissions}>
       <ArrowRightIcon />
     </Link>
   );
   return (
-    <Card title={DASHBOARD_TEXT.recent} badge={pill} label={DASHBOARD_TEXT.recent} actions={arrow} className="dash-card">
+    <section className="dash-section" aria-label={DASHBOARD_TEXT.recent}>
+      <SectionLabel label={DASHBOARD_TEXT.recent} badge={pill} action={arrow} />
       {rows.length === 0 ? (
-        <p className="dash-muted">{DASHBOARD_TEXT.noSubmissions}</p>
+        <p className="dx-empty">
+          <InboxIcon />
+          {DASHBOARD_TEXT.noSubmissions}
+        </p>
       ) : (
-        <>
-          <ul className="dash-submissions">
-            {rows.map((row) => (
-              <SubmissionRow key={row.reviewId} row={row} />
-            ))}
-          </ul>
-          <Link className="dash-view-all" href={submissionsHref}>{DASHBOARD_TEXT.viewAll}</Link>
-        </>
+        <ul className="dash-rows">
+          {rows.map((row) => (
+            <SubmissionRow key={row.reviewId} row={row} />
+          ))}
+        </ul>
       )}
-    </Card>
+    </section>
   );
 }

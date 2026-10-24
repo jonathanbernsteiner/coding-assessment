@@ -1,3 +1,5 @@
+import { createChallengeCatalog } from "../../challenges/store.ts";
+import { createSupabaseChallengeRepository } from "../../challenges/supabase-repository.ts";
 import type { Actor } from "../../history/actor.ts";
 import { withHistory } from "../../history/logging.ts";
 import type { Stores } from "../stores.ts";
@@ -23,6 +25,7 @@ export function createSupabaseStores(options: SupabaseOptions, actor: Actor | nu
     events: createSupabaseEventRepository(client, options),
     verdicts: createSupabaseVerdictRepository(client, options),
     decisions: createSupabaseDecisionRepository(client, options),
+    challenges: createChallengeCatalog(createSupabaseChallengeRepository(client, options)),
   };
   return withHistory(stores, actor);
 }

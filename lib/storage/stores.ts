@@ -1,3 +1,4 @@
+import { createChallengeStore, type ChallengeCatalog } from "../challenges/store.ts";
 import type { StorageConfig } from "../config.ts";
 import type { Actor } from "../history/actor.ts";
 import { withHistory } from "../history/logging.ts";
@@ -31,6 +32,8 @@ export interface Stores {
   readonly verdicts: VerdictRepository;
   /** The team's Pending / Advance / Reject per submission. */
   readonly decisions: DecisionRepository;
+  /** The challenge settings, seeded from challenges/<id>/challenge.json and edited in the app. */
+  readonly challenges: ChallengeCatalog;
 }
 
 /**
@@ -47,6 +50,7 @@ export function createLocalStores(dataDir: string, actor: Actor | null = null): 
     events: createJsonFileEventRepository(dataDir),
     verdicts: createJsonFileVerdictRepository(dataDir),
     decisions: createJsonFileDecisionRepository(dataDir),
+    challenges: createChallengeStore({ backend: "local", dataDir }),
   };
   return withHistory(stores, actor);
 }

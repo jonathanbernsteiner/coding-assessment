@@ -3,8 +3,8 @@
  * version: the trigger after the walkthrough does it once; a redo by hand replaces the record.
  */
 import { randomUUID } from "node:crypto";
-import { challengeOf } from "../challenges/registry.ts";
 import type { Challenge } from "../challenges/schema.ts";
+import type { ChallengeCatalog } from "../challenges/store.ts";
 import { hasStatus, type InviteIn } from "../invite/schema.ts";
 import { logError } from "../log.ts";
 import { describeOpenAiError } from "../model-access/openai.ts";
@@ -15,6 +15,7 @@ import type { TranscriptRepository } from "../storage/transcript-repository.ts";
 import type { ClipCutter } from "../transcription/clips.ts";
 import { MediaToolError } from "../transcription/ffmpeg.ts";
 import type { TranscriptRecord } from "../transcription/record.ts";
+import { type Summarizer, summarizeAnswers } from "../transcription/summaries.ts";
 import { AudioClipMissingError, transcribeAnswers } from "../transcription/transcribe-answers.ts";
 import type { Transcriber } from "../transcription/transcriber.ts";
 import { attempt, tokenHint } from "./common.ts";
@@ -28,10 +29,13 @@ const UNEXPECTED_FAILURE = "Transcription failed unexpectedly. Check the server 
 
 export interface TranscriptionDeps {
   readonly invites: InviteRepository;
+  readonly challenges: ChallengeCatalog;
   readonly transcripts: TranscriptRepository;
   readonly media: MediaStore;
   readonly clips: ClipCutter;
   readonly transcriber: Transcriber;
+  /** Writes the "A:" summary of each answer once it is transcribed; without one the page shows the transcript's first sentences. */
+  readonly summarizer?: Summarizer;
   readonly now: () => Date;
   readonly newRunId?: () => string;
 }
@@ -114,7 +118,9 @@ async function run(deps: TranscriptionDeps, invite: InviteIn<"submitted">, chall
   if (!progress.owned) return progress.record;
   const transcribed = await attempt(() => transcribeAnswers(deps.transcriber, deps.media, cut.value, challenge.transcriptionHint));
   if (!transcribed.ok) return (await save(deps, failedRecord(deps, progress.record, transcribed.error))).record;
-  const done = { ...progress.record, status: "ready" as const, finishedAt: deps.now().toISOString(), questions: [...transcribed.value] };
+  // Summaries never fail the run: an answer without one shows its transcript's first sentences.
+  const summarized = deps.summarizer === undefined ? transcribed.value : await summarizeAnswers(deps.summarizer, transcribed.value, challenge.questions, challenge.transcriptionHint);
+  const done = { ...progress.record, status: "ready" as const, finishedAt: deps.now().toISOString(), questions: [...summarized] };
   return (await save(deps, done)).record;
 }
 
@@ -122,7 +128,7 @@ async function run(deps: TranscriptionDeps, invite: InviteIn<"submitted">, chall
 export async function transcribeWalkthrough(deps: TranscriptionDeps, token: string, mode: TranscribeMode): Promise<TranscribeOutcome> {
   const invite = await transcribableInvite(deps, token);
   // Resolved before the claim: an invite of an unknown challenge fails here, without holding the record.
-  const challenge = challengeOf(invite.challengeId);
+  const challenge = await deps.challenges.get(invite.challengeId);
   const version = walkthroughVersionOf(invite);
   const claimed = newClaim(deps, invite, nextAttempt(await deps.transcripts.get(token), version, mode));
   const canReplace = mode === "force" ? () => true : (current: TranscriptRecord | null) => needsTranscription(current, claimed.walkthroughVersion, deps.now());

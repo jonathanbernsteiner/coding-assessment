@@ -9,6 +9,7 @@ import { teamEventOf } from "../notifications/team-event.ts";
 import { tokenHint } from "../services/common.ts";
 import { secretKeySetup } from "../settings/secret-box.ts";
 import { createSettingsRepository } from "../settings/store.ts";
+import { createStores } from "../storage/stores.ts";
 import { requestOrigin } from "./request-origin.ts";
 import { teamContacts } from "./settings-access.ts";
 
@@ -48,7 +49,8 @@ export function notifyTeamAfterResponse(trigger: TeamTrigger): void {
   try {
     after(async () => {
       try {
-        await dispatchTeamEvent(notifyDeps(), teamEventOf(trigger, await origin, at));
+        const challenge = await createStores(loadConfig().storage).challenges.get(trigger.invite.challengeId);
+        await dispatchTeamEvent(notifyDeps(), teamEventOf(trigger, challenge, await origin, at));
       } catch (error: unknown) {
         logError(label(trigger), error);
       }

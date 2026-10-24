@@ -24,7 +24,7 @@ export function adminContext(actor: Actor | null = null): AdminContext {
   const config = loadConfig();
   const mail = mailSetup();
   const mailer = mail.isReady ? createResendMailer({ apiKey: mail.apiKey, from: mail.from }) : null;
-  const { invites, transcripts, verdicts, events } = createStores(config.storage, actor);
+  const { invites, transcripts, verdicts, events, challenges } = createStores(config.storage, actor);
   const settings = createSettingsRepository(config.storage);
-  return { config, mail, deps: { invites, transcripts, mailer, settings, now: () => new Date() }, verdicts, events };
+  return { config, mail, deps: { invites, challenges, transcripts, mailer, settings, now: () => new Date() }, verdicts, events };
 }

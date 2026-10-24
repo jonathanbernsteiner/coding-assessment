@@ -1,5 +1,6 @@
 /** The admin dashboard as plain data: one card per role with its funnel, and the latest submissions. Pure. */
-import { challengeOf } from "../challenges/registry.ts";
+import { CHALLENGE_SEEDS, challengeById } from "../challenges/registry.ts";
+import type { Challenge } from "../challenges/schema.ts";
 import { type Role, roleChipsOf, rolePath, ROLES } from "../challenges/roles.ts";
 import { hasStatus, type Invite, type InviteIn } from "../invite/schema.ts";
 import { reviewIdFor } from "../review/identity.ts";
@@ -54,6 +55,8 @@ export interface DashboardInput {
   readonly now: Date;
   readonly verdicts?: ReadonlyMap<string, VerdictChip>;
   readonly roles?: readonly Role[];
+  /** The challenges as stored (lib/challenges/store.ts); the seeds when left out (tests). */
+  readonly challenges?: readonly Challenge[];
 }
 
 interface Classified {
@@ -64,8 +67,8 @@ interface Classified {
 const SUBMITTED_STATUSES: ReadonlySet<BoardStatus> = new Set(["video_missing", "submitted", "transcribed"]);
 const isSubmittedStatus = (status: BoardStatus) => SUBMITTED_STATUSES.has(status);
 
-function roleSummaryOf(role: Role, classified: readonly Classified[], verdicts: ReadonlyMap<string, VerdictChip>): RoleSummary {
-  const ofRole = classified.filter(({ invite }) => challengeOf(invite.challengeId).role === role.title);
+function roleSummaryOf(role: Role, classified: readonly Classified[], verdicts: ReadonlyMap<string, VerdictChip>, challenges: readonly Challenge[]): RoleSummary {
+  const ofRole = classified.filter(({ invite }) => challengeById(challenges, invite.challengeId).role === role.title);
   const submitted = ofRole.filter(({ status }) => isSubmittedStatus(status));
   return {
     id: role.id,
@@ -81,12 +84,12 @@ function roleSummaryOf(role: Role, classified: readonly Classified[], verdicts: 
   };
 }
 
-function recentOf(invite: InviteIn<"submitted">, status: BoardStatus, verdicts: ReadonlyMap<string, VerdictChip>): RecentSubmission {
+function recentOf(invite: InviteIn<"submitted">, status: BoardStatus, verdicts: ReadonlyMap<string, VerdictChip>, challenges: readonly Challenge[]): RecentSubmission {
   const reviewId = reviewIdFor(invite.token);
   return {
     reviewId,
     name: invite.name,
-    assessment: challengeOf(invite.challengeId).title,
+    assessment: challengeById(challenges, invite.challengeId).title,
     status: statusChipOf(status),
     verdict: verdicts.get(invite.token) ?? null,
     submittedAt: formatSubmitted(new Date(invite.state.submittedAt)),
@@ -95,13 +98,13 @@ function recentOf(invite: InviteIn<"submitted">, status: BoardStatus, verdicts: 
 }
 
 /** Every role with its funnel and pending decisions, and the newest submissions first. */
-export function dashboardOf({ invites, records, now, verdicts = NO_VERDICTS, roles = ROLES }: DashboardInput): AdminDashboard {
+export function dashboardOf({ invites, records, now, verdicts = NO_VERDICTS, roles = ROLES, challenges = CHALLENGE_SEEDS }: DashboardInput): AdminDashboard {
   const byToken = new Map(records.map((record) => [record.token, record]));
   const classified = invites.map((invite) => ({ invite, status: boardStatusOf(invite, byToken.get(invite.token) ?? null, now) }));
   const recent = classified
     .flatMap(({ invite, status }) => (hasStatus(invite, "submitted") ? [{ invite, status }] : []))
     .toSorted((a, b) => Date.parse(b.invite.state.submittedAt) - Date.parse(a.invite.state.submittedAt))
     .slice(0, RECENT_SUBMISSIONS_LIMIT)
-    .map(({ invite, status }) => recentOf(invite, status, verdicts));
-  return { roles: roles.map((role) => roleSummaryOf(role, classified, verdicts)), recent };
+    .map(({ invite, status }) => recentOf(invite, status, verdicts, challenges));
+  return { roles: roles.map((role) => roleSummaryOf(role, classified, verdicts, challenges)), recent };
 }

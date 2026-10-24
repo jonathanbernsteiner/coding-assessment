@@ -1,3 +1,4 @@
+import { SAMPLE } from "./challenge.ts";
 import { mkdir, mkdtemp, rm, utimes, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -18,7 +19,7 @@ beforeEach(async () => {
 });
 afterEach(() => rm(dataDir, { recursive: true, force: true }));
 
-const newInvite = (): Invite => buildInvite({ name: "Ada", email: "ada@example.com", challengeId: "library-loans" }, START);
+const newInvite = (): Invite => buildInvite({ name: "Ada", email: "ada@example.com", challengeId: "library-loans" }, SAMPLE, START);
 const bumped = (invite: Invite): Invite => ({ ...invite, version: invite.version + 1 });
 
 describe("JSON file invite repository", () => {
@@ -68,7 +69,7 @@ describe("JSON file invite repository", () => {
 
   it("lists the invites of one email, exactly as stored", async () => {
     const [first, second] = [newInvite(), newInvite()];
-    const other = buildInvite({ name: "Grace", email: "grace@example.com", challengeId: "library-loans" }, START);
+    const other = buildInvite({ name: "Grace", email: "grace@example.com", challengeId: "library-loans" }, SAMPLE, START);
     await Promise.all([first, second, other].map((invite) => stores.invites.create(invite)));
     const found = await stores.invites.listByEmail("ada@example.com");
     expect(found.map((invite) => invite.token).sort()).toEqual([first.token, second.token].sort());

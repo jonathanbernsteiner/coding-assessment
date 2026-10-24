@@ -12,7 +12,7 @@ export interface SendResult {
   readonly isEmailed: boolean;
 }
 
-type SendDeps = Pick<AdminDeps, "invites" | "settings" | "now"> & { readonly mailer: Mailer };
+type SendDeps = Pick<AdminDeps, "invites" | "challenges" | "settings" | "now"> & { readonly mailer: Mailer };
 
 /** Records the send on the invite; a failure to record is logged, the email is out either way. */
 async function recordSent(deps: SendDeps, invite: Invite, sentAt: Date): Promise<Invite> {
@@ -30,7 +30,8 @@ async function recordSent(deps: SendDeps, invite: Invite, sentAt: Date): Promise
  */
 export async function sendInvitation(deps: SendDeps, invite: Invite, link: string): Promise<SendResult> {
   try {
-    await deps.mailer.send(inviteEmailFor(invite, link, await loadEmailSettings(deps.settings)));
+    const [challenge, settings] = await Promise.all([deps.challenges.get(invite.challengeId), loadEmailSettings(deps.settings)]);
+    await deps.mailer.send(inviteEmailFor(invite, challenge, link, settings));
   } catch (error: unknown) {
     logError(`Send the invitation email of invite ${tokenHint(invite.token)}`, error);
     return { invite, isEmailed: false };

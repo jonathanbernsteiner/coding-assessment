@@ -10,11 +10,12 @@ import { type SubmissionListRow, submissionListRows } from "../submissions/row.t
 
 export async function loadSubmissionRows(now: Date): Promise<readonly SubmissionListRow[]> {
   const config = loadConfig();
-  const { invites, transcripts, verdicts, decisions } = createStores(config.storage);
-  const [listed, records, allVerdicts, decisionOf] = await Promise.all([listedInvites(invites), transcripts.list(), verdicts.list(), decisionsByToken(decisions)]);
+  const { invites, transcripts, verdicts, decisions, challenges } = createStores(config.storage);
+  const [listed, records, allVerdicts, decisionOf, challengeList] = await Promise.all([listedInvites(invites), transcripts.list(), verdicts.list(), decisionsByToken(decisions), challenges.list()]);
   return submissionListRows({
     invites: listed,
     records,
+    challenges: challengeList,
     timeLimitOf: timeLimitsWith(config.clocks),
     now,
     verdicts: verdictChipsOf(allVerdicts),

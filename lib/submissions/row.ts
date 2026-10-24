@@ -2,8 +2,9 @@
 import { NO_VERDICTS, type VerdictChip } from "../admin/board.ts";
 import { isListed } from "../admin/find.ts";
 import { type BoardStatus, boardStatusOf } from "../admin/status.ts";
-import { challengeOf } from "../challenges/registry.ts";
 import { DEFAULT_DECISION, type DecisionKey } from "../decisions/schema.ts";
+import { challengeById } from "../challenges/registry.ts";
+import type { Challenge } from "../challenges/schema.ts";
 import type { Invite } from "../invite/schema.ts";
 import { stageOf } from "../invite/stage.ts";
 import { reviewIdFor } from "../review/identity.ts";
@@ -42,8 +43,10 @@ export interface SubmissionListRow {
 export interface RowSources {
   readonly invites: readonly Invite[];
   readonly records: readonly TranscriptRecord[];
+  /** The challenges as stored (lib/challenges/store.ts): titles and time limits. */
+  readonly challenges: readonly Challenge[];
   /** Each challenge's clock, with the env overrides applied (challenges/clocks.ts timeLimitsWith). */
-  readonly timeLimitOf: (challengeId: string) => number;
+  readonly timeLimitOf: (challenge: Pick<Challenge, "timeLimitMinutes">) => number;
   readonly now: Date;
   /** Verdict summaries by invite token (lib/admin/verdict-summary.ts). */
   readonly verdicts?: ReadonlyMap<string, VerdictChip>;
@@ -57,14 +60,15 @@ const NO_DECISIONS: ReadonlyMap<string, DecisionKey> = new Map();
 const SUBMITTED_STATUSES: readonly ListStatus[] = ["video_missing", "submitted", "transcribed"];
 
 function rowOf(invite: Invite, status: ListStatus, sources: RowSources): SubmissionListRow {
-  const facts = sessionFacts(invite, sources.timeLimitOf(invite.challengeId), sources.now);
+  const challenge = challengeById(sources.challenges, invite.challengeId);
+  const facts = sessionFacts(invite, sources.timeLimitOf(challenge), sources.now);
   const reviewId = reviewIdFor(invite.token);
   return {
     reviewId,
     name: invite.name,
     email: invite.email,
     challengeId: invite.challengeId,
-    challengeTitle: challengeOf(invite.challengeId).title,
+    challengeTitle: challenge.title,
     status,
     startedAt: facts.startedAt,
     submittedAt: facts.submittedAt,

@@ -1,11 +1,9 @@
 import Link from "next/link";
 import { CHALLENGE_TEXT } from "../../../../components/admin/challenges/texts.ts";
 import { Chip } from "../../../../components/admin/ui/chip.tsx";
-import { PageHeader } from "../../../../components/admin/ui/page-header.tsx";
 import { Table, type TableRow } from "../../../../components/admin/ui/table.tsx";
 import { settingsPath } from "../../../../lib/admin/settings.ts";
 import { type ChallengeCard, challengeCards } from "../../../../lib/challenges/catalog.ts";
-import { CHALLENGES } from "../../../../lib/challenges/registry.ts";
 import { loadConfig, snapshotEnvName } from "../../../../lib/config.ts";
 import { ALL_INVITE_STATUSES } from "../../../../lib/invite/stage.ts";
 import { reviewerStores } from "../../../../lib/server/review-page.ts";
@@ -34,16 +32,20 @@ function rowOf(card: ChallengeCard, hasSnapshot: boolean): TableRow {
   };
 }
 
-/** Settings > Challenges: every challenge folder, whether its workspace snapshot is set, and how to change one. */
+/** Settings > Challenges: every challenge, whether its workspace snapshot is set, and where its settings are edited. */
 export default async function ChallengeSettingsPage() {
   await requireReviewer(settingsPath("challenges"));
   const { snapshotIds } = loadConfig();
-  const invites = await reviewerStores().invites.listByStatus(ALL_INVITE_STATUSES);
-  const rows = challengeCards(CHALLENGES, invites).map((card) => rowOf(card, snapshotIds[card.id] !== undefined));
+  const stores = reviewerStores();
+  const [invites, challenges] = await Promise.all([stores.invites.listByStatus(ALL_INVITE_STATUSES), stores.challenges.list()]);
+  const rows = challengeCards(challenges, invites).map((card) => rowOf(card, snapshotIds[card.id] !== undefined));
   return (
     <>
-      <PageHeader title={TEXT.title} subtitle={TEXT.subtitle} />
-      <Table label={TEXT.title} columns={COLUMNS} rows={rows} />
+      <h1 className="dx-settings-title">{TEXT.title}</h1>
+      <p className="settings-intro">{TEXT.subtitle}</p>
+      <div className="settings-table">
+        <Table label={TEXT.title} columns={COLUMNS} rows={rows} />
+      </div>
     </>
   );
 }
