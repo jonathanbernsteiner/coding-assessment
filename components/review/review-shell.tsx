@@ -1,9 +1,15 @@
 "use client";
 
+import Link from "next/link";
 import { type ReactNode, useEffect, useState } from "react";
-import { LinkIcon, PanelRightIcon, UserIcon } from "../admin/board/board-icons.tsx";
+import type { SwitcherEntry } from "../../lib/admin/review-switcher.ts";
+import type { DecisionKey } from "../../lib/decisions/schema.ts";
+import { LinkIcon, PanelRightIcon } from "../admin/board/board-icons.tsx";
 import { copyText } from "../admin/copy-text.ts";
-import { type Crumb, EntityChip, PageTop } from "../admin/page-top.tsx";
+import { CloseIcon } from "../admin/ui/icons.tsx";
+import { PageHeader } from "../admin/ui/page-header.tsx";
+import { DecisionSelect } from "../decisions/decision-select.tsx";
+import { ReviewSwitcher } from "./review-switcher.tsx";
 import { REVIEW_TEXT } from "./texts.ts";
 
 /** Remembered per browser: whether the context panel is open. */
@@ -46,40 +52,50 @@ function CopyLinkButton({ path }: { readonly path: string }) {
 }
 
 interface ReviewShellProps {
+  readonly reviewId: string;
   readonly name: string;
   readonly path: string;
   readonly submissionsHref: string;
+  readonly decision: DecisionKey;
+  /** The other submitted candidates, for the switcher. */
+  readonly others: readonly SwitcherEntry[];
   /** The summary card, tabs and the open tab. */
   readonly children: ReactNode;
-  /** The context panel: verdicts and history. */
+  /** The Feedback panel: decision, verdicts and history. */
   readonly panel: ReactNode;
 }
 
-/** The review page's frame: crumbs "Submissions › <name>", copy link and the panel toggle, the body beside the context panel. */
-export function ReviewShell({ name, path, submissionsHref, children, panel }: ReviewShellProps) {
+export function ReviewShell({ reviewId, name, path, submissionsHref, decision, others, children, panel }: ReviewShellProps) {
   const [isPanelOpen, setPanelOpen] = useState(true);
   useEffect(() => setPanelOpen(readPanelState()), []);
   const toggle = () => {
     writePanelState(!isPanelOpen);
     setPanelOpen(!isPanelOpen);
   };
-  const crumbs: readonly Crumb[] = [{ label: REVIEW_TEXT.submissions, href: submissionsHref }];
+  const breadcrumbs = [
+    { label: REVIEW_TEXT.submissions, href: submissionsHref },
+    { label: name, chip: <ReviewSwitcher name={name} others={others} /> },
+  ];
   const actions = (
     <>
+      <DecisionSelect reviewId={reviewId} name={name} decision={decision} className="decision-select--topbar" />
       <CopyLinkButton path={path} />
       <button type="button" className="dx-icon-button" aria-label={isPanelOpen ? REVIEW_TEXT.panelClose : REVIEW_TEXT.panelOpen} aria-pressed={isPanelOpen} onClick={toggle}>
         <PanelRightIcon />
       </button>
+      <Link href={submissionsHref} className="dx-icon-button" aria-label={REVIEW_TEXT.close} title={REVIEW_TEXT.close}>
+        <CloseIcon />
+      </Link>
     </>
   );
   return (
     <div className="dx-page review">
-      <PageTop crumbs={crumbs} current={<EntityChip icon={<UserIcon />}>{name}</EntityChip>} actions={actions} />
+      <PageHeader breadcrumbs={breadcrumbs} actions={actions} />
       <div className="dx-detail" data-panel={isPanelOpen ? "open" : "closed"}>
         <div className="dx-body review-body">{children}</div>
         <aside className="dx-panel" aria-label={REVIEW_TEXT.panelTab}>
-          <nav className="dx-tabs" aria-label={REVIEW_TEXT.panelTab}>
-            <span className="dx-tab" aria-current="page">{REVIEW_TEXT.panelTab}</span>
+          <nav className="ui-tabs" aria-label={REVIEW_TEXT.panelTab}>
+            <span className="ui-tab" aria-current="page">{REVIEW_TEXT.panelTab}</span>
           </nav>
           <div className="dx-panel-body">{panel}</div>
         </aside>
