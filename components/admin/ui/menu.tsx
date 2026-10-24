@@ -40,11 +40,18 @@ export function Menu({ label, items, onSelect }: MenuProps) {
   const [isOpen, setOpen] = useState(false);
   const root = useRef<HTMLDivElement>(null);
   const list = useRef<HTMLDivElement>(null);
+  const trigger = useRef<HTMLButtonElement>(null);
   const close = useCallback(() => setOpen(false), []);
   useDismiss(root, isOpen, close);
   useEffect(() => {
     if (isOpen) enabledItems(list.current)[0]?.focus();
   }, [isOpen]);
+
+  // Escape hands the focus back to the … button, so the keyboard user stays on the card.
+  const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
+    if (event.key === "Escape") trigger.current?.focus();
+    else moveFocus(event);
+  };
 
   const pick = (id: string) => {
     setOpen(false);
@@ -53,11 +60,11 @@ export function Menu({ label, items, onSelect }: MenuProps) {
 
   return (
     <div className="ui-menu" ref={root}>
-      <button type="button" className="ui-menu-trigger" aria-haspopup="menu" aria-expanded={isOpen} aria-label={label} onClick={() => setOpen(!isOpen)}>
+      <button ref={trigger} type="button" className="ui-menu-trigger" aria-haspopup="menu" aria-expanded={isOpen} aria-label={label} onClick={() => setOpen(!isOpen)}>
         <MoreIcon />
       </button>
       {isOpen ? (
-        <div className="ui-menu-list" role="menu" aria-label={label} ref={list} onKeyDown={moveFocus}>
+        <div className="ui-menu-list" role="menu" aria-label={label} ref={list} onKeyDown={onKeyDown}>
           {items.map((item) => (
             <button key={item.id} type="button" role="menuitem" disabled={item.isDisabled} title={item.hint} className={classNames("ui-menu-item", item.tone === "danger" && "ui-menu-item--danger")} onClick={() => pick(item.id)}>
               {item.label}
