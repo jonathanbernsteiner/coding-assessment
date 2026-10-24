@@ -2,7 +2,6 @@ import { notFound } from "next/navigation";
 import { CandidateDashboard } from "../../../../components/dashboard/candidate-dashboard.tsx";
 import { dashboardOf, dashboardTabOf, firstNameOf, tabOf } from "../../../../lib/dashboard/cards.ts";
 import { appContext, loadInviteForPage } from "../../../../lib/server/app-context.ts";
-import "../../../chips.css";
 import "./dashboard.css";
 
 export const dynamic = "force-dynamic";

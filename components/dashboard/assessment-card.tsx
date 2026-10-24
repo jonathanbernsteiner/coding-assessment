@@ -11,7 +11,7 @@ export function AssessmentCard({ card }: { readonly card: DashboardCard }) {
         <h3>{card.title}</h3>
         <span className={`chip chip-${CHIP_TONES[card.chip]}`}>{card.chip}</span>
       </div>
-      <p className="muted">{card.company}</p>
+      <p className="muted assessment-company">{card.company}</p>
       <p className="assessment-facts">
         <span>{card.due}</span>
         <span>{card.timeLimit}</span>

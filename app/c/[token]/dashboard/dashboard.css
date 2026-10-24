@@ -1,14 +1,26 @@
-/* The candidate dashboard (/c/<token>/dashboard): welcome, Ongoing / Previous, assessment cards. */
-.candidate-dashboard { display: grid; gap: 18px; }
-.candidate-dashboard .tab { text-decoration: none; }
-.candidate-dashboard .tab[aria-current="page"] { color: var(--text); border-bottom-color: var(--accent); }
-.assessment-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 14px; }
-.assessment-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 18px; display: grid; gap: 8px; align-content: start; }
-.assessment-card-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
-.assessment-facts { display: flex; gap: 14px; flex-wrap: wrap; color: var(--muted); font-size: 14px; }
-.assessment-open { justify-self: start; margin-top: 6px; }
-.assessment-link { justify-self: start; margin-top: 6px; color: var(--muted); font-weight: 550; text-decoration: none; }
-.assessment-link:hover { color: var(--text); }
-.assessment-note { font-size: 14px; font-weight: 550; }
+/* The candidate dashboard (/c/<token>/dashboard). */
+.candidate-dashboard { display: grid; gap: 16px; }
+.candidate-dashboard h1 { margin-bottom: 8px; }
+.assessment-cards { display: grid; gap: 12px; }
+.assessment-card {
+  background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+  padding: 20px 24px; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px 24px; align-items: center;
+}
+.assessment-card-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.assessment-card-head h3 { font-size: var(--text-md, 16px); line-height: 24px; }
+.assessment-company { grid-column: 1; }
+.assessment-facts { grid-column: 1; display: flex; gap: 16px; flex-wrap: wrap; color: var(--muted); }
+.assessment-note { grid-column: 1; margin-top: 4px; font-weight: var(--weight-medium, 500); }
 .assessment-note-done { color: var(--ok); }
-.assessment-note-missing { color: #b93815; }
+.assessment-note-missing { color: var(--tag-amber-text, #a36b1f); }
+/* The card's one action, at the right: the primary button, or a plain link once there is nothing left to do. */
+.assessment-open, .assessment-link { grid-column: 2; grid-row: 1 / -1; align-self: center; justify-self: end; }
+.assessment-link { color: var(--muted); text-decoration: none; }
+.assessment-link:hover { color: var(--text); }
+@media (max-width: 560px) {
+  .assessment-card { grid-template-columns: minmax(0, 1fr); }
+  .assessment-open, .assessment-link { grid-column: 1; grid-row: auto; justify-self: start; margin-top: 8px; }
+}
+/* Not started, In progress and Expired slate; Submitted indigo; Video missing amber. */
+.chip-done { background: var(--tag-indigo-bg, #e2e6f7); color: var(--tag-indigo-text, #4a5cba); }
+.chip-missing { background: var(--tag-amber-bg, #fbeede); color: var(--tag-amber-text, #a36b1f); }
