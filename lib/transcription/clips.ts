@@ -1,7 +1,8 @@
 /**
  * Cuts every answer of a walkthrough out of its take by the stored offsets: the screen with the
  * microphone and the camera as MP4 clips for the review page, the microphone as MP3 for the
- * transcriber. Silent answers are marked here, so they never go to the transcriber.
+ * transcriber. Answers without speech (silence or room noise, see speech.ts) are marked silent
+ * here, so they never go to the transcriber.
  * The ffmpeg work runs on a MediaHost: this machine, or a Vercel Sandbox when hosted.
  */
 import { logError } from "../log.ts";
@@ -10,13 +11,12 @@ import type { RecordingStore } from "../storage/recording-store.ts";
 import type { Walkthrough } from "../walkthrough/schema.ts";
 import { cutAnswerFiles, type PartSource } from "./answer-cut.ts";
 import { type AnswerSlot, type AnswerWindow, answerSlots, takesWithAnswers, windowSpan } from "./answer-windows.ts";
-import { durationSeconds, type LocalMediaTools, maxVolumeDb, MediaToolError } from "./ffmpeg.ts";
+import { durationSeconds, LEVEL_WINDOW_SECONDS, type LocalMediaTools, MediaToolError, speechBandLevelsDb } from "./ffmpeg.ts";
 import { createLocalHost, type MediaHost, type OpenedHost } from "./media-host.ts";
+import { hasSpeech } from "./speech.ts";
 import { type PreparedTake, prepareTake } from "./take-files.ts";
 import { NO_CLIPS, type QuestionTranscript } from "./types.ts";
 
-/** Peaks below this are a muted or unplugged microphone, not speech. */
-export const SILENCE_MAX_VOLUME_DB = -45;
 /** Shorter answers hold nothing worth sending to the transcriber. */
 const MIN_ANSWER_SECONDS = 1;
 export const RECORDING_DELETED = "the recording was deleted after the retention period";
@@ -51,7 +51,7 @@ function notAnswered(question: number): QuestionTranscript {
 }
 
 async function isSilent(ctx: CutContext, audioPath: string, length: number): Promise<boolean> {
-  return length < MIN_ANSWER_SECONDS || (await maxVolumeDb(ctx.host.tools, audioPath)) < SILENCE_MAX_VOLUME_DB;
+  return length < MIN_ANSWER_SECONDS || !hasSpeech(await speechBandLevelsDb(ctx.host.tools, audioPath), LEVEL_WINDOW_SECONDS);
 }
 
 function store(ctx: CutContext, path: string | null, name: string): Promise<MediaRef> | null {

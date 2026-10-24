@@ -1,7 +1,7 @@
 /**
  * The ffmpeg and ffprobe calls behind the answer clips: make a recorded take seekable, cut one
  * answer out of it as an MP4 every browser plays and seeks well, cut its audio for the
- * transcriber, measure loudness and length. Nothing here goes through a shell.
+ * transcriber, measure its loudness over time and its length. Nothing here goes through a shell.
  */
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
@@ -12,7 +12,6 @@ const TOOL_TIMEOUT_MS = 20 * 60_000;
 const MAX_OUTPUT_BYTES = 16 * 1024 * 1024;
 const MS_PER_SECOND = 1_000;
 const STDERR_TAIL_CHARS = 300;
-const MAX_VOLUME_PATTERN = /max_volume:\s*(-?[\d.]+|-inf) dB/;
 
 /*
  * Clips are re-encoded rather than copied: a copy can only start on a keyframe, which browser
@@ -25,6 +24,25 @@ const SCREEN_ARGS = [...MP4_ARGS, "-crf", "23", "-vf", "scale='min(1920,trunc(iw
 const CAMERA_ARGS = [...MP4_ARGS, "-crf", "28", "-vf", "scale='min(640,trunc(iw/2)*2)':-2", "-an"] as const;
 /** Mono 16 kHz MP3 at 32 kbit/s: what speech recognition needs, about 1 MB for 4 minutes. */
 const AUDIO_ARGS = ["-vn", "-ac", "1", "-ar", "16000", "-c:a", "libmp3lame", "-b:a", "32k"] as const;
+
+/** One loudness reading per window, as ametadata prints it: `lavfi.astats.1.RMS_level=-48.2`. */
+const RMS_LEVEL_LINE = /^lavfi\.astats\.1\.RMS_level=(\S+)$/gm;
+const LEVEL_SAMPLE_RATE = 16_000;
+/** Loudness is read in windows this long: a syllable spans a few, a click only one. */
+export const LEVEL_WINDOW_SECONDS = 0.05;
+/** Where a voice carries its energy: below is mains hum and rumble, above is hiss and clicks. */
+const SPEECH_BAND = "highpass=f=150,lowpass=f=4000";
+
+/** Mono at 16 kHz, the speech band only, then one RMS reading per window printed to stdout. */
+const LEVEL_FILTER = [
+  `aformat=sample_rates=${LEVEL_SAMPLE_RATE}:channel_layouts=mono`,
+  SPEECH_BAND,
+  `asetnsamples=n=${Math.round(LEVEL_SAMPLE_RATE * LEVEL_WINDOW_SECONDS)}:p=0`,
+  "astats=metadata=1:reset=1:measure_perchannel=RMS_level:measure_overall=none",
+  "ametadata=print:key=lavfi.astats.1.RMS_level:file=-",
+].join(",");
+
+const decibels = (value: string) => (value === "-inf" ? Number.NEGATIVE_INFINITY : Number(value));
 
 export type MediaToolName = "ffmpeg" | "ffprobe";
 
@@ -133,12 +151,15 @@ export async function hasAudioStream(tools: MediaTools, file: string): Promise<b
   return stdout.trim() !== "";
 }
 
-/** Peak loudness in dB (0 is full scale); -Infinity for digital silence. */
-export async function maxVolumeDb(tools: MediaTools, file: string): Promise<number> {
-  const { stderr } = await runTool(tools, "ffmpeg", ["-hide_banner", "-i", file, "-af", "volumedetect", "-f", "null", "-"]);
-  const match = MAX_VOLUME_PATTERN.exec(stderr);
-  if (match === null) throw new MediaToolError(`Could not measure the loudness of ${file}`);
-  return match[1] === "-inf" ? Number.NEGATIVE_INFINITY : Number(match[1]);
+/**
+ * The speech band's loudness in dB (0 is full scale) per LEVEL_WINDOW_SECONDS window, in order;
+ * -Infinity for digital silence. See speech.ts for what counts as a voice.
+ */
+export async function speechBandLevelsDb(tools: MediaTools, file: string): Promise<readonly number[]> {
+  const { stdout } = await runTool(tools, "ffmpeg", ["-v", "error", "-nostats", "-i", file, "-af", LEVEL_FILTER, "-f", "null", "-"]);
+  const levels = [...stdout.matchAll(RMS_LEVEL_LINE)].map((match) => decibels(match[1] ?? ""));
+  if (levels.length === 0 || levels.some(Number.isNaN)) throw new MediaToolError(`Could not measure the loudness of ${file}`);
+  return levels;
 }
 
 export async function durationSeconds(tools: MediaTools, file: string): Promise<number> {

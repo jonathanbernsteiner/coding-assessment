@@ -18,7 +18,7 @@ describe.skipIf(!hasFfmpeg())("answer clips from a recorded take", () => {
   let dataDir: string;
   afterEach(() => rm(dataDir, { recursive: true, force: true }));
 
-  it("cuts screen, camera and audio per answer by the stored offsets and marks silence", async () => {
+  it("cuts screen, camera and audio per answer by the stored offsets and marks room noise as silence", async () => {
     dataDir = await mkdtemp(join(tmpdir(), "clips-test-"));
     const stores = createLocalStores(dataDir);
     await storeRecordedTake(stores.recordings, dataDir);
