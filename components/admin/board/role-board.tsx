@@ -13,7 +13,7 @@ import { FilterMenu } from "../ui/filter-menu.tsx";
 import { SearchInput } from "../ui/search-input.tsx";
 import { BoardColumn } from "./board-column.tsx";
 import { CandidatePanel } from "./candidate-panel.tsx";
-import { RoleHeader, type RoleHeaderView } from "./role-header.tsx";
+import { RoleChips, RoleHeader, type RoleHeaderView } from "./role-header.tsx";
 import { type OpenDialog, useBoardActions } from "./use-board-actions.ts";
 
 interface DialogsProps {
@@ -33,6 +33,7 @@ function Dialogs({ open, isMailReady, challenges, close, done }: DialogsProps) {
 
 export interface RoleBoardProps {
   readonly role: RoleHeaderView;
+  readonly rolesHref: string;
   readonly rolePath: string;
   readonly board: Board;
   readonly isMailReady: boolean;
@@ -45,26 +46,29 @@ export interface RoleBoardProps {
   readonly details: CandidateDetails | null;
 }
 
-/** The role page: title and chips, Invite, search and Filter, the three columns with their card menus, and Candidate details. */
-export function RoleBoard({ role, rolePath, board, isMailReady, submissionsHref, challenges, filterChallenges, details }: RoleBoardProps) {
+/** The role page: the topbar with Invite, the toolbar with search, Filter and the role's chips, the three columns with their card menus, and Candidate details. */
+export function RoleBoard({ role, rolesHref, rolePath, board, isMailReady, submissionsHref, challenges, filterChallenges, details }: RoleBoardProps) {
   const [search, setSearch] = useState("");
   const [selection, setSelection] = useState<FilterSelection>({});
   const actions = useBoardActions(rolePath, isMailReady);
   const columns = filterColumns(board.columns, boardFilterOf(search, selection));
 
   return (
-    <div className="role-board">
-      <RoleHeader role={role} onInvite={() => actions.setOpen({ kind: "invite" })} />
+    <div className="dx-page role-board">
+      <RoleHeader role={role} rolesHref={rolesHref} onInvite={() => actions.setOpen({ kind: "invite" })} />
       <div className="board-toolbar">
         <SearchInput label={BOARD_TEXT.search} placeholder={BOARD_TEXT.search} value={search} onSearch={setSearch} className="board-search" />
         <FilterMenu label={BOARD_TEXT.filter} groups={filterGroupsOf(board.columns, filterChallenges)} selection={selection} onChange={setSelection} />
+        <RoleChips role={role} />
       </div>
-      {isMailReady ? null : <p className="notice-line">{BOARD_TEXT.mailNotReady}. {BOARD_TEXT.mailNotReadyHint}</p>}
-      {actions.notice === null ? null : <p className="board-notice" role="status">{actions.notice}</p>}
-      <div className="board-columns">
-        {columns.map((column) => (
-          <BoardColumn key={column.stage} column={column} viewAllHref={column.stage === "completed" ? submissionsHref : null} staleCount={column.stage === "not_started" ? board.staleCount : 0} onChoose={actions.choose} />
-        ))}
+      <div className="dx-body board-body">
+        {isMailReady ? null : <p className="notice-line">{BOARD_TEXT.mailNotReady}. {BOARD_TEXT.mailNotReadyHint}</p>}
+        {actions.notice === null ? null : <p className="board-notice" role="status">{actions.notice}</p>}
+        <div className="board-columns">
+          {columns.map((column) => (
+            <BoardColumn key={column.stage} column={column} viewAllHref={column.stage === "completed" ? submissionsHref : null} staleCount={column.stage === "not_started" ? board.staleCount : 0} onChoose={actions.choose} />
+          ))}
+        </div>
       </div>
       {details === null ? null : <CandidatePanel details={details} closeHref={rolePath} onCopy={(link) => actions.copyLink(link, details.token)} />}
       <Dialogs open={actions.open} isMailReady={isMailReady} challenges={challenges} close={() => actions.setOpen(null)} done={actions.done} />
