@@ -3,7 +3,9 @@
  * has href null and shows greyed; whoever builds it sets its href here.
  */
 import { LOGIN_PATH, REVIEWER_HOME } from "../server/reviewer-auth.ts";
+import { CHALLENGES_PATH } from "../challenges/catalog.ts";
 import { INVITES_PATH } from "./board.ts";
+import { SETTINGS_PATH } from "./settings.ts";
 import type { NavItem } from "./sidebar.ts";
 
 export const ADMIN_NAV: readonly NavItem[] = [
@@ -11,8 +13,8 @@ export const ADMIN_NAV: readonly NavItem[] = [
   { id: "roles", label: "Roles", href: INVITES_PATH, paths: [INVITES_PATH, "/r/roles"] },
   // The list and every candidate's review page (/r/<reviewId>).
   { id: "submissions", label: "Submissions", href: REVIEWER_HOME, paths: [REVIEWER_HOME] },
-  { id: "challenges", label: "Challenges", href: null, paths: ["/r/challenges"] },
-  { id: "settings", label: "Settings", href: null, paths: ["/r/settings"] },
+  { id: "challenges", label: "Challenges", href: CHALLENGES_PATH, paths: [CHALLENGES_PATH] },
+  { id: "settings", label: "Settings", href: SETTINGS_PATH, paths: [SETTINGS_PATH] },
 ];
 
 /** Shown without the sidebar. */
