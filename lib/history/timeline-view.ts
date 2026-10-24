@@ -1,0 +1,212 @@
+import type { ChallengeQuestion } from "../challenges/schema.ts";
+import { DECISION_LABELS, type DecisionKey } from "../decisions/schema.ts";
+import { DEADLINE_TIME_ZONE, formatDeadline } from "../invite/deadline.ts";
+import { hasStatus, type Invite } from "../invite/schema.ts";
+import { commitsOf } from "../review/overview-stats.ts";
+import type { TranscriptRecord } from "../transcription/record.ts";
+import { formatTimestamp } from "../transcription/timestamps.ts";
+import type { AskedQuestion, EndReason, Walkthrough } from "../walkthrough/schema.ts";
+import { byTime, type InviteEvent } from "./events.ts";
+
+/** candidate: what the candidate or the system did (a muted dot). review: the team's step (an accent dot). */
+export type TimelineKind = "candidate" | "review";
+export const TIMELINE_GROUPS = ["invitation", "work", "walkthrough", "review"] as const;
+export type TimelineGroupId = (typeof TIMELINE_GROUPS)[number];
+
+export interface TimelineEntry {
+  readonly key: string;
+  /** Null for a commit: the stored log has no times. */
+  readonly at: string | null;
+  /** "Oct 6", shown on the first entry of a day. */
+  readonly day: string | null;
+  /** "01:24 PM" */
+  readonly clock: string | null;
+  readonly isNewDay: boolean;
+  readonly title: string;
+  readonly detail: string | null;
+  /** A small mono line under the detail: a hash, "1:52 of 2:00 · moved on early". */
+  readonly note: string | null;
+  readonly kind: TimelineKind;
+}
+
+export interface TimelineGroup {
+  readonly id: TimelineGroupId;
+  readonly label: string;
+  readonly entries: readonly TimelineEntry[];
+}
+
+export const TIMELINE_LABELS: Readonly<Record<TimelineGroupId, string>> = { invitation: "INVITATION", work: "WORK SESSION", walkthrough: "WALKTHROUGH", review: "REVIEW" };
+
+export const TIMELINE_TEXT = {
+  invited: "Invited",
+  emailSent: "Invitation email sent",
+  emailResent: "Invitation email resent",
+  linkCopied: "Invite link copied",
+  extended: (days: number) => `Deadline extended by ${days} day${days === 1 ? "" : "s"}`,
+  newDeadline: (deadline: string) => `New deadline ${deadline}`,
+  removed: "Removed",
+  started: "Assessment started",
+  startedDetail: "Files distributed to the candidate",
+  opened: "Workspace opened",
+  openedDetail: "The clock started",
+  submitted: "Submitted",
+  submittedDetail: "By the candidate",
+  autoSubmitted: "Auto-submitted",
+  autoSubmittedDetail: "The time limit ran out",
+  walkthroughStarted: "Walkthrough started",
+  walkthroughFinished: "Walkthrough finished",
+  walkthroughReopened: "Walkthrough reopened",
+  question: (number: number) => `Question ${number} answered`,
+  transcribed: "Transcription done",
+  decision: (label: string) => `Decision: ${label}`,
+  by: (name: string) => `By ${name}`,
+  endings: { next: "moved on early", time_up: "time up", previous: "went back", interrupted: "recording interrupted" } satisfies Readonly<Record<EndReason, string>>,
+} as const;
+
+const MS_PER_SECOND = 1_000;
+const dayFormatter = new Intl.DateTimeFormat("en-US", { timeZone: DEADLINE_TIME_ZONE, month: "short", day: "numeric" });
+const clockFormatter = new Intl.DateTimeFormat("en-US", { timeZone: DEADLINE_TIME_ZONE, hour: "2-digit", minute: "2-digit", hour12: true });
+const pacificDay = (iso: string) => dayFormatter.format(new Date(iso));
+
+type Draft = Omit<TimelineEntry, "day" | "clock" | "isNewDay"> & { readonly group: TimelineGroupId };
+
+const draft = (group: TimelineGroupId, key: string, at: string | null, kind: TimelineKind, title: string, detail: string | null = null, note: string | null = null): Draft => ({
+  group,
+  key,
+  at,
+  kind,
+  title,
+  detail,
+  note,
+});
+
+const byName = (event: InviteEvent) => (event.actor === null ? null : TIMELINE_TEXT.by(event.actor.name));
+
+/** The entry an event stands for; null for events the timeline does not show (verdicts live in the panel). */
+function entryOf(event: InviteEvent): Draft | null {
+  const key = `event:${event.key}`;
+  switch (event.type) {
+    case "invited":
+      return draft("invitation", key, event.at, "review", TIMELINE_TEXT.invited, byName(event));
+    case "email_sent":
+      return draft("invitation", key, event.at, "review", TIMELINE_TEXT.emailSent, byName(event));
+    case "email_resent":
+      return draft("invitation", key, event.at, "review", TIMELINE_TEXT.emailResent, byName(event));
+    case "link_copied":
+      return draft("invitation", key, event.at, "review", TIMELINE_TEXT.linkCopied, byName(event));
+    case "deadline_extended":
+      return draft("invitation", key, event.at, "review", TIMELINE_TEXT.extended(event.days), TIMELINE_TEXT.newDeadline(formatDeadline(new Date(event.to))), event.reason);
+    case "removed":
+      return draft("invitation", key, event.at, "review", TIMELINE_TEXT.removed, byName(event));
+    case "workspace_booted":
+      return draft("work", key, event.at, "candidate", TIMELINE_TEXT.started, TIMELINE_TEXT.startedDetail);
+    case "first_entry":
+      return draft("work", key, event.at, "candidate", TIMELINE_TEXT.opened, TIMELINE_TEXT.openedDetail);
+    case "submitted":
+      return event.reason === "time_up"
+        ? draft("work", key, event.at, "candidate", TIMELINE_TEXT.autoSubmitted, TIMELINE_TEXT.autoSubmittedDetail)
+        : draft("work", key, event.at, "candidate", TIMELINE_TEXT.submitted, TIMELINE_TEXT.submittedDetail);
+    case "walkthrough_started":
+      return draft("walkthrough", key, event.at, "candidate", TIMELINE_TEXT.walkthroughStarted);
+    case "walkthrough_finished":
+      return draft("walkthrough", key, event.at, "candidate", TIMELINE_TEXT.walkthroughFinished);
+    case "transcribed":
+      return draft("walkthrough", key, event.at, "candidate", TIMELINE_TEXT.transcribed);
+    case "decision":
+      return draft("review", key, event.at, "review", TIMELINE_TEXT.decision(DECISION_LABELS[event.decision]), byName(event));
+    case "verdict":
+      return null;
+    default:
+      return extraEntryOf(event, key);
+  }
+}
+
+/** Event types other branches add (a reopened walkthrough): shown when present, nothing when absent. */
+function extraEntryOf(event: InviteEvent, key: string): Draft | null {
+  const type: string = event.type;
+  if (type === "walkthrough_reopened") return draft("walkthrough", key, event.at, "review", TIMELINE_TEXT.walkthroughReopened, byName(event));
+  return null;
+}
+
+const addMs = (iso: string, ms: number) => new Date(Date.parse(iso) + ms).toISOString();
+
+/** "1:52 of 2:00 · moved on early": how long the answer ran of the time allowed, and how it ended. */
+function answerNote(asked: AskedQuestion, allowedSeconds: number | undefined, durationSeconds: number | null): string {
+  const ran = durationSeconds ?? (asked.endedAtMs === null || asked.answerStartedAtMs === null ? null : (asked.endedAtMs - asked.answerStartedAtMs) / MS_PER_SECOND);
+  const length = ran === null ? "?" : formatTimestamp(ran);
+  const allowed = allowedSeconds === undefined ? null : formatTimestamp(allowedSeconds);
+  const time = allowed === null ? length : `${length} of ${allowed}`;
+  return asked.endReason === null ? time : `${time} · ${TIMELINE_TEXT.endings[asked.endReason]}`;
+}
+
+/** One entry per answered question, at the moment the answer started on its take's clock. */
+function questionEntries(walkthrough: Walkthrough, questions: readonly ChallengeQuestion[], transcript: TranscriptRecord | null): readonly Draft[] {
+  const takes = new Map(walkthrough.takes.map((take) => [take.number, take.startedAt]));
+  return walkthrough.questions.flatMap((asked, position) => {
+    const startedAt = takes.get(asked.take);
+    if (asked.answerStartedAtMs === null || startedAt === undefined) return [];
+    const number = asked.index + 1;
+    const duration = transcript?.questions.find((answer) => answer.question === number)?.durationSeconds ?? null;
+    const at = addMs(startedAt, asked.answerStartedAtMs);
+    return [draft("walkthrough", `question:${position}`, at, "candidate", TIMELINE_TEXT.question(number), questions[asked.index]?.text ?? null, answerNote(asked, questions[asked.index]?.answerSeconds, duration))];
+  });
+}
+
+const commitEntries = (gitLog: string | null): readonly Draft[] => commitsOf(gitLog).map((commit) => draft("work", `commit:${commit.hash}`, null, "candidate", commit.subject, null, commit.hash));
+
+const timeOf = (entry: Draft) => (entry.at === null ? Number.POSITIVE_INFINITY : Date.parse(entry.at));
+
+/** Dated entries by time; the commits (undated) sit between the workspace opening and the submit. */
+function orderWork(entries: readonly Draft[]): readonly Draft[] {
+  const dated = entries.filter((entry) => entry.at !== null).toSorted((a, b) => timeOf(a) - timeOf(b));
+  const commits = entries.filter((entry) => entry.at === null);
+  const submitIndex = dated.findIndex((entry) => entry.key === "event:submitted");
+  const before = submitIndex === -1 ? dated : dated.slice(0, submitIndex);
+  const after = submitIndex === -1 ? [] : dated.slice(submitIndex);
+  return [...before, ...commits, ...after];
+}
+
+/** Every entry in display order, days marked where they change. */
+function withDays(entries: readonly Draft[]): readonly TimelineEntry[] {
+  return entries.reduce<readonly TimelineEntry[]>((done, entry) => {
+    const lastDay = done.findLast((previous) => previous.day !== null)?.day ?? null;
+    const day = entry.at === null ? null : pacificDay(entry.at);
+    const clock = entry.at === null ? null : clockFormatter.format(new Date(entry.at));
+    const { group: _group, ...rest } = entry;
+    return [...done, { ...rest, day, clock, isNewDay: day !== null && day !== lastDay }];
+  }, []);
+}
+
+/**
+ * The timeline of one candidate: `events` are their history, `gitLog` the stored `git log --oneline`,
+ * `transcript` the answer clips' record (for each answer's length), `decision` the team's current
+ * decision (shown when no decision event was logged), `questions` the challenge's, for their texts.
+ */
+export function timelineOf(
+  invite: Invite,
+  events: readonly InviteEvent[],
+  gitLog: string | null,
+  transcript: TranscriptRecord | null,
+  decision: DecisionKey,
+  questions: readonly ChallengeQuestion[] = [],
+): readonly TimelineGroup[] {
+  const fromEvents = events.toSorted(byTime).flatMap((event) => {
+    const entry = entryOf(event);
+    return entry === null ? [] : [entry];
+  });
+  const walkthrough = hasStatus(invite, "submitted") ? invite.state.walkthrough : null;
+  const hasDecisionEvent = fromEvents.some((entry) => entry.group === "review");
+  const fallbackDecision = hasDecisionEvent || decision === "pending" ? [] : [draft("review", "decision:current", null, "review", TIMELINE_TEXT.decision(DECISION_LABELS[decision]))];
+  const all = [...fromEvents, ...commitEntries(gitLog), ...(walkthrough === null ? [] : questionEntries(walkthrough, questions, transcript)), ...fallbackDecision];
+  const grouped = TIMELINE_GROUPS.map((id) => {
+    const own = all.filter((entry) => entry.group === id);
+    const ordered = id === "work" ? orderWork(own) : own.toSorted((a, b) => timeOf(a) - timeOf(b));
+    return { id, label: TIMELINE_LABELS[id], entries: ordered };
+  }).filter((group) => group.entries.length > 0);
+  // Days run across the groups: the date shows once per day down the whole list.
+  const flat = withDays(grouped.flatMap((group) => group.entries));
+  return grouped.reduce<{ readonly groups: readonly TimelineGroup[]; readonly offset: number }>(
+    ({ groups, offset }, group) => ({ groups: [...groups, { ...group, entries: flat.slice(offset, offset + group.entries.length) }], offset: offset + group.entries.length }),
+    { groups: [], offset: 0 },
+  ).groups;
+}

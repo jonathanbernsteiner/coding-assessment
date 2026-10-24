@@ -1,9 +1,10 @@
-import Link from "next/link";
-import { REVIEW_TABS, type ReviewTab, reviewPath } from "../../lib/server/review-page.ts";
+import { REVIEW_TABS, type ReviewTab, reviewPath } from "../../lib/review/tabs.ts";
 import { CodeIcon, LayoutIcon, VideoIcon } from "../admin/board/board-icons.tsx";
+import { Tabs } from "../admin/ui/tabs.tsx";
+import { TimelineIcon } from "./review-icons.tsx";
 import { REVIEW_TEXT } from "./texts.ts";
 
-const TAB_ICONS: Readonly<Record<ReviewTab, () => React.JSX.Element>> = { overview: LayoutIcon, code: CodeIcon, video: VideoIcon };
+const TAB_ICONS: Readonly<Record<ReviewTab, () => React.JSX.Element>> = { overview: LayoutIcon, code: CodeIcon, video: VideoIcon, timeline: TimelineIcon };
 
 interface ReviewTabsProps {
   readonly reviewId: string;
@@ -11,17 +12,9 @@ interface ReviewTabsProps {
 }
 
 export function ReviewTabs({ reviewId, active }: ReviewTabsProps) {
-  return (
-    <nav className="dx-tabs" aria-label={REVIEW_TEXT.tabsLabel}>
-      {REVIEW_TABS.map((tab) => {
-        const Icon = TAB_ICONS[tab];
-        return (
-          <Link key={tab} href={reviewPath(reviewId, tab)} className="dx-tab" aria-current={tab === active ? "page" : undefined}>
-            <Icon />
-            {REVIEW_TEXT.tabs[tab]}
-          </Link>
-        );
-      })}
-    </nav>
-  );
+  const items = REVIEW_TABS.map((tab) => {
+    const Icon = TAB_ICONS[tab];
+    return { id: tab, label: REVIEW_TEXT.tabs[tab], href: reviewPath(reviewId, tab), icon: <Icon /> };
+  });
+  return <Tabs label={REVIEW_TEXT.tabsLabel} items={items} activeId={active} />;
 }
