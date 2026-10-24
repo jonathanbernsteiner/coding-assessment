@@ -13,10 +13,11 @@ export interface NavItem {
   readonly section: "main" | "footer";
 }
 
-/** Who the sidebar's user row shows: the name and the role label ("Owner", "Reviewer"). */
+/** Who the sidebar's user row shows: the name, the role label ("Owner", "Reviewer") and the email for the menu (null for the shared login). */
 export interface ShellActor {
   readonly name: string;
   readonly role: string;
+  readonly email?: string | null;
 }
 
 const isUnder = (pathname: string, path: string) => pathname === path || pathname.startsWith(`${path}/`);

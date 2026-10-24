@@ -19,10 +19,11 @@ export const metadata: Metadata = {
   title: `${COMPANY} reviews`,
 };
 
-/** The user row's name and role; the shared password shows as its own name. */
+/** The user row's name, role and email; the shared password shows as its own name and no email. */
 const shellActorOf = (actor: Actor): ShellActor => ({
   name: actor.kind === "member" ? actor.member.name : TEAM_TEXT.breakGlassName,
   role: ROLE_LABELS[roleOf(actor)],
+  email: actor.kind === "member" ? actor.member.email : null,
 });
 
 /** Every admin page sits in the shell: the sidebar at the left with who is logged in at its bottom, the page beside it. */
