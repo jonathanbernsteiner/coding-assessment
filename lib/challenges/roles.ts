@@ -4,7 +4,7 @@
  */
 import { z } from "zod";
 import registeredRoles from "../../challenges/roles.json" with { type: "json" };
-import { CHALLENGES } from "./registry.ts";
+import { CHALLENGES, challengeOf, DEFAULT_CHALLENGE_ID } from "./registry.ts";
 import { type Challenge, CHALLENGE_ID_PATTERN } from "./schema.ts";
 
 const MAX_ID_LENGTH = 60;
@@ -43,8 +43,9 @@ export function parseRoles(raw: unknown, challenges: readonly Challenge[]): read
 
 export const ROLES: readonly Role[] = parseRoles(registeredRoles, CHALLENGES);
 
-/** The role page's path. */
-export const rolePath = (roleId: string) => `/r/roles/${roleId}`;
+/** The roles list; each role's page sits under it. */
+export const ROLES_PATH = "/r/roles";
+export const rolePath = (roleId: string) => `${ROLES_PATH}/${roleId}`;
 
 export function findRole(roleId: string): Role | null {
   return ROLES.find((role) => role.id === roleId) ?? null;
@@ -64,3 +65,6 @@ export function roleOfChallenge(challenge: Challenge, roles: readonly Role[] = R
 
 /** The chips under the role title: "Remote", "Full Time", "Engineering". */
 export const roleChipsOf = (role: Role): readonly string[] => [role.location, role.employmentType, role.team];
+
+/** The page of the default challenge's role: where the old invite page and the Invite shortcut lead. */
+export const defaultRolePath = () => rolePath(roleOfChallenge(challengeOf(DEFAULT_CHALLENGE_ID)).id);

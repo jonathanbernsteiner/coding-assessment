@@ -10,7 +10,7 @@ export interface VerdictVote {
 /** Filter keys: everyone said Yes, everyone said No, or the reviewers disagree. */
 export const VERDICT_KEYS = { yes: "yes", no: "no", split: "split" } as const;
 
-const TONES = { yes: "done", no: "expired", split: "progress" } as const;
+const TONES = { yes: "success", no: "danger", split: "progress" } as const;
 const LABELS = { yes: "Yes", no: "No", split: "Split" } as const;
 
 /** "Yes", "2 Yes", or "1 Yes · 1 No" when the reviewers disagree. */

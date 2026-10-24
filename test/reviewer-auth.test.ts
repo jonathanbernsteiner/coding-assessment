@@ -44,7 +44,10 @@ describe("reviewer password guard", () => {
     expect(safeNextPath("/r")).toBe("/r");
     expect(safeNextPath("/r/invites")).toBe("/r/invites");
     expect(safeNextPath("/r/invites/x")).toBe("/r");
-    for (const unsafe of ["//evil.example", "https://evil.example/r", "/r/../c/x", "/c/abc", undefined, 42]) {
+    expect(safeNextPath("/r/dashboard")).toBe("/r/dashboard");
+    expect(safeNextPath("/r/roles")).toBe("/r/roles");
+    expect(safeNextPath("/r/roles/software-engineer")).toBe("/r/roles/software-engineer");
+    for (const unsafe of ["//evil.example", "https://evil.example/r", "/r/../c/x", "/c/abc", "/r/roles/../x", "/r/roles/a/b", undefined, 42]) {
       expect(safeNextPath(unsafe)).toBe("/r");
     }
     expect(loginPath("//evil.example")).toBe("/r/login?next=%2Fr");

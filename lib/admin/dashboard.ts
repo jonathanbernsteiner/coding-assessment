@@ -8,6 +8,8 @@ import { formatSubmitted } from "../walkthrough/submitted.ts";
 import { NO_VERDICTS, statusChipOf, type VerdictChip } from "./board.ts";
 import { type BoardStatus, boardStatusOf } from "./status.ts";
 
+export const DASHBOARD_PATH = "/r/dashboard";
+
 /** How many submissions "Recent submissions" lists. */
 export const RECENT_SUBMISSIONS_LIMIT = 5;
 
