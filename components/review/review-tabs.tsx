@@ -1,5 +1,5 @@
-import Link from "next/link";
 import { REVIEW_TABS, type ReviewTab, reviewPath } from "../../lib/server/review-page.ts";
+import { Tabs } from "../admin/ui/tabs.tsx";
 
 const TAB_LABELS: Readonly<Record<ReviewTab, string>> = {
   overview: "Overview",
@@ -13,13 +13,6 @@ interface ReviewTabsProps {
 }
 
 export function ReviewTabs({ reviewId, active }: ReviewTabsProps) {
-  return (
-    <nav className="tabs" aria-label="Review sections">
-      {REVIEW_TABS.map((tab) => (
-        <Link key={tab} href={reviewPath(reviewId, tab)} className="tab" aria-current={tab === active ? "page" : undefined}>
-          {TAB_LABELS[tab]}
-        </Link>
-      ))}
-    </nav>
-  );
+  const items = REVIEW_TABS.map((tab) => ({ id: tab, label: TAB_LABELS[tab], href: reviewPath(reviewId, tab) }));
+  return <Tabs label="Review sections" items={items} activeId={active} />;
 }

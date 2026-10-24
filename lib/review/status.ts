@@ -7,13 +7,6 @@ import { walkthroughVersionOf } from "./identity.ts";
 export const SUBMISSION_STATUSES = ["in_progress", "submitted", "walkthrough_done", "transcribed"] as const;
 export type SubmissionStatus = (typeof SUBMISSION_STATUSES)[number];
 
-export const SUBMISSION_STATUS_LABELS: Readonly<Record<SubmissionStatus, string>> = {
-  in_progress: "In progress",
-  submitted: "Submitted",
-  walkthrough_done: "Walkthrough done",
-  transcribed: "Transcribed",
-};
-
 /**
  * in progress: the clock runs. submitted: code is in, the walkthrough is not finished.
  * walkthrough done: recorded, transcripts not ready (yet). transcribed: transcripts of this
