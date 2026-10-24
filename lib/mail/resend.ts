@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { type Mailer, MailSendError } from "./mailer.ts";
+import { withDisplayName } from "./sender.ts";
 
 export const RESEND_EMAILS_URL = "https://api.resend.com/emails";
 const SEND_TIMEOUT_MS = 15_000;
@@ -35,7 +36,7 @@ export function createResendMailer(options: ResendOptions): Mailer {
       const response = await send(RESEND_EMAILS_URL, {
         method: "POST",
         headers: { Authorization: `Bearer ${options.apiKey}`, "Content-Type": "application/json" },
-        body: JSON.stringify({ from: options.from, to: [message.to], subject: message.subject, html: message.html, text: message.text, reply_to: message.replyTo }),
+        body: JSON.stringify({ from: message.fromName === undefined ? options.from : withDisplayName(options.from, message.fromName), to: [message.to], subject: message.subject, html: message.html, text: message.text, reply_to: message.replyTo }),
         signal: AbortSignal.timeout(SEND_TIMEOUT_MS),
       }).catch((error: unknown) => {
         throw new MailSendError("Resend could not be reached", { cause: error });

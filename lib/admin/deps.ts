@@ -1,4 +1,5 @@
 import type { Mailer } from "../mail/mailer.ts";
+import type { SettingsRepository } from "../settings/repository.ts";
 import type { InviteRepository } from "../storage/invite-repository.ts";
 import type { TranscriptRepository } from "../storage/transcript-repository.ts";
 
@@ -9,5 +10,7 @@ export interface AdminDeps {
   readonly transcripts: TranscriptRepository;
   /** Null until RESEND_API_KEY and INVITE_FROM are set: invites are then created without email. */
   readonly mailer: Mailer | null;
+  /** The owner's email settings: sender name, reply-to, invite subject and text. */
+  readonly settings: SettingsRepository;
   readonly now: () => Date;
 }

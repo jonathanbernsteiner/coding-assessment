@@ -6,6 +6,8 @@ export interface MailMessage {
   readonly text: string;
   /** Where replies go; the sender address itself is a no-reply. */
   readonly replyTo: string;
+  /** The display name in From (email settings); the address is always INVITE_FROM's. */
+  readonly fromName?: string;
 }
 
 export interface SentMail {
