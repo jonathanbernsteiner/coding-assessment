@@ -1,6 +1,6 @@
 import { challengeOf } from "../challenges/registry.ts";
 import { hasStatus, type InviteIn } from "../invite/schema.ts";
-import { withWalkthrough } from "../invite/transitions.ts";
+import { startExplore, withWalkthrough } from "../invite/transitions.ts";
 import type { ChunkRef } from "../storage/recording-store.ts";
 import { applyEvent, currentTake, progressOf } from "../walkthrough/progress.ts";
 import type { ChunkParams, WalkthroughEvent, WalkthroughProgress } from "../walkthrough/schema.ts";
@@ -47,6 +47,20 @@ export async function recordWalkthroughEvent(
   }
   if (attempt >= MAX_SAVE_ATTEMPTS) throw new Error(`Walkthrough ${event.type} lost ${attempt} saves in a row`);
   return recordWalkthroughEvent(deps, token, event, attempt + 1);
+}
+
+/**
+ * The record page opened: its explore clock starts once and keeps running, so a candidate who leaves
+ * and comes back gets no fresh explore time. Returns when it started; a repeat changes nothing.
+ */
+export async function startExploreClock(deps: Deps, token: string, attempt: number = 1): Promise<string> {
+  const invite = await submittedInvite(deps, token);
+  if (invite.state.walkthrough?.status === "submitted") throw new WalkthroughClosedError(USER_MESSAGES.walkthroughSubmitted);
+  if (invite.state.exploreStartedAt !== null) return invite.state.exploreStartedAt;
+  const now = deps.now();
+  if (await deps.invites.save(startExplore(invite, now), invite.version)) return now.toISOString();
+  if (attempt >= MAX_SAVE_ATTEMPTS) throw new Error(`Explore start lost ${attempt} saves in a row`);
+  return startExploreClock(deps, token, attempt + 1);
 }
 
 /** Stores one uploaded chunk of a take that exists, while the walkthrough is still recording. */

@@ -22,6 +22,7 @@ const progressSchema = z.object({
   nextIndex: z.number().int().nonnegative(),
 });
 const progressResponseSchema = z.object({ ok: z.literal(true), progress: progressSchema });
+const exploreResponseSchema = z.object({ ok: z.literal(true), exploreStartedAt: z.iso.datetime() });
 const errorResponseSchema = z.object({ ok: z.literal(false), error: z.string() });
 
 export function walkthroughApiPath(token: string): string {
@@ -50,6 +51,17 @@ export async function postWalkthroughEvent(token: string, event: WalkthroughEven
   const parsed = progressResponseSchema.safeParse(body);
   if (!parsed.success) throw new Error("The server sent an unexpected answer");
   return parsed.data.progress;
+}
+
+/**
+ * Starts the record page's explore clock on the server (once; repeats change nothing). Resolves to
+ * when it started. Keepalive: a candidate who leaves right away still has the clock started.
+ */
+export async function postExploreStart(token: string): Promise<string> {
+  const body = await request(`${walkthroughApiPath(token)}/explore`, { method: "POST", keepalive: true }, EVENT_TIMEOUT_MS);
+  const parsed = exploreResponseSchema.safeParse(body);
+  if (!parsed.success) throw new Error("The server sent an unexpected answer");
+  return parsed.data.exploreStartedAt;
 }
 
 export async function uploadChunk(token: string, chunk: ChunkParams, blob: Blob): Promise<void> {

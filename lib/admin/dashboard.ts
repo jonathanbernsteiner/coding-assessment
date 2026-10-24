@@ -17,7 +17,7 @@ export interface RoleFunnel {
   /** Every invite on the role, whatever happened since. */
   readonly invited: number;
   readonly inProgress: number;
-  /** Submitted, transcribed or not. */
+  /** Submitted code, with or without the video, transcribed or not. */
   readonly submitted: number;
 }
 
@@ -61,7 +61,8 @@ interface Classified {
   readonly status: BoardStatus;
 }
 
-const isSubmittedStatus = (status: BoardStatus) => status === "submitted" || status === "transcribed";
+const SUBMITTED_STATUSES: ReadonlySet<BoardStatus> = new Set(["video_missing", "submitted", "transcribed"]);
+const isSubmittedStatus = (status: BoardStatus) => SUBMITTED_STATUSES.has(status);
 
 function roleSummaryOf(role: Role, classified: readonly Classified[], verdicts: ReadonlyMap<string, VerdictChip>): RoleSummary {
   const ofRole = classified.filter(({ invite }) => challengeOf(invite.challengeId).role === role.title);

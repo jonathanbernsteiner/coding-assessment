@@ -11,7 +11,7 @@ export const PAGE_SIZE = 50;
 export const LIST_SEPARATOR = ",";
 
 /** Every board status except Invited: a candidate who has not started and still can is not a submission. */
-export const LIST_STATUSES = ["in_progress", "submitted", "transcribed", "expired"] as const satisfies readonly BoardStatus[];
+export const LIST_STATUSES = ["in_progress", "video_missing", "submitted", "transcribed", "expired"] as const satisfies readonly BoardStatus[];
 export type ListStatus = (typeof LIST_STATUSES)[number];
 
 /** The verdict summary of a row (all Yes, all No, split), or none yet. */

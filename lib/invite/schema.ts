@@ -91,6 +91,11 @@ const stateSchema = z.discriminatedUnion("status", [
     collectionError: z.string().nullable(),
     /** The video walkthrough after the submit; null until its first take starts. Older files lack it. */
     walkthrough: walkthroughSchema.nullable().default(null),
+    /**
+     * When the record page first opened: the explore clock runs from here and never starts again, also
+     * when the candidate leaves and comes back. Null until then; older files lack it.
+     */
+    exploreStartedAt: isoDate.nullable().default(null),
   }),
 ]);
 

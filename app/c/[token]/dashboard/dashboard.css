@@ -3,8 +3,12 @@
 .candidate-dashboard .tab { text-decoration: none; }
 .candidate-dashboard .tab[aria-current="page"] { color: var(--text); border-bottom-color: var(--accent); }
 .assessment-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 14px; }
-.assessment-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 18px; display: grid; gap: 8px; }
+.assessment-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 18px; display: grid; gap: 8px; align-content: start; }
 .assessment-card-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
 .assessment-facts { display: flex; gap: 14px; flex-wrap: wrap; color: var(--muted); font-size: 14px; }
 .assessment-open { justify-self: start; margin-top: 6px; }
-.assessment-submitted { font-size: 14px; color: var(--ok); font-weight: 550; }
+.assessment-link { justify-self: start; margin-top: 6px; color: var(--muted); font-weight: 550; text-decoration: none; }
+.assessment-link:hover { color: var(--text); }
+.assessment-note { font-size: 14px; font-weight: 550; }
+.assessment-note-done { color: var(--ok); }
+.assessment-note-missing { color: #b93815; }

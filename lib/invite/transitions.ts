@@ -140,7 +140,13 @@ export function completeSubmit(
     submission: outcome.submission,
     collectionError: outcome.collectionError,
     walkthrough: null,
+    exploreStartedAt: null,
   });
+}
+
+/** The record page opened for the first time: the explore clock starts. Callers check it has not started yet. */
+export function startExplore(invite: InviteIn<"submitted">, now: Date): InviteIn<"submitted"> {
+  return withState(invite, { ...invite.state, exploreStartedAt: now.toISOString() });
 }
 
 /** Records a step of the video walkthrough; everything else about the submission stays. */

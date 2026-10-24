@@ -3,10 +3,13 @@ import { hasStatus, type Invite } from "../invite/schema.ts";
 import { type InviteStage, stageOf } from "../invite/stage.ts";
 import { submissionStatus } from "../review/status.ts";
 import type { TranscriptRecord } from "../transcription/record.ts";
+import { isVideoMissing } from "../walkthrough/resume.ts";
 
 export const BOARD_STATUS_LABELS = {
   invited: "Invited",
   in_progress: "In progress",
+  /** The code is in, the video walkthrough is not: the candidate can still come back and finish it. */
+  video_missing: "Video missing",
   submitted: "Submitted",
   transcribed: "Transcribed",
   expired: "Expired",
@@ -17,8 +20,12 @@ export type BoardStatus = keyof typeof BOARD_STATUS_LABELS;
 export const STALE_AFTER_DAYS = 5;
 const DAY_MS = 86_400_000;
 
-/** Submitted (Transcribed once its transcripts are ready) wins; then Expired once the deadline passed; then In progress or Invited. */
+/**
+ * Submitted code wins: Video missing until the walkthrough is in, then Submitted, then Transcribed once
+ * its transcripts are ready. Then Expired once the deadline passed; then In progress or Invited.
+ */
 export function boardStatusOf(invite: Invite, record: TranscriptRecord | null, now: Date): BoardStatus {
+  if (isVideoMissing(invite)) return "video_missing";
   if (hasStatus(invite, "submitted")) return submissionStatus(invite, record) === "transcribed" ? "transcribed" : "submitted";
   if (isPastDeadline(invite.deadline, now)) return "expired";
   return stageOf(invite) === "not_started" ? "invited" : "in_progress";

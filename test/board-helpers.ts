@@ -27,7 +27,7 @@ export interface EveryStatus {
   readonly tokens: Readonly<Record<"expired" | "transcribed" | "submitted" | "working" | "stale" | "fresh", string>>;
 }
 
-/** One candidate per status, then a week on: expired, transcribed, submitted, in progress, stale, fresh, removed. */
+/** One candidate per status, then a week on: expired, transcribed, submitted (code only, its video missing), in progress, stale, fresh, removed. */
 export async function boardWithEveryStatus(ctx: TestContext): Promise<EveryStatus> {
   const expired = await ctx.newInvite();
   ctx.clock.advance(HOUR_MS);

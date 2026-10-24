@@ -15,4 +15,4 @@ export { resetWorkspace } from "./reset.ts";
 export { deleteExpiredRecordings, type RetentionResult } from "./retention.ts";
 export { NO_WORKSPACE_ERROR, submitAssessment } from "./submit.ts";
 export { type SweepResult, sweepDueInvites, syncInvite } from "./sync.ts";
-export { MAX_CHUNK_BYTES, recordWalkthroughEvent, storeRecordingChunk, walkthroughProgress } from "./walkthrough.ts";
+export { MAX_CHUNK_BYTES, recordWalkthroughEvent, startExploreClock, storeRecordingChunk, walkthroughProgress } from "./walkthrough.ts";
