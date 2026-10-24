@@ -1,4 +1,5 @@
 /** One line of the reviewers' Submissions table: an invite that started, or one whose deadline passed. Pure. */
+import { NO_VERDICTS, type VerdictChip } from "../admin/board.ts";
 import { isListed } from "../admin/find.ts";
 import { type BoardStatus, boardStatusOf } from "../admin/status.ts";
 import { challengeOf } from "../challenges/registry.ts";
@@ -26,6 +27,8 @@ export interface SubmissionListRow {
   readonly timeLimitMs: number;
   /** Null for a candidate who never started: there is nothing to review. */
   readonly reviewHref: string | null;
+  /** The reviewers' verdicts in a few words ("Yes · Max", "2 Yes"); null before the first. */
+  readonly verdict: VerdictChip | null;
 }
 
 export interface RowSources {
@@ -34,6 +37,8 @@ export interface RowSources {
   /** Each challenge's clock, with the env overrides applied (challenges/clocks.ts timeLimitsWith). */
   readonly timeLimitOf: (challengeId: string) => number;
   readonly now: Date;
+  /** Verdict summaries by invite token (lib/admin/verdict-summary.ts). */
+  readonly verdicts?: ReadonlyMap<string, VerdictChip>;
 }
 
 function rowOf(invite: Invite, status: ListStatus, sources: RowSources): SubmissionListRow {
@@ -52,6 +57,7 @@ function rowOf(invite: Invite, status: ListStatus, sources: RowSources): Submiss
     timeUsedMs: facts.timeUsedMs,
     timeLimitMs: facts.timeLimitMs,
     reviewHref: stageOf(invite) === "not_started" ? null : `/r/${reviewId}`,
+    verdict: (sources.verdicts ?? NO_VERDICTS).get(invite.token) ?? null,
   };
 }
 

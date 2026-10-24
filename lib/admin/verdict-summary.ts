@@ -1,10 +1,12 @@
 /** The reviewers' verdicts on a submission, summed up for a card chip and the Verdict filter. Pure. */
 import type { VerdictChip } from "./board.ts";
 
-/** What the summary reads of a stored verdict. */
+/** What the summary reads of a stored verdict (lib/verdicts/schema.ts: a Verdict fits as it is). */
 export interface VerdictVote {
   readonly token: string;
   readonly decision: "yes" | "no";
+  /** Who gave it: a lone verdict names them, "Yes · Max". */
+  readonly reviewer?: { readonly name: string };
 }
 
 /** Filter keys: everyone said Yes, everyone said No, or the reviewers disagree. */
@@ -20,16 +22,18 @@ function chipOf(yes: number, no: number): VerdictChip {
   return { key: VERDICT_KEYS.split, label: `${yes} ${LABELS.yes} · ${no} ${LABELS.no}`, tone: TONES.split };
 }
 
+/** "Yes · Max" for a lone named verdict, else the counts. */
+function summaryOf(own: readonly VerdictVote[]): VerdictChip {
+  const yes = own.filter((vote) => vote.decision === "yes").length;
+  const chip = chipOf(yes, own.length - yes);
+  const [only] = own;
+  return own.length === 1 && only?.reviewer !== undefined ? { ...chip, label: `${chip.label} · ${only.reviewer.name}` } : chip;
+}
+
 /** One chip per invite that has at least one verdict, keyed by invite token. */
 export function verdictChipsOf(votes: readonly VerdictVote[]): ReadonlyMap<string, VerdictChip> {
   const tokens = [...new Set(votes.map((vote) => vote.token))];
-  return new Map(
-    tokens.map((token) => {
-      const own = votes.filter((vote) => vote.token === token);
-      const yes = own.filter((vote) => vote.decision === "yes").length;
-      return [token, chipOf(yes, own.length - yes)];
-    }),
-  );
+  return new Map(tokens.map((token) => [token, summaryOf(votes.filter((vote) => vote.token === token))]));
 }
 
 /** The Verdict filter's names for the summaries above. */

@@ -3,7 +3,9 @@ import { type Board, boardOf } from "../admin/board.ts";
 import { candidateDetailsOf, type CandidateDetails } from "../admin/candidate-details.ts";
 import { listedInvites } from "../admin/find.ts";
 import { invitesOfRole } from "../admin/role-board.ts";
+import { verdictChipsOf } from "../admin/verdict-summary.ts";
 import type { Role } from "../challenges/roles.ts";
+import { candidateHistory } from "../history/query.ts";
 import { reviewIdSchema } from "../review/identity.ts";
 import { adminContext } from "./admin-context.ts";
 import { requestOrigin } from "./request-origin.ts";
@@ -22,10 +24,12 @@ function pickedCard(board: Board, candidate: unknown) {
 }
 
 export async function rolePageData(role: Role, candidate: unknown): Promise<RolePageData> {
-  const { config, deps, mail } = adminContext();
-  const [invites, records, origin] = await Promise.all([listedInvites(deps.invites), deps.transcripts.list(), requestOrigin(config.appBaseUrl)]);
-  const board = boardOf(invitesOfRole(invites, role), records, deps.now(), origin);
+  const { config, deps, mail, verdicts, events } = adminContext();
+  const [invites, records, allVerdicts, origin] = await Promise.all([listedInvites(deps.invites), deps.transcripts.list(), verdicts.list(), requestOrigin(config.appBaseUrl)]);
+  const board = boardOf(invitesOfRole(invites, role), records, deps.now(), origin, verdictChipsOf(allVerdicts));
   const card = pickedCard(board, candidate);
-  const details = card === null ? null : candidateDetailsOf(card, role.title, [], []);
-  return { board, details, isMailReady: mail.isReady };
+  if (card === null) return { board, details: null, isMailReady: mail.isReady };
+  const history = await candidateHistory(events, card.token);
+  const own = allVerdicts.filter((verdict) => verdict.token === card.token);
+  return { board, details: candidateDetailsOf(card, role.title, history, own), isMailReady: mail.isReady };
 }

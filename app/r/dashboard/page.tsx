@@ -4,6 +4,7 @@ import { RolesCard } from "../../../components/admin/dashboard/roles-card.tsx";
 import { DASHBOARD_TEXT } from "../../../components/admin/texts.ts";
 import { DASHBOARD_PATH, dashboardOf } from "../../../lib/admin/dashboard.ts";
 import { listedInvites } from "../../../lib/admin/find.ts";
+import { verdictChipsOf } from "../../../lib/admin/verdict-summary.ts";
 import { ADMIN_NAV } from "../../../lib/admin/nav.ts";
 import { COMPANY } from "../../../lib/assessment.ts";
 import { challengeChoices } from "../../../lib/challenges/registry.ts";
@@ -21,9 +22,9 @@ const navHref = (id: string) => ADMIN_NAV.find((item) => item.id === id)?.href ?
 /** The admin home: shortcuts, every role's funnel and the newest submissions. */
 export default async function DashboardPage() {
   const actor = await requireReviewer(DASHBOARD_PATH);
-  const { deps, mail } = adminContext();
-  const [invites, records] = await Promise.all([listedInvites(deps.invites), deps.transcripts.list()]);
-  const { roles, recent } = dashboardOf({ invites, records, now: deps.now() });
+  const { deps, mail, verdicts } = adminContext();
+  const [invites, records, allVerdicts] = await Promise.all([listedInvites(deps.invites), deps.transcripts.list(), verdicts.list()]);
+  const { roles, recent } = dashboardOf({ invites, records, now: deps.now(), verdicts: verdictChipsOf(allVerdicts) });
   const submissionsHref = navHref("submissions") ?? REVIEWER_HOME;
   return (
     <div className="dashboard">
