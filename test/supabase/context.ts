@@ -6,6 +6,8 @@ import { inject } from "vitest";
 import { createInvite } from "../../lib/services/create-invite.ts";
 import type { Deps } from "../../lib/services/deps.ts";
 import type { Stores } from "../../lib/storage/stores.ts";
+import { createSupabaseTeamStore } from "../../lib/team/storage/supabase.ts";
+import type { TeamStore } from "../../lib/team/store.ts";
 import { createSupabaseStores } from "../../lib/storage/supabase/stores.ts";
 import { createClock, createFakeGateway, type FakeGatewayOptions, type TestContext, TIME_LIMIT_MS } from "../helpers.ts";
 import { supabaseCredentials } from "./database.ts";
@@ -34,4 +36,10 @@ export async function createSupabaseTestContext(options: FakeGatewayOptions = {}
     cleanup: () => rm(dataDir, { recursive: true, force: true }),
     newInvite: () => createInvite(deps, { name: "Ada Lovelace", email: "ada@example.com" }),
   };
+}
+
+/** The team store of the app, pointed at this run's throwaway team tables. */
+export function testTeamStore(): TeamStore {
+  const { tablePrefix } = inject("supabaseTest");
+  return createSupabaseTeamStore({ ...supabaseCredentials(), tablePrefix });
 }
