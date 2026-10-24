@@ -1,6 +1,17 @@
 
 /* Table: edge to edge, no frame; header 38 px on the subtle fill, uppercase 12 px; rows 37 px, hover on the subtle fill */
-.ui-table-wrap { overflow-x: auto; background: var(--color-surface); }
+.ui-table-wrap { background: var(--color-surface); }
+/* The table scrolls sideways in its box on a narrow screen; a fade at the edge that hides more columns says so (TableWrap) */
+/* A grid with a minmax(0, 1fr) column asks its parents for no width, so the page never grows to the table's width */
+.ui-scroll { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); }
+.ui-scroll-box { overflow-x: auto; min-width: 0; }
+.ui-scroll::before, .ui-scroll::after {
+  content: ""; position: absolute; top: 0; bottom: 0; width: 40px; pointer-events: none; opacity: 0;
+  transition: opacity var(--duration-fast);
+}
+.ui-scroll::before { left: 0; background: linear-gradient(to right, var(--color-surface), transparent); }
+.ui-scroll::after { right: 0; background: linear-gradient(to left, var(--color-surface), transparent); }
+.ui-scroll[data-more-start]::before, .ui-scroll[data-more-end]::after { opacity: 1; }
 .ui-table { width: 100%; border-collapse: collapse; font-size: var(--text-base); }
 .ui-table th, .ui-table td { text-align: left; padding: var(--space-2); white-space: nowrap; vertical-align: middle; }
 .ui-table th:first-child, .ui-table td:first-child { padding-left: var(--space-5); }
@@ -67,4 +78,11 @@ th[aria-sort="ascending"] .ui-sort .ui-icon, th[aria-sort="descending"] .ui-sort
   .ui-topbar { height: auto; min-height: var(--topbar-height); flex-wrap: wrap; padding-block: var(--space-2); }
   .ui-topbar-actions { width: 100%; }
   .ui-table-footer { flex-wrap: wrap; }
+}
+
+/* A phone: the tabs lose their icons and sit 12 px apart, so a row of four fits the screen; a longer row wraps instead of scrolling */
+@media (max-width: 480px) {
+  .ui-tabs { flex-wrap: wrap; overflow-x: visible; }
+  .ui-tab { margin-right: 12px; }
+  .ui-tab .ui-icon { display: none; }
 }

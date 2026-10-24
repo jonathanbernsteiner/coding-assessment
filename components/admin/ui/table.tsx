@@ -3,6 +3,7 @@
 import { type ReactNode, useState } from "react";
 import { SortDownIcon, SortIcon, SortUpIcon } from "./icons.tsx";
 import { nextSort, type SortState, type SortValue, sortRows } from "./table-sort.ts";
+import { TableWrap } from "./table-wrap.tsx";
 
 export { TableFooter, type TableFooterProps } from "./table-footer.tsx";
 
@@ -70,7 +71,7 @@ export function Table({ label, columns, rows, initialSort, empty, footer }: Tabl
   const [sort, setSort] = useState<SortState | null>(initialSort ?? null);
   if (rows.length === 0 && empty !== undefined) return <>{empty}</>;
   return (
-    <div className="ui-table-wrap">
+    <TableWrap footer={footer}>
       <table className="ui-table" aria-label={label}>
         <thead>
           <tr>
@@ -89,7 +90,6 @@ export function Table({ label, columns, rows, initialSort, empty, footer }: Tabl
           ))}
         </tbody>
       </table>
-      {footer}
-    </div>
+    </TableWrap>
   );
 }

@@ -8,6 +8,7 @@ import type { TestRunRow } from "../../../lib/challenges/test-run-rows.ts";
 import { Button } from "../ui/button.tsx";
 import { StatusChip } from "../ui/chip.tsx";
 import { Input } from "../ui/field.tsx";
+import { TableWrap } from "../ui/table-wrap.tsx";
 import { ExternalLinkIcon, PencilIcon, TrashIcon } from "./icons.tsx";
 import { CHALLENGE_TEXT } from "./texts.ts";
 
@@ -88,7 +89,7 @@ export function TestRunsTable({ rows }: { readonly rows: readonly TestRunRow[] }
   return (
     <div className="challenge-runs">
       {error === null ? null : <p className="error" role="alert">{error}</p>}
-      <div className="ui-table-wrap">
+      <TableWrap>
         <table className="ui-table challenge-runs-table" aria-label={TEXT.title}>
           <thead>
             <tr>
@@ -109,7 +110,7 @@ export function TestRunsTable({ rows }: { readonly rows: readonly TestRunRow[] }
             )}
           </tbody>
         </table>
-      </div>
+      </TableWrap>
       <p className="challenge-runs-note">{TEXT.lifetime}</p>
     </div>
   );
