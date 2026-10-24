@@ -35,6 +35,11 @@ export function formatClock(ms: number): string {
   return `${minutes}:${seconds}`;
 }
 
+/** "46s": the breather's countdown on its button. Rounds up so 0s means really over. */
+export function formatSeconds(ms: number): string {
+  return `${Math.ceil(Math.max(0, ms) / SECOND_MS)}s`;
+}
+
 /** "0:42", "12:05": time since the recording started. Rounds down so a second counts once it is over. */
 export function formatElapsed(ms: number): string {
   const totalSeconds = Math.floor(Math.max(0, ms) / SECOND_MS);
