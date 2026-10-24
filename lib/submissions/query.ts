@@ -1,6 +1,6 @@
 /** Reads the Submissions table's URL and applies its search, filters, sort and page to the rows. Pure. */
 import { z } from "zod";
-import { isKnownChallenge } from "../challenges/registry.ts";
+import { CHALLENGE_ID_PATTERN } from "../challenges/schema.ts";
 import {
   DATE_RANGE_KEYS,
   DATE_RANGES,
@@ -32,7 +32,7 @@ function tickedList<T extends string>(isKnown: (value: string) => value is T) {
 
 const isListStatus = (value: string): value is ListStatus => (LIST_STATUSES as readonly string[]).includes(value);
 const isDecisionFilter = (value: string): value is DecisionFilter => (DECISION_FILTERS as readonly string[]).includes(value);
-const isChallengeId = (value: string): value is string => isKnownChallenge(value);
+const isChallengeId = (value: string): value is string => CHALLENGE_ID_PATTERN.test(value);
 
 /** Anything unreadable falls back to its default: a hand-edited URL never breaks the page. */
 const submissionsQuerySchema = z.object({

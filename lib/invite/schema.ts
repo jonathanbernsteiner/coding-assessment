@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { DEFAULT_CHALLENGE_ID, isKnownChallenge } from "../challenges/registry.ts";
+import { DEFAULT_CHALLENGE_ID } from "../challenges/registry.ts";
 import { challengeIdSchema } from "../challenges/schema.ts";
 import { walkthroughSchema } from "../walkthrough/schema.ts";
 
@@ -134,8 +134,8 @@ export const inviteSchema = z.object({
 /** Emails are stored trimmed and lower case, so the duplicate check and the dashboard match them exactly. */
 export const inviteEmailSchema = z.string().trim().toLowerCase().pipe(z.email());
 
-/** A challenge this app has; unset means the default. */
-export const knownChallengeIdSchema = challengeIdSchema.refine(isKnownChallenge, "No challenge with this id").default(DEFAULT_CHALLENGE_ID);
+/** A well formed challenge id; unset means the default. Whether it exists is the catalog's call (lib/challenges/store.ts), since challenges are uploaded in the app. */
+export const knownChallengeIdSchema = challengeIdSchema.default(DEFAULT_CHALLENGE_ID);
 
 export const newInviteInputSchema = z.object({ name: inviteSchema.shape.name, email: inviteEmailSchema, challengeId: knownChallengeIdSchema });
 export type NewInviteInput = z.infer<typeof newInviteInputSchema>;

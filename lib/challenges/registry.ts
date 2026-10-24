@@ -4,7 +4,7 @@
  * truth once seeded; the seeds decide which ids exist. Pure: no Node imports, safe anywhere.
  */
 import { DEFAULT_CHALLENGE_ID, REGISTERED_CHALLENGES, type RegisteredChallenge } from "../../challenges/index.ts";
-import { type Challenge, type ChallengeChoice, challengeSettingsSchema } from "./schema.ts";
+import { type Challenge, type ChallengeChoice, challengeSchema, challengeSettingsSchema, isArchived } from "./schema.ts";
 
 export { DEFAULT_CHALLENGE_ID };
 
@@ -24,7 +24,8 @@ function parseOne({ folder, settings }: RegisteredChallenge): Challenge {
     throw new Error(`challenges/${folder}/challenge.json is invalid: ${problems.join("; ")}`);
   }
   if (parsed.data.id !== folder) throw new Error(`challenges/${folder}/challenge.json has id "${parsed.data.id}"; it must match its folder`);
-  return { ...parsed.data, version: SEED_VERSION, updatedAt: seedUpdatedAt(parsed.data.createdOn) };
+  // The lifecycle fields take their defaults: the snapshot job builds the seed's image too.
+  return challengeSchema.parse({ ...parsed.data, version: SEED_VERSION, updatedAt: seedUpdatedAt(parsed.data.createdOn) });
 }
 
 /**
@@ -61,8 +62,9 @@ export function seedOf(id: string): Challenge {
   return challengeById(CHALLENGE_SEEDS, id);
 }
 
-/** Id and title of every challenge, the default first: what the invite dialog and CLI offer. */
+/** Id and title of every challenge still taking invites (archived ones left out), the default first: what the invite dialog and CLI offer. */
 export function choicesOf(challenges: readonly Challenge[]): readonly ChallengeChoice[] {
+  const open = challenges.filter((challenge) => !isArchived(challenge));
   const isDefault = (challenge: Challenge) => challenge.id === DEFAULT_CHALLENGE_ID;
-  return [...challenges.filter(isDefault), ...challenges.filter((challenge) => !isDefault(challenge))].map(({ id, title }) => ({ id, title }));
+  return [...open.filter(isDefault), ...open.filter((challenge) => !isDefault(challenge))].map(({ id, title }) => ({ id, title }));
 }

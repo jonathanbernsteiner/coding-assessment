@@ -21,9 +21,19 @@ const rowSchema = z.object({
   created_on: z.string(),
   updated_at: z.string(),
   version: z.number(),
+  snapshot_id: z.string().nullable(),
+  snapshot_state: z.string(),
+  snapshot_at: z.string().nullable(),
+  snapshot_error: z.string().nullable(),
+  starter_archive: z.unknown(),
+  archived_at: z.string().nullable(),
 });
 
-const ROW_COLUMNS = "id, title, role, time_limit_minutes, deadline_days, read_seconds, readme, transcription_hint, questions, created_on, updated_at, version";
+const ROW_COLUMNS =
+  "id, title, role, time_limit_minutes, deadline_days, read_seconds, readme, transcription_hint, questions, created_on, updated_at, version, " +
+  "snapshot_id, snapshot_state, snapshot_at, snapshot_error, starter_archive, archived_at";
+
+const isoOrNull = (value: string | null) => (value === null ? null : new Date(value).toISOString());
 
 function challengeOfRow(raw: unknown): Challenge {
   const row = rowSchema.parse(raw);
@@ -40,6 +50,12 @@ function challengeOfRow(raw: unknown): Challenge {
     questions: row.questions,
     version: row.version,
     updatedAt: new Date(row.updated_at).toISOString(),
+    snapshotId: row.snapshot_id,
+    snapshotState: row.snapshot_state,
+    snapshotAt: isoOrNull(row.snapshot_at),
+    snapshotError: row.snapshot_error,
+    starterArchive: row.starter_archive ?? null,
+    archivedAt: isoOrNull(row.archived_at),
   });
 }
 
@@ -57,6 +73,12 @@ function rowOf(challenge: Challenge) {
     created_on: challenge.createdOn,
     updated_at: challenge.updatedAt,
     version: challenge.version,
+    snapshot_id: challenge.snapshotId,
+    snapshot_state: challenge.snapshotState,
+    snapshot_at: challenge.snapshotAt,
+    snapshot_error: challenge.snapshotError,
+    starter_archive: challenge.starterArchive,
+    archived_at: challenge.archivedAt,
   };
 }
 
@@ -104,6 +126,10 @@ export function createSupabaseChallengeRepository(client: SupabaseClient, option
     save(challenge, expectedVersion) {
       const valid = challengeSchema.parse(challenge);
       return expectedVersion === null ? create(valid) : replace(valid, expectedVersion);
+    },
+    async delete(id) {
+      const { error } = await client.from(table).delete().eq("id", challengeIdSchema.parse(id));
+      if (error !== null) throw supabaseError("Delete challenge", error);
     },
   };
 }
