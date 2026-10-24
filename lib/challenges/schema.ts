@@ -43,6 +43,8 @@ export const challengeSettingsSchema = z
     title: z.string().trim().min(1).max(MAX_LABEL_LENGTH),
     /** The role the challenge hires for, on the company invite page. */
     role: z.string().trim().min(1).max(MAX_LABEL_LENGTH),
+    /** Who wrote the challenge: "Created by" on the Challenges page. */
+    createdBy: z.string().trim().min(1).max(MAX_LABEL_LENGTH),
     timeLimitMinutes: z.number().int().positive().max(MAX_TIME_LIMIT_MINUTES),
     /** The invite deadline: 11:59 PM PT this many days after the invite. */
     deadlineDays: z.number().int().positive().max(MAX_DEADLINE_DAYS),

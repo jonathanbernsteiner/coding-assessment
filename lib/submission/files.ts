@@ -27,7 +27,8 @@ function isShown(path: string): boolean {
   return path !== "" && !path.split("/").some((segment) => HIDDEN_SEGMENTS.has(segment));
 }
 
-function viewable(content: Buffer): string | null {
+/** The text of a file the viewers show; null for binary or oversized files. */
+export function viewable(content: Buffer): string | null {
   return content.byteLength > MAX_VIEW_FILE_BYTES || isBinary(content) ? null : content.toString("utf8");
 }
 

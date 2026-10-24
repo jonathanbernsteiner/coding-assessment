@@ -9,7 +9,8 @@ const nextConfig: NextConfig = {
   // A package-lock.json in the home folder must not be taken for the workspace root.
   turbopack: { root: import.meta.dirname },
   // Booting a challenge without its WORKSPACE_SNAPSHOT_ID_<ID> copies challenges/<id>/starter into the sandbox at runtime.
-  outputFileTracingIncludes: { "/c/[token]": ["./challenges/*/starter/**/*"] },
+  // The Challenges page shows the starter files of each challenge.
+  outputFileTracingIncludes: { "/c/[token]": ["./challenges/*/starter/**/*"], "/r/challenges/[id]": ["./challenges/*/starter/**/*"] },
 };
 
 export default nextConfig;
