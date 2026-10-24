@@ -11,17 +11,6 @@
 
 .error-text { color: var(--danger); font-size: 13px; }
 
-.review-status { display: grid; gap: 6px; }
-.review-status code { font-size: 12px; overflow-wrap: anywhere; }
-
-.overview { display: grid; gap: 16px; }
-.answer-index { margin: 0; padding-left: 0; list-style: none; display: grid; gap: 6px; }
-
-.review-code { height: 75vh; min-height: 420px; }
-.reviewer .tree-file { text-decoration: none; }
-.reviewer .tree-file[aria-current="page"] { background: var(--accent); color: var(--accent-text); }
-.code-line:target { background: #fff3c4; }
-
 .answers { display: grid; gap: 16px; }
 .answer { scroll-margin-top: 16px; }
 .answer-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; flex-wrap: wrap; }
