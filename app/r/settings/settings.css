@@ -2,7 +2,9 @@
 .settings-content { display: grid; gap: 0; align-content: start; min-width: 0; max-width: 704px; width: 100%; padding: 32px; margin: 0 auto; }
 .settings-content .dx-settings-title + .settings-intro { margin-top: 4px; }
 .settings-intro { color: var(--color-text-muted); font-size: 14px; line-height: 20px; }
-.settings-title-row { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+.settings-title-row { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; }
+.settings-title-row > div { flex: 1; min-width: 0; }
+.settings-title-row > .ui-button { flex: none; margin-top: 4px; }
 .settings-content .dx-settings-heading { padding: 24px 0 16px; }
 .settings-content .dx-settings-card { max-width: none; }
 .settings-table { margin-top: 24px; }
