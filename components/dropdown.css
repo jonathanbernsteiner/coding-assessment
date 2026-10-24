@@ -1,0 +1,36 @@
+/* The candidate side's custom dropdowns (components/dropdown.tsx, components/media/mic-select.tsx): the admin Select's look, never the system's popup. */
+.dropdown { position: relative; display: inline-flex; min-width: 0; }
+.dropdown-trigger {
+  display: inline-flex; align-items: center; justify-content: space-between; gap: 8px; min-width: 150px; max-width: 100%; height: 36px;
+  padding: 6px 10px 6px 12px; background: var(--color-surface, #fff); border: 1px solid var(--color-border-card, #d8dbdb); border-radius: var(--radius-xs, 2px);
+  font: inherit; font-size: var(--text-base, 14px); line-height: 20px; color: var(--color-text, #09090b); text-align: left; cursor: pointer;
+}
+.dropdown-trigger > .icon { width: 16px; height: 16px; flex: none; color: var(--color-text-muted, #899194); }
+.dropdown-trigger[aria-expanded="true"] { border-color: var(--color-accent, #2442d4); }
+.dropdown-trigger:focus-visible { outline: 2px solid var(--color-focus, rgb(36 66 212 / 0.5)); outline-offset: 0; border-color: var(--color-accent, #2442d4); }
+.dropdown-trigger:disabled { background: var(--color-surface-subtle, #fbfaf9); color: var(--color-text-muted, #899194); cursor: not-allowed; }
+.dropdown-value { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dropdown-list {
+  position: absolute; left: 0; top: calc(100% + 4px); z-index: 20; min-width: 100%; max-width: 320px; max-height: 320px; overflow-y: auto;
+  background: var(--color-surface, #fff); border: 1px solid var(--color-border, #ebe9e7); border-radius: var(--radius-xs, 2px);
+  box-shadow: var(--shadow-md, 0 4px 8px rgb(54 59 65 / 0.1), 0 0 1px rgb(54 59 65 / 0.3)); padding: 0; display: grid;
+}
+.dropdown-option {
+  display: flex; align-items: center; gap: 8px; min-height: 36px; padding: 0 12px; width: 100%; text-align: left;
+  background: none; border: 0; border-radius: 0; font: inherit; font-size: var(--text-base, 14px); line-height: 20px; color: var(--color-text, #09090b); cursor: pointer;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.dropdown-option:hover, .dropdown-option:focus-visible { background: var(--color-surface-muted, #f7f6f5); outline: none; }
+.dropdown-check { display: inline-grid; place-items: center; width: 16px; height: 16px; flex: none; }
+.dropdown-check .icon { width: 16px; height: 16px; }
+.dropdown-native { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; padding: 0; border: 0; opacity: 0; pointer-events: none; }
+.page .dropdown .dropdown-native { position: absolute; inset: 0; width: 100%; height: 100%; padding: 0; border: 0; opacity: 0; pointer-events: none; min-width: 0; }
+
+/* The microphone picker folded into the chevron next to "Microphone" (components/permissions/mic-chevron.tsx): the trigger is the chevron itself */
+.mic-chevron .dropdown { position: static; }
+.mic-chevron .dropdown-trigger { position: absolute; inset: 0; min-width: 0; height: 100%; padding: 0; border: 0; background: none; opacity: 0; }
+.mic-chevron .dropdown-trigger:disabled { opacity: 0; }
+.mic-chevron:has(.dropdown-trigger:focus-visible) { outline: 2px solid var(--accent); outline-offset: 1px; }
+.mic-chevron .dropdown-list { left: 0; top: calc(100% + 4px); min-width: 224px; }
+/* The record page's Mic panel: the field is as wide as the panel */
+.mic-panel .dropdown, .mic-panel .dropdown-trigger { width: 100%; min-width: 0; }

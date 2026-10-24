@@ -38,6 +38,8 @@ const linkOf = (row: unknown) => {
 
 function memberChangesRow(changes: MemberChanges): Record<string, string | null> {
   return {
+    ...(changes.name === undefined ? {} : { name: changes.name }),
+    ...(changes.email === undefined ? {} : { email: changes.email }),
     ...(changes.role === undefined ? {} : { role: changes.role }),
     ...(changes.passwordHash === undefined ? {} : { password_hash: changes.passwordHash }),
     ...(changes.lastLoginAt === undefined ? {} : { last_login_at: changes.lastLoginAt }),
@@ -79,7 +81,11 @@ function supabaseMembers(client: SupabaseClient, table: string): MemberStore {
       if (isUniqueViolation(error)) throw new MemberExistsError(`${email} is already on the team`);
       if (error !== null) throw supabaseError("Add team member", error);
     },
-    update: async (id, changes) => rowsOf("Update team member", await client.from(table).update(memberChangesRow(changes)).eq("id", id).select("id")).length === 1,
+    async update(id, changes) {
+      const result = await client.from(table).update(memberChangesRow(changes)).eq("id", id).select("id");
+      if (isUniqueViolation(result.error)) throw new MemberExistsError(`${changes.email ?? ""} is already on the team`);
+      return rowsOf("Update team member", result).length === 1;
+    },
     /** Sessions and links go with the member (on delete cascade). */
     remove: async (id) => rowsOf("Remove team member", await client.from(table).delete().eq("id", id).select("id")).length === 1,
   };
@@ -118,6 +124,10 @@ function supabaseLinks(client: SupabaseClient, table: string): LinkStore {
       const query = client.from(table).update({ used_at: at }).eq("token_hash", tokenHash).is("used_at", null).gt("expires_at", at).select("*");
       const [row, ...others] = rowsOf("Use setup link", await query);
       return row !== undefined && others.length === 0 ? linkOf(row) : null;
+    },
+    async latestOf(memberId) {
+      const row = rowOf("Read open setup link", await client.from(table).select("*").eq("member_id", memberId).is("used_at", null).order("created_at", { ascending: false }).limit(1).maybeSingle());
+      return row === null ? null : linkOf(row);
     },
   };
 }
