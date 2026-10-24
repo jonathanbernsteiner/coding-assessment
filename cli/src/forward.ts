@@ -1,5 +1,5 @@
 import { connectHost } from "./connect.ts";
-import { runSsh } from "./editor.ts";
+import { runSsh } from "./ssh-session.ts";
 import type { ClientPaths } from "./paths.ts";
 
 export interface ForwardOptions {

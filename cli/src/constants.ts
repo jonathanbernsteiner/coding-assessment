@@ -28,3 +28,5 @@ export const SERVER_ALIVE_COUNT_MAX = 4;
 export const PROXY_HIGH_WATER_BYTES = 1_048_576;
 export const PROXY_DRAIN_POLL_MS = 10;
 export const REQUEST_TIMEOUT_MS = 30_000;
+/** `code --list-extensions` answers in seconds; past this the editor's CLI is stuck. */
+export const EDITOR_CLI_TIMEOUT_MS = 60_000;

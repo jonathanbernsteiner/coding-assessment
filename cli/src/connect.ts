@@ -2,12 +2,15 @@ import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { registerKey, type Registration } from "./api.ts";
 import { writeConnection } from "./connection.ts";
 import { CLIENT_NAME, type Ide, MIN_NODE_MAJOR } from "./constants.ts";
-import { EDITOR_NAMES, openUrl, remoteFolderCommand, remoteFolderUrl, runSsh } from "./editor.ts";
+import { nodeOpenDeps } from "./editor-deps.ts";
+import { openRemoteFolder } from "./editor-open.ts";
+import { EDITORS } from "./editors.ts";
 import { ClientError } from "./errors.ts";
 import { installClient, scheduleRemoval } from "./install.ts";
 import { generateSshKeyPair, type SshKeyPair } from "./keys.ts";
 import { aliasFor, type AliasPaths, aliasPaths, type ClientPaths, pathArguments } from "./paths.ts";
 import { addHost, removeExpiredHosts } from "./ssh-config-file.ts";
+import { runSsh } from "./ssh-session.ts";
 
 const PRIVATE_DIR_MODE = 0o700;
 const PRIVATE_FILE_MODE = 0o600;
@@ -69,13 +72,10 @@ async function openIde(ide: Ide, paths: ClientPaths, alias: string, remoteDir: s
     if (process.stdin.isTTY && process.stdout.isTTY) process.exitCode = await runSsh(alias, paths.isCustomSshConfig ? paths.sshConfig : null);
     return;
   }
-  const fallback = remoteFolderCommand(ide, alias, remoteDir);
   if (paths.isCustomSshConfig) {
-    process.stdout.write(`Custom SSH config in use: point ${EDITOR_NAMES[ide]}'s remote.SSH.configFile at it, then run: ${fallback}\n`);
-    return;
+    process.stdout.write(`Custom SSH config in use: ${EDITORS[ide].name} finds ${alias} only if its remote.SSH.configFile setting points at ${paths.sshConfig}.\n`);
   }
-  process.stdout.write(`Opening ${EDITOR_NAMES[ide]} on ${remoteDir} (needs its Remote - SSH extension). If nothing opens, run: ${fallback}\n`);
-  await openUrl(remoteFolderUrl(ide, alias, remoteDir));
+  await openRemoteFolder(ide, { alias, dir: remoteDir }, nodeOpenDeps());
 }
 
 export interface ConnectedHost {

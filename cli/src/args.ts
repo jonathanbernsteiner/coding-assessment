@@ -26,7 +26,8 @@ export const USAGE = `Usage:
   ${CLIENT_NAME} disconnect [<token>]     (without a token: every Coding Assessment workspace)
 
 connect adds one marked block to ~/.ssh/config and opens your editor on the workspace.
-It records nothing on your machine and installs nothing into your editor.`;
+It records nothing on your machine. It installs nothing into your editor, except its Remote - SSH
+extension when that is missing and you say yes.`;
 
 /** Where the internal commands (proxy, expire) find the client's files; written into the SSH config by connect. */
 export interface FileOptions {
