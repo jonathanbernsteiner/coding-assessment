@@ -10,6 +10,7 @@ import { tokenHint } from "../services/common.ts";
 import { secretKeySetup } from "../settings/secret-box.ts";
 import { createSettingsRepository } from "../settings/store.ts";
 import { requestOrigin } from "./request-origin.ts";
+import { teamContacts } from "./settings-access.ts";
 
 /** The channels as this server is set up: the settings store, Resend once configured, the sealing key. */
 export function notifyDeps(): NotifyDeps {
@@ -21,6 +22,7 @@ export function notifyDeps(): NotifyDeps {
     mailer: mail.isReady ? createResendMailer({ apiKey: mail.apiKey, from: mail.from }) : null,
     secretKey: key.isReady ? key.key : null,
     fetch,
+    teamEmails: async () => (await teamContacts()).map((contact) => contact.email),
   };
 }
 

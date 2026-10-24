@@ -32,6 +32,8 @@ export interface NotifyDeps {
   /** SETTINGS_ENCRYPTION_KEY; null when not set, which keeps Slack off. */
   readonly secretKey: Buffer | null;
   readonly fetch: typeof fetch;
+  /** Who is on the team now: a chosen member who has left gets nothing. */
+  readonly teamEmails: () => Promise<readonly string[]>;
 }
 
 export const CHANNEL_TEXT = {
@@ -52,8 +54,11 @@ async function emailChannel(deps: NotifyDeps, settings: NotificationSettings, ev
   if (settings.recipients.length === 0) return result("email", "off", CHANNEL_TEXT.noRecipients);
   if (deps.mailer === null) return result("email", "off", CHANNEL_TEXT.emailOff);
   const { mailer } = deps;
+  const team = await deps.teamEmails();
+  const recipients = settings.recipients.filter((email) => team.includes(email));
+  if (recipients.length === 0) return result("email", "off", CHANNEL_TEXT.noRecipients);
   const sender = await loadEmailSettings(deps.settings);
-  const sends = await Promise.allSettled(settings.recipients.map((to) => mailer.send(teamEmail(event, to, sender, options))));
+  const sends = await Promise.allSettled(recipients.map((to) => mailer.send(teamEmail(event, to, sender, options))));
   const failures = sends.filter((send) => send.status === "rejected");
   failures.forEach((failure) => logError("Notify the team by email", failure.reason));
   return failures.length === 0 ? result("email", "sent", CHANNEL_TEXT.emailSent(sends.length)) : result("email", "failed", CHANNEL_TEXT.emailFailed);

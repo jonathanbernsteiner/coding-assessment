@@ -40,3 +40,6 @@
   .settings-split { grid-template-columns: 1fr; }
   .settings-preview { position: static; }
 }
+
+.settings-fieldset { border: 0; padding: 0; margin: 0; display: grid; gap: var(--space-4); min-width: 0; }
+.settings-check .settings-note { margin-left: auto; }

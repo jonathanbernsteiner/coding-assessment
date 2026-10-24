@@ -20,7 +20,7 @@ const SAMPLE_TOKEN = "0".repeat(64);
 
 /** Email settings: sender name, reply-to, the invitation's subject and text, with a live preview. */
 export default async function EmailSettingsPage() {
-  await requireSettingsPage("email");
+  const { canEdit } = await requireSettingsPage("email");
   const mail = mailSetup();
   const [settings, origin] = await Promise.all([loadEmailSettings(settingsRepository()), requestOrigin(loadConfig().appBaseUrl)]);
   const challenge = challengeOf(DEFAULT_CHALLENGE_ID);
@@ -34,6 +34,7 @@ export default async function EmailSettingsPage() {
         sample={sample}
         frame={INVITE_FRAME}
         senderAddress={mail.isReady ? senderAddressOf(mail.from) : null}
+        canEdit={canEdit}
       />
     </>
   );
