@@ -20,8 +20,8 @@ export const QUIETEST_SPEECH_DB = -60;
 const MIN_SYLLABLE_WINDOWS = 2;
 /** Runs of voice in a string of window marks, "1" for a voice window and "0" for any other. */
 const VOICE_RUN = new RegExp(`1{${MIN_SYLLABLE_WINDOWS},}`, "g");
-/** Less voice than this in a whole answer is noise, not something said. */
-export const MIN_SPEECH_SECONDS = 0.5;
+/** Less voice than this in a whole answer is noise, not something said; a short "Done." has about 0.4 s. */
+export const MIN_SPEECH_SECONDS = 0.25;
 
 /** The level that `share` of the windows stay under. */
 function quantile(levels: readonly number[], share: number): number {
