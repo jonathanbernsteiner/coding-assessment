@@ -42,6 +42,7 @@ export const isStale = (invite: Invite, status: BoardStatus, now: Date) =>
 
 /** Which card menu items a candidate gets; the services check the same rules again. */
 export interface MenuOffer {
+  readonly review: boolean;
   readonly copy: boolean;
   readonly resend: boolean;
   readonly extend: boolean;
@@ -54,7 +55,8 @@ export const canCopyLink = (invite: Invite, now: Date) => isOpen(invite, now);
 export const canResend = (invite: Invite, now: Date) => isOpen(invite, now) && stageOf(invite) === "not_started";
 export const canExtend = (invite: Invite) => !hasStatus(invite, "submitted");
 export const canRemove = (invite: Invite) => stageOf(invite) === "not_started";
+export const canViewReport = (invite: Invite) => hasStatus(invite, "submitted");
 
 export function menuOf(invite: Invite, now: Date): MenuOffer {
-  return { copy: canCopyLink(invite, now), resend: canResend(invite, now), extend: canExtend(invite), remove: canRemove(invite) };
+  return { review: canViewReport(invite), copy: canCopyLink(invite, now), resend: canResend(invite, now), extend: canExtend(invite), remove: canRemove(invite) };
 }

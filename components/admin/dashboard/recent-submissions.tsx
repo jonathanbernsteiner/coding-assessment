@@ -33,16 +33,18 @@ interface RecentSubmissionsProps {
 
 /** The newest submissions with their verdict (or status while there is none), and the way to all of them. */
 export function RecentSubmissions({ rows, pending, submissionsHref }: RecentSubmissionsProps) {
-  const head = (
-    <span className="dash-card-actions">
-      <Chip title={DASHBOARD_TEXT.pendingHint}>{DASHBOARD_TEXT.pendingLower(pending)}</Chip>
-      <Link className="ui-menu-trigger" href={submissionsHref} aria-label={DASHBOARD_TEXT.allSubmissions}>
-        <ArrowRightIcon />
-      </Link>
-    </span>
+  const pill = (
+    <Chip className="dash-count-pill" title={DASHBOARD_TEXT.pendingHint}>
+      {DASHBOARD_TEXT.pendingLower(pending)}
+    </Chip>
+  );
+  const arrow = (
+    <Link className="ui-menu-trigger" href={submissionsHref} aria-label={DASHBOARD_TEXT.allSubmissions}>
+      <ArrowRightIcon />
+    </Link>
   );
   return (
-    <Card title={DASHBOARD_TEXT.recent} label={DASHBOARD_TEXT.recent} actions={head} className="dash-card">
+    <Card title={DASHBOARD_TEXT.recent} badge={pill} label={DASHBOARD_TEXT.recent} actions={arrow} className="dash-card">
       {rows.length === 0 ? (
         <p className="dash-muted">{DASHBOARD_TEXT.noSubmissions}</p>
       ) : (
