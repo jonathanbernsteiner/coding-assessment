@@ -1,9 +1,15 @@
 /* Rendered Markdown from a candidate's repo: NOTES.md for reviewers, README and notes on the record page. */
 .markdown { display: grid; gap: 10px; overflow-wrap: anywhere; }
+.markdown h1 { font-size: var(--text-lg, 18px); line-height: 24px; }
+.markdown h2 { font-size: var(--text-md, 16px); line-height: 24px; }
 .markdown h1, .markdown h2, .markdown h3 { margin-top: 6px; }
 .markdown ul, .markdown ol { margin: 0; padding-left: 22px; display: grid; gap: 4px; }
-.markdown pre { margin: 0; padding: 10px 12px; background: var(--bg); border-radius: 8px; overflow-x: auto; }
-.markdown :not(pre) > code { background: var(--bg); padding: 1px 5px; border-radius: 4px; }
+.markdown pre {
+  margin: 0; padding: 10px 12px; background: var(--surface-subtle); border: 1px solid var(--border);
+  border-radius: var(--radius-surface); overflow-x: auto;
+}
+.markdown :not(pre) > code { background: var(--surface-muted); padding: 1px 5px; border-radius: var(--radius-surface); font-size: var(--text-xs, 12px); }
 .markdown table { border-collapse: collapse; }
 .markdown th, .markdown td { border: 1px solid var(--border); padding: 6px 10px; text-align: left; vertical-align: top; }
-.markdown blockquote { margin: 0; padding-left: 12px; border-left: 3px solid var(--border); color: var(--muted); }
+.markdown th { background: var(--surface-subtle); font-weight: var(--weight-medium, 500); }
+.markdown blockquote { margin: 0; padding-left: 12px; border-left: 2px solid var(--border); color: var(--muted); }
