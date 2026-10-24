@@ -146,8 +146,6 @@
 
 @media (max-width: 900px) {
   .dx-page { margin: 0; }
-  /* The row menus may clip, but the page never scrolls sideways: wide tables scroll in their wrap. */
-  .roles-page .ui-table-wrap, .challenge-submissions .ui-table-wrap { overflow-x: auto; }
   /* A menu never runs past a phone's edge. */
   .ui-menu-list { max-width: calc(100vw - 16px); }
   .dx-detail, .dx-detail[data-panel="closed"] { grid-template-columns: minmax(0, 1fr); }
