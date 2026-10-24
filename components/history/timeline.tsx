@@ -1,0 +1,40 @@
+import type { TimelineEntry, TimelineGroup } from "../../lib/history/timeline-view.ts";
+import "./timeline.css";
+
+const EMPTY = "Nothing recorded yet.";
+const TIMELINE_LABEL = "Timeline";
+
+function Entry({ entry }: { readonly entry: TimelineEntry }) {
+  return (
+    <li className="tl-entry" data-kind={entry.kind}>
+      <div className="tl-when">
+        {entry.isNewDay && entry.day !== null ? <span className="tl-day">{entry.day}</span> : null}
+        {entry.clock === null ? null : <time className="tl-clock" dateTime={entry.at ?? undefined}>{entry.clock}</time>}
+      </div>
+      <span className="tl-dot" aria-hidden="true" />
+      <div className="tl-body">
+        <p className="tl-title">{entry.title}</p>
+        {entry.detail === null ? null : <p className="tl-detail">{entry.detail}</p>}
+        {entry.note === null ? null : <p className="tl-note">{entry.note}</p>}
+      </div>
+    </li>
+  );
+}
+
+export function Timeline({ groups }: { readonly groups: readonly TimelineGroup[] }) {
+  if (groups.length === 0) return <p className="tl-empty">{EMPTY}</p>;
+  return (
+    <div className="tl" aria-label={TIMELINE_LABEL}>
+      {groups.map((group) => (
+        <section key={group.id} className="tl-group" aria-label={group.label}>
+          <h3 className="tl-label">{group.label}</h3>
+          <ol className="tl-list">
+            {group.entries.map((entry) => (
+              <Entry key={entry.key} entry={entry} />
+            ))}
+          </ol>
+        </section>
+      ))}
+    </div>
+  );
+}
