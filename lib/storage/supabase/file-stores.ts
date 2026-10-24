@@ -6,7 +6,7 @@
 import { readFile } from "node:fs/promises";
 import { inviteTokenSchema } from "../../invite/schema.ts";
 import { type ChunkParams, chunkParamsSchema } from "../../walkthrough/schema.ts";
-import { ARTIFACT_NAMES, type ArtifactName, type ArtifactStore, parseArtifactKey } from "../artifact-store.ts";
+import { ARTIFACT_NAMES, type ArtifactName, type ArtifactStore, parseArtifactKey, starterArchiveKey } from "../artifact-store.ts";
 import { type MediaStore, parseMediaKey } from "../media-store.ts";
 import { chunkFile, chunkOf, compareChunks, type RecordingStore, takeFolder } from "../recording-store.ts";
 import type { Bucket } from "./bucket.ts";
@@ -15,6 +15,7 @@ const SUBMISSIONS = "submissions";
 const RECORDINGS = "recordings";
 const MEDIA = "media";
 const OCTET_STREAM = "application/octet-stream";
+const ZIP = "application/zip";
 
 const ARTIFACT_TYPES: Readonly<Record<ArtifactName, string>> = {
   [ARTIFACT_NAMES.notes]: "text/markdown; charset=utf-8",
@@ -42,6 +43,14 @@ export function createSupabaseArtifactStore(bucket: Bucket): ArtifactStore {
     },
     get: async (key) => bucket.get(pathOf(key)),
     deleteAll: async (token) => bucket.removeAll(`${SUBMISSIONS}/${checkedToken(token)}/`),
+    // Uploaded challenge starters sit beside the submissions, under the key the record stores.
+    async putStarter(challengeId, content) {
+      const key = starterArchiveKey(challengeId);
+      await bucket.put(key, content, ZIP);
+      return { key, bytes: content.byteLength };
+    },
+    getStarter: async (challengeId) => bucket.get(starterArchiveKey(challengeId)),
+    deleteStarter: async (challengeId) => bucket.removeAll(starterArchiveKey(challengeId).replace(/[^/]+$/, "")),
   };
 }
 

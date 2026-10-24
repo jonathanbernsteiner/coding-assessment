@@ -1,6 +1,7 @@
 /** The company forms, validated at the boundary with the messages the dialogs show. */
 import { z } from "zod";
-import { DEFAULT_CHALLENGE_ID, isKnownChallenge } from "../challenges/registry.ts";
+import { DEFAULT_CHALLENGE_ID } from "../challenges/registry.ts";
+import { CHALLENGE_ID_PATTERN } from "../challenges/schema.ts";
 import {
   inviteSchema,
   inviteTokenSchema,
@@ -21,13 +22,14 @@ const NAME_MESSAGE = "Enter the candidate's name.";
 const EMAIL_MESSAGE = "Enter a valid email address.";
 const DAYS_MESSAGE = `Extra days must be ${MIN_EXTENSION_DAYS} to ${MAX_EXTENSION_DAYS}.`;
 const REASON_MESSAGE = "Give a reason for the extension.";
-const CHALLENGE_MESSAGE = "Choose an assessment from the list.";
+export const CHALLENGE_MESSAGE = "Choose an assessment from the list.";
 
 /** Invite Candidate: the email is stored trimmed and lower case, like every invite's. No challenge means the default. */
 export const inviteFormSchema = z.object({
   name: z.string(NAME_MESSAGE).trim().min(1, NAME_MESSAGE).max(MAX_NAME_LENGTH, "That name is too long."),
   email: z.string(EMAIL_MESSAGE).trim().toLowerCase().pipe(z.email(EMAIL_MESSAGE)),
-  challengeId: z.string(CHALLENGE_MESSAGE).refine(isKnownChallenge, CHALLENGE_MESSAGE).default(DEFAULT_CHALLENGE_ID),
+  // Well formed here; whether the challenge exists is the catalog's call (challenges are uploaded in the app).
+  challengeId: z.string(CHALLENGE_MESSAGE).regex(CHALLENGE_ID_PATTERN, CHALLENGE_MESSAGE).default(DEFAULT_CHALLENGE_ID),
 });
 export type InviteForm = z.infer<typeof inviteFormSchema>;
 
@@ -47,7 +49,7 @@ const SHEET_MESSAGE = "Paste or choose a CSV or TSV with a header row.";
 const MAX_SHEET_LENGTH = 200_000;
 const MAX_TOKENS = 500;
 
-/** Re-record walkthrough and Request missing video: the window in days, a reason, and whether to email the candidate. */
+/** Record the walkthrough again and Ask for the missing video: the window in days, a reason, and whether to email the candidate. */
 export const reopenFormSchema = z.object({
   kind: z.enum(REOPEN_KINDS),
   days: z.coerce.number(REOPEN_DAYS_MESSAGE).int(REOPEN_DAYS_MESSAGE).min(MIN_REOPEN_DAYS, REOPEN_DAYS_MESSAGE).max(MAX_REOPEN_DAYS, REOPEN_DAYS_MESSAGE),
@@ -65,7 +67,7 @@ export const withdrawFormSchema = z.object({
 export const detailsFormSchema = inviteFormSchema.pick({ name: true, email: true });
 export type DetailsForm = z.infer<typeof detailsFormSchema>;
 
-/** Upload candidates: the challenge, an optional section, and the pasted or chosen sheet. */
+/** Add candidates from a file: the challenge, an optional section, and the pasted or chosen sheet. */
 export const uploadFormSchema = z.object({
   challengeId: inviteFormSchema.shape.challengeId,
   section: z.string(SECTION_MESSAGE).trim().max(MAX_SECTION_LENGTH, SECTION_MESSAGE).default(""),
