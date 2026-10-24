@@ -1,0 +1,15 @@
+/* The Decision dropdown (components/decisions/decision-select.tsx): a ghost 32 px control reading the decision, its text in the chip tone. */
+.decision-select { position: relative; display: inline-grid; gap: 4px; min-width: 120px; }
+.decision-select-control .ui-select-trigger {
+  height: 32px; padding: 0 8px 0 10px; border-color: transparent; background-color: transparent; box-shadow: none;
+  font-size: 14px; line-height: 20px; color: var(--color-text);
+}
+.decision-select-control .ui-select-trigger:hover:not(:disabled), .decision-select-control .ui-select-trigger:focus, .decision-select-control .ui-select-trigger[aria-expanded="true"] {
+  background-color: var(--color-surface-subtle, #fbfaf9); border-color: var(--color-border); box-shadow: none;
+}
+.decision-select-control .ui-select-trigger:disabled { opacity: 0.6; cursor: wait; }
+.decision-select--good .ui-select-trigger { color: var(--tag-green-text, #4d6b1f); }
+.decision-select--bad .ui-select-trigger { color: var(--tag-red-text, #a02323); }
+.decision-select-error { display: block; color: var(--color-danger); font-size: 12px; line-height: 16px; white-space: normal; }
+/* In the topbar the error sits under the bar instead of stretching it */
+.decision-select--topbar .decision-select-error { position: absolute; right: 0; top: 100%; width: 260px; text-align: right; background: var(--color-surface); padding: 4px 0; z-index: 2; }
