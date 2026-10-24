@@ -8,7 +8,9 @@ import type { ChallengeChoice } from "../../../lib/challenges/schema.ts";
 import { AwaitingInvite } from "../candidate-actions/awaiting-invite.tsx";
 import { BulkUploadDialog } from "../candidate-actions/bulk-upload-dialog.tsx";
 import { pendingCandidatesOf, RemindAllDialog } from "../candidate-actions/remind-all-dialog.tsx";
-import { Toast, type ToastMessage } from "../candidate-actions/toast.tsx";
+import { showToast } from "../candidate-actions/toast-bus.ts";
+import { ToastHost } from "../candidate-actions/toast-host.tsx";
+import type { ToastMessage } from "../candidate-actions/toast.tsx";
 import { InviteDialog } from "../invite-dialog.tsx";
 import { BOARD_TEXT } from "../texts.ts";
 import { FilterMenu } from "../ui/filter-menu.tsx";
@@ -38,18 +40,17 @@ export function RoleBoard({ role, rolesHref, board, isMailReady, submissionsHref
   const [search, setSearch] = useState("");
   const [selection, setSelection] = useState<FilterSelection>({});
   const [open, setOpen] = useState<PageDialog>(null);
-  const [toast, setToast] = useState<ToastMessage | null>(null);
   const columns = filterColumns(board.columns, boardFilterOf(search, selection));
   const pending = pendingCandidatesOf(board.columns.flatMap((column) => column.cards));
   const close = () => setOpen(null);
   const done = (message: ToastMessage) => {
     setOpen(null);
-    setToast(message);
+    showToast(message);
     router.refresh();
   };
   /** The upload dialog stays open on its result (what was added, what was skipped); Close closes it. */
   const uploaded = (message: ToastMessage) => {
-    setToast(message);
+    showToast(message);
     router.refresh();
   };
 
@@ -79,7 +80,7 @@ export function RoleBoard({ role, rolesHref, board, isMailReady, submissionsHref
       {open === "invite" ? <InviteDialog isMailReady={isMailReady} challenges={challenges} onClose={close} /> : null}
       {open === "upload" ? <BulkUploadDialog challenges={challenges} onDone={uploaded} onClose={close} /> : null}
       {open === "remind" ? <RemindAllDialog candidates={pending} onDone={done} onClose={close} /> : null}
-      <Toast message={toast} onDone={() => setToast(null)} />
+      <ToastHost />
     </div>
   );
 }

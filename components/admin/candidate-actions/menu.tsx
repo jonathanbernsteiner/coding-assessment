@@ -11,7 +11,7 @@ import { FeedbackDialog } from "./feedback-dialog.tsx";
 import { ForceDeleteDialog } from "./force-delete-dialog.tsx";
 import { MENU_ICONS } from "./icons.tsx";
 import { ReopenDialog } from "./reopen-dialog.tsx";
-import { Toast } from "./toast.tsx";
+import { ToastHost } from "./toast-host.tsx";
 import { type DialogKind, useCandidateActions } from "./use-candidate-actions.ts";
 import { WithdrawDialog } from "./withdraw-dialog.tsx";
 import "./candidate-actions.css";
@@ -63,7 +63,7 @@ export function CandidateActionsMenu({ candidate, placement = "bottom-end" }: Ca
     <span className="candidate-actions" onClick={(event) => event.stopPropagation()}>
       <Menu label={BOARD_TEXT.menu(candidate.name)} items={items} placement={placement} onSelect={(id) => (isMenuChoice(id) ? actions.choose(id) : undefined)} />
       <Dialogs open={actions.open} card={candidate} close={actions.close} done={actions.done} />
-      <Toast message={actions.toast} onDone={actions.clearToast} />
+      <ToastHost />
     </span>
   );
 }

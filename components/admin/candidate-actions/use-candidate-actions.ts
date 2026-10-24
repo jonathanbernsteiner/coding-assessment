@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useCallback, useState, useTransition } from "react";
+import { useState, useTransition } from "react";
 import { resendAction } from "../../../app/r/invites/actions.ts";
 import { inviteUploadedAction } from "../../../app/r/invites/candidate-actions.ts";
 import { linkCopiedAction } from "../../../app/r/invites/history-actions.ts";
@@ -9,6 +9,7 @@ import type { CandidateCard } from "../../../lib/admin/board.ts";
 import type { MenuChoice } from "../../../lib/admin/card-menu.ts";
 import { copyText } from "../copy-text.ts";
 import { ACTIONS_TEXT, BOARD_TEXT } from "../texts.ts";
+import { showToast } from "./toast-bus.ts";
 import type { ToastMessage } from "./toast.tsx";
 
 /** The dialogs a card menu opens. */
@@ -20,9 +21,8 @@ const isDialogChoice = (choice: MenuChoice): choice is DialogKind => DIALOG_CHOI
 export function useCandidateActions(card: CandidateCard) {
   const router = useRouter();
   const [open, setOpen] = useState<DialogKind | null>(null);
-  const [toast, setToast] = useState<ToastMessage | null>(null);
   const [, startAction] = useTransition();
-  const clearToast = useCallback(() => setToast(null), []);
+  const setToast = showToast;
 
   const copyLink = () => {
     void copyText(card.link).then((isCopied) => setToast(isCopied ? { title: ACTIONS_TEXT.copy.done, detail: ACTIONS_TEXT.copy.hint } : { title: BOARD_TEXT.copyFailed(card.link) }));
@@ -48,7 +48,6 @@ export function useCandidateActions(card: CandidateCard) {
     });
 
   const choose = (choice: MenuChoice) => {
-    setToast(null);
     if (choice === "review") router.push(card.reviewHref ?? `/r/${card.reviewId}`);
     else if (choice === "copy") copyLink();
     else if (choice === "resend") resend();
@@ -62,5 +61,5 @@ export function useCandidateActions(card: CandidateCard) {
     router.refresh();
   };
 
-  return { open, close: () => setOpen(null), toast, clearToast, choose, done };
+  return { open, close: () => setOpen(null), choose, done };
 }
