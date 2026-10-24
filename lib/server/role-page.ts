@@ -23,7 +23,7 @@ function pickedCard(board: Board, candidate: unknown) {
   return board.columns.flatMap((column) => column.cards).find((card) => card.reviewId === reviewId.data) ?? null;
 }
 
-export async function rolePageData(role: Role, candidate: unknown): Promise<RolePageData> {
+export async function rolePageData(role: Pick<Role, "title">, candidate: unknown): Promise<RolePageData> {
   const { config, deps, mail, verdicts, events } = adminContext();
   const [invites, records, allVerdicts, origin, challenges] = await Promise.all([listedInvites(deps.invites), deps.transcripts.list(), verdicts.list(), requestOrigin(config.appBaseUrl), deps.challenges.list()]);
   const board = boardOf(invitesOfRole(invites, role, challenges), records, deps.now(), origin, verdictChipsOf(allVerdicts), challenges);

@@ -12,6 +12,11 @@ import type { Challenge } from "./schema.ts";
 
 export type { Role } from "../roles/schema.ts";
 
+/** A role as the pages show it: the employment type as its label ("Full Time"), everything else as stored. */
+export type RoleView = Omit<Role, "employmentType"> & { readonly employmentType: string };
+
+export const roleViewOf = (role: Role): RoleView => ({ ...role, employmentType: employmentTypeLabel(role.employmentType) });
+
 /** The seeds' first version; the day the list was written. */
 const SEED_VERSION = 1;
 const SEED_WRITTEN_AT = "2026-10-24T00:00:00.000Z";
@@ -44,9 +49,10 @@ export const ROLES_PATH = "/r/roles";
 export const rolePath = (roleId: string) => `${ROLES_PATH}/${roleId}`;
 export const roleSettingsPath = (roleId: string) => `${rolePath(roleId)}/settings`;
 
-/** The seed with this id; a page with the store at hand uses `Stores.roles.find`. */
-export function findRole(roleId: string): Role | null {
-  return ROLE_SEEDS.find((role) => role.id === roleId) ?? null;
+/** The seed with this id, as shown; a page with the store at hand uses `roleViewOf(await stores.roles.find(id))`. */
+export function findRole(roleId: string): RoleView | null {
+  const seed = ROLE_SEEDS.find((role) => role.id === roleId);
+  return seed === undefined ? null : roleViewOf(seed);
 }
 
 /** The role a challenge names, in a loaded list; null when the list has none (a stale seed list after a rename). */
@@ -55,7 +61,7 @@ export function findRoleByTitle(roles: readonly Role[], title: string): Role | n
 }
 
 /** The challenges a role hires with, in registry order. */
-export function challengesOfRole(role: Role, challenges: readonly Challenge[]): readonly Challenge[] {
+export function challengesOfRole(role: Pick<Role, "title">, challenges: readonly Challenge[]): readonly Challenge[] {
   return challenges.filter((challenge) => challenge.role === role.title);
 }
 
