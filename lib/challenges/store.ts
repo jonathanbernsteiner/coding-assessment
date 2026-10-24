@@ -1,6 +1,7 @@
 /**
- * The challenge catalog every page and service reads: the stored records (store), seeded from
- * challenges/<id>/challenge.json the first time an id is read. The registry decides which ids exist.
+ * The challenge catalog every page and service reads: the stored records, seeded from
+ * challenges/<id>/challenge.json the first time a registered id is read, plus every challenge
+ * uploaded in the app (stored records with no seed). The registry decides which ids have a seed.
  */
 import type { StorageConfig } from "../config.ts";
 import { createServiceClient } from "../storage/supabase/client.ts";
@@ -11,34 +12,51 @@ import type { Challenge, ChallengeChoice } from "./schema.ts";
 import { createSupabaseChallengeRepository } from "./supabase-repository.ts";
 
 export interface ChallengeCatalog {
-  /** The record of a registered id, seeded on first read. Throws UnknownChallengeError for any other id. */
+  /** The record of a registered id (seeded on first read) or an uploaded one. Throws UnknownChallengeError for any other id. */
   get(id: string): Promise<Challenge>;
-  /** Every registered challenge, in registry order. */
+  /** Null instead of throwing: for pages that answer "not found". */
+  find(id: string): Promise<Challenge | null>;
+  /** Every challenge: the registered ones in registry order, then the uploaded ones, newest first. Archived ones included. */
   list(): Promise<readonly Challenge[]>;
-  /** Id and title of every challenge, the default first. */
+  /** Id and title of every challenge still taking invites, the default first. */
   choices(): Promise<readonly ChallengeChoice[]>;
+  /** Stores an uploaded challenge. False when the id is taken. */
+  create(challenge: Challenge): Promise<boolean>;
   /** Replaces the record while its version still equals expectedVersion. False when someone saved first. */
   save(next: Challenge, expectedVersion: number): Promise<boolean>;
+  delete(id: string): Promise<void>;
 }
 
+const byNewest = (a: Challenge, b: Challenge) => b.createdOn.localeCompare(a.createdOn) || a.id.localeCompare(b.id);
+
 export function createChallengeCatalog(repo: ChallengeRepository): ChallengeCatalog {
-  async function get(id: string): Promise<Challenge> {
-    if (!isKnownChallenge(id)) throw new UnknownChallengeError(`Unknown challenge "${id}"`);
+  async function find(id: string): Promise<Challenge | null> {
     const stored = await repo.get(id);
     if (stored !== null) return stored;
+    if (!isKnownChallenge(id)) return null;
     const seed = challengeById(CHALLENGE_SEEDS, id);
     if (await repo.save(seed, null)) return seed;
     // Another request seeded it first: its row is the truth now.
-    const seeded = await repo.get(id);
-    if (seeded === null) throw new Error(`Challenge "${id}" could not be seeded`);
-    return seeded;
+    return repo.get(id);
   }
-  const list = () => Promise.all(REGISTERED_CHALLENGE_IDS.map(get));
+  async function get(id: string): Promise<Challenge> {
+    const found = await find(id);
+    if (found === null) throw new UnknownChallengeError(`Unknown challenge "${id}"`);
+    return found;
+  }
+  async function list(): Promise<readonly Challenge[]> {
+    const registered = await Promise.all(REGISTERED_CHALLENGE_IDS.map(get));
+    const uploaded = (await repo.list()).filter((challenge) => !isKnownChallenge(challenge.id)).toSorted(byNewest);
+    return [...registered, ...uploaded];
+  }
   return {
     get,
+    find,
     list,
     choices: async () => choicesOf(await list()),
+    create: (challenge) => repo.save(challenge, null),
     save: (next, expectedVersion) => repo.save(next, expectedVersion),
+    delete: (id) => repo.delete(id),
   };
 }
 

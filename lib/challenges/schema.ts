@@ -18,6 +18,10 @@ export const MAX_READ_SECONDS = 60;
 /** Half a minute to ten minutes per answer; the upper bound matches the walkthrough env overrides. */
 export const MIN_ANSWER_SECONDS = 30;
 export const MAX_ANSWER_SECONDS = 600;
+/** What an uploaded challenge starts with (Library Loans's values). */
+export const DEFAULT_TIME_LIMIT_MINUTES = 30;
+export const DEFAULT_DEADLINE_DAYS = 7;
+export const DEFAULT_READ_SECONDS = 20;
 /** How many questions a challenge may ask. */
 export const MAX_CONFIGURED_QUESTIONS = 12;
 /** Upper bound for the stored walkthrough and transcript schemas; far beyond a real challenge. */
@@ -85,13 +89,49 @@ export const challengeSettingsSchema = z
   .strict();
 export type ChallengeSettings = Readonly<z.infer<typeof challengeSettingsSchema>>;
 
-/** The stored record: the seed plus a version (raised by one per save, compared on save) and when it was saved. */
+/** Where a challenge's workspace image stands: queued for the snapshot job, being built, built, or failed (Retry queues it again). */
+export const SNAPSHOT_STATES = ["pending", "building", "ready", "failed"] as const;
+export type SnapshotState = (typeof SNAPSHOT_STATES)[number];
+const MAX_SNAPSHOT_ERROR_LENGTH = 500;
+
+/** The zip a challenge was uploaded with, in the artifact store; `root` is the folder prefix every path loses ("" or "my-challenge/"). */
+export const starterArchiveSchema = z
+  .object({
+    key: z.string().min(1),
+    bytes: z.number().int().nonnegative(),
+    root: z.string().refine((root) => root === "" || root.endsWith("/"), "The root prefix ends with a slash"),
+  })
+  .strict();
+export type StarterArchive = Readonly<z.infer<typeof starterArchiveSchema>>;
+
+/**
+ * The stored record: the seed plus a version (raised by one per save, compared on save) and when it
+ * was saved; then the lifecycle fields (defaults for rows and files written before they existed):
+ * the workspace image, the uploaded starter (null for a challenge whose starter is in the repo) and
+ * the archive date. An uploaded challenge starts with no questions; the form asks for at least one.
+ */
 export const challengeSchema = challengeSettingsSchema.extend({
   version: z.number().int().positive(),
   updatedAt: z.iso.datetime(),
+  questions: z.array(questionSchema).max(MAX_CONFIGURED_QUESTIONS, CHALLENGE_FORM_MESSAGES.questionCount),
+  snapshotId: z.string().min(1).nullable().default(null),
+  snapshotState: z.enum(SNAPSHOT_STATES).default("pending"),
+  /** When the state last changed; null for a record from before the job existed. */
+  snapshotAt: z.iso.datetime().nullable().default(null),
+  /** Why the last build failed, for the status chip; null otherwise. */
+  snapshotError: z.string().max(MAX_SNAPSHOT_ERROR_LENGTH).nullable().default(null),
+  starterArchive: starterArchiveSchema.nullable().default(null),
+  archivedAt: z.iso.datetime().nullable().default(null),
 });
 export type Challenge = Readonly<z.infer<typeof challengeSchema>>;
 export type ChallengeQuestion = Challenge["questions"][number];
+
+export const isArchived = (challenge: Pick<Challenge, "archivedAt">): boolean => challenge.archivedAt !== null;
+/** Invites and test runs need at least one walkthrough question. */
+export const hasQuestions = (challenge: Pick<Challenge, "questions">): boolean => challenge.questions.length > 0;
+
+/** Rename: the new title, trimmed, within the label length. */
+export const challengeTitleSchema = z.string("Enter a title.").trim().min(1, "Enter a title.").max(MAX_LABEL_LENGTH, `Keep the title under ${MAX_LABEL_LENGTH} characters.`);
 
 /** What the Configuration form saves, checked at the boundary with the messages it shows. */
 export const challengeFormSchema = z

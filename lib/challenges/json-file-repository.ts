@@ -1,4 +1,4 @@
-import { mkdir, readdir, readFile, rename, writeFile } from "node:fs/promises";
+import { mkdir, readdir, readFile, rename, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { logError } from "../log.ts";
 import { withFileLock } from "../storage/file-lock.ts";
@@ -71,5 +71,6 @@ export function createJsonFileChallengeRepository(dataDir: string): ChallengeRep
         return true;
       });
     },
+    delete: async (id) => rm(pathOf(id), { force: true }),
   };
 }
