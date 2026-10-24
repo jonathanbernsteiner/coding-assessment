@@ -9,7 +9,14 @@ export interface NavItem {
   readonly href: string | null;
   /** The paths this item owns, each with everything under it. */
   readonly paths: readonly string[];
+  /** "footer" sits at the bottom of the sidebar, above the user row (Settings). */
   readonly section: "main" | "footer";
+}
+
+/** Who the sidebar's user row shows: the name and the role label ("Owner", "Reviewer"). */
+export interface ShellActor {
+  readonly name: string;
+  readonly role: string;
 }
 
 const isUnder = (pathname: string, path: string) => pathname === path || pathname.startsWith(`${path}/`);

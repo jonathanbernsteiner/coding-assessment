@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { type KeyboardEvent, type ReactNode, useCallback, useEffect, useRef, useState } from "react";
 import { classNames } from "./class-names.ts";
 import { MoreIcon } from "./icons.tsx";
@@ -11,6 +12,8 @@ export interface MenuItem {
   readonly label: string;
   /** A 16 px icon before the label. */
   readonly icon?: ReactNode;
+  /** Opens a page instead of calling `onSelect`: the item is a link. */
+  readonly href?: string;
   /** Destructive: red, last, after a separator. */
   readonly tone?: "danger";
   /** Greyed out, with `hint` under the label saying when it becomes available. */
@@ -18,11 +21,19 @@ export interface MenuItem {
   readonly hint?: string;
 }
 
+/** Where the list opens: below the trigger at its right edge (cards, rows) or above it at the left (the sidebar's user row). */
+export type MenuPlacement = "bottom-end" | "top-start";
+
 interface MenuProps {
   /** The trigger's accessible name, e.g. "Actions for Ada Lovelace". */
   readonly label: string;
   readonly items: readonly MenuItem[];
   readonly onSelect: (id: string) => void;
+  /** What the trigger shows; the "…" icon when left out. */
+  readonly trigger?: ReactNode;
+  /** The trigger's class when it is not the "…" button, e.g. the sidebar's user row. */
+  readonly triggerClassName?: string;
+  readonly placement?: MenuPlacement;
 }
 
 function enabledItems(list: HTMLElement | null): readonly HTMLButtonElement[] {
@@ -45,35 +56,47 @@ interface MenuEntryProps {
 }
 
 function MenuEntry({ item, hasSeparator, onPick }: MenuEntryProps) {
+  const className = classNames("ui-menu-item", item.tone === "danger" && "ui-menu-item--danger");
+  const content = (
+    <>
+      {item.icon}
+      <span className="ui-menu-text">
+        {item.label}
+        {item.hint === undefined ? null : <span className="ui-menu-hint">{item.hint}</span>}
+      </span>
+    </>
+  );
   return (
     <>
       {hasSeparator ? <div className="ui-menu-separator" role="separator" /> : null}
-      <button type="button" role="menuitem" disabled={item.isDisabled} className={classNames("ui-menu-item", item.tone === "danger" && "ui-menu-item--danger")} onClick={() => onPick(item.id)}>
-        {item.icon}
-        <span className="ui-menu-text">
-          {item.label}
-          {item.hint === undefined ? null : <span className="ui-menu-hint">{item.hint}</span>}
-        </span>
-      </button>
+      {item.href !== undefined && item.isDisabled !== true ? (
+        <Link role="menuitem" href={item.href} className={className} onClick={() => onPick(item.id)}>
+          {content}
+        </Link>
+      ) : (
+        <button type="button" role="menuitem" disabled={item.isDisabled} className={className} onClick={() => onPick(item.id)}>
+          {content}
+        </button>
+      )}
     </>
   );
 }
 
-/** The "…" menu on a card or row. Opens on click, focuses its first item, closes on a choice, a click elsewhere or Escape. */
-export function Menu({ label, items, onSelect }: MenuProps) {
+/** The "…" menu on a card or row, or any trigger's menu. Opens on click, focuses its first item, closes on a choice, a click elsewhere or Escape. */
+export function Menu({ label, items, onSelect, trigger, triggerClassName, placement = "bottom-end" }: MenuProps) {
   const [isOpen, setOpen] = useState(false);
   const root = useRef<HTMLDivElement>(null);
   const list = useRef<HTMLDivElement>(null);
-  const trigger = useRef<HTMLButtonElement>(null);
+  const triggerRef = useRef<HTMLButtonElement>(null);
   const close = useCallback(() => setOpen(false), []);
   useDismiss(root, isOpen, close);
   useEffect(() => {
     if (isOpen) enabledItems(list.current)[0]?.focus();
   }, [isOpen]);
 
-  // Escape hands the focus back to the … button, so the keyboard user stays on the card.
+  // Escape hands the focus back to the trigger, so the keyboard user stays where they were.
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
-    if (event.key === "Escape") trigger.current?.focus();
+    if (event.key === "Escape") triggerRef.current?.focus();
     else moveFocus(event);
   };
 
@@ -82,10 +105,19 @@ export function Menu({ label, items, onSelect }: MenuProps) {
     onSelect(id);
   };
 
+  const isDefaultTrigger = trigger === undefined;
   return (
-    <div className="ui-menu" ref={root}>
-      <button ref={trigger} type="button" className="ui-menu-trigger" aria-haspopup="menu" aria-expanded={isOpen} aria-label={label} onClick={() => setOpen(!isOpen)}>
-        <MoreIcon />
+    <div className={classNames("ui-menu", `ui-menu--${placement}`, !isDefaultTrigger && "ui-menu--custom")} ref={root}>
+      <button
+        ref={triggerRef}
+        type="button"
+        className={isDefaultTrigger ? "ui-menu-trigger" : triggerClassName}
+        aria-haspopup="menu"
+        aria-expanded={isOpen}
+        aria-label={isDefaultTrigger ? label : undefined}
+        onClick={() => setOpen(!isOpen)}
+      >
+        {isDefaultTrigger ? <MoreIcon /> : trigger}
       </button>
       {isOpen ? (
         <div className="ui-menu-list" role="menu" aria-label={label} ref={list} onKeyDown={onKeyDown}>

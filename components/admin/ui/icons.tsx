@@ -125,3 +125,80 @@ export const BackIcon = () => (
     <path d="M19 12H5" />
   </Icon>
 );
+
+export const ChevronDownIcon = () => (
+  <Icon className={ICON_CLASS}>
+    <path d="m6 9 6 6 6-6" />
+  </Icon>
+);
+
+export const ChevronRightIcon = () => (
+  <Icon className={ICON_CLASS}>
+    <path d="m9 18 6-6-6-6" />
+  </Icon>
+);
+
+export const ChevronLeftIcon = () => (
+  <Icon className={ICON_CLASS}>
+    <path d="m15 18-6-6 6-6" />
+  </Icon>
+);
+
+/** The up-and-down chevron on the sidebar's user row. */
+export const ChevronsUpDownIcon = () => (
+  <Icon className={ICON_CLASS}>
+    <path d="m7 15 5 5 5-5" />
+    <path d="m7 9 5-5 5 5" />
+  </Icon>
+);
+
+export const CheckIcon = () => (
+  <Icon className={ICON_CLASS}>
+    <path d="M20 6 9 17l-5-5" />
+  </Icon>
+);
+
+export const LogOutIcon = () => (
+  <Icon className={ICON_CLASS}>
+    <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
+    <path d="m16 17 5-5-5-5" />
+    <path d="M21 12H9" />
+  </Icon>
+);
+
+export const PanelLeftCloseIcon = () => (
+  <Icon className={ICON_CLASS}>
+    <rect width="18" height="18" x="3" y="3" rx="2" />
+    <path d="M9 3v18" />
+    <path d="m16 15-3-3 3-3" />
+  </Icon>
+);
+
+export const PanelLeftOpenIcon = () => (
+  <Icon className={ICON_CLASS}>
+    <rect width="18" height="18" x="3" y="3" rx="2" />
+    <path d="M9 3v18" />
+    <path d="m14 9 3 3-3 3" />
+  </Icon>
+);
+
+export const UserIcon = () => (
+  <Icon className={ICON_CLASS}>
+    <circle cx="12" cy="8" r="5" />
+    <path d="M20 21a8 8 0 0 0-16 0" />
+  </Icon>
+);
+
+export const InboxIcon = () => (
+  <Icon className={ICON_CLASS}>
+    <path d="M22 12h-6l-2 3h-4l-2-3H2" />
+    <path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z" />
+  </Icon>
+);
+
+export const ArrowUpRightIcon = () => (
+  <Icon className={ICON_CLASS}>
+    <path d="M7 7h10v10" />
+    <path d="M7 17 17 7" />
+  </Icon>
+);
