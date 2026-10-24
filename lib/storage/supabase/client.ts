@@ -24,7 +24,7 @@ export function createServiceClient(options: SupabaseOptions): SupabaseClient {
   });
 }
 
-export function tableName(options: SupabaseOptions, base: "invites" | "transcripts"): string {
+export function tableName(options: SupabaseOptions, base: "invites" | "transcripts" | "verdicts" | "invite_events"): string {
   return `${options.tablePrefix ?? ""}${base}`;
 }
 

@@ -1,19 +1,26 @@
+import type { Actor } from "../../history/actor.ts";
+import { withHistory } from "../../history/logging.ts";
 import type { Stores } from "../stores.ts";
 import { createBucket } from "./bucket.ts";
 import { createServiceClient, type SupabaseOptions } from "./client.ts";
+import { createSupabaseEventRepository } from "./event-repository.ts";
 import { createSupabaseArtifactStore, createSupabaseMediaStore, createSupabaseRecordingStore } from "./file-stores.ts";
 import { createSupabaseInviteRepository } from "./invite-repository.ts";
 import { createSupabaseTranscriptRepository } from "./transcript-repository.ts";
+import { createSupabaseVerdictRepository } from "./verdict-repository.ts";
 
-/** Hosted storage: invites and transcripts in Postgres, every file in the private bucket. */
-export function createSupabaseStores(options: SupabaseOptions): Stores {
+/** Hosted storage: invites, transcripts, verdicts and history in Postgres, every file in the private bucket. */
+export function createSupabaseStores(options: SupabaseOptions, actor: Actor | null = null): Stores {
   const client = createServiceClient(options);
   const bucket = createBucket(client, options);
-  return {
+  const stores = {
     invites: createSupabaseInviteRepository(client, options),
     artifacts: createSupabaseArtifactStore(bucket),
     recordings: createSupabaseRecordingStore(bucket),
     transcripts: createSupabaseTranscriptRepository(client, options),
     media: createSupabaseMediaStore(bucket),
+    events: createSupabaseEventRepository(client, options),
+    verdicts: createSupabaseVerdictRepository(client, options),
   };
+  return withHistory(stores, actor);
 }
