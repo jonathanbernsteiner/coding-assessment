@@ -12,3 +12,6 @@ export const DEFAULT_TRANSCRIBE_MODEL = "whisper-1";
 
 /** Models whose transcription endpoint returns segment timestamps. Others yield one segment per answer. */
 export const TIMESTAMP_TRANSCRIBE_MODELS: ReadonlySet<string> = new Set(["whisper-1"]);
+
+/** Writes the two or three sentence summary of each answer on the review page (lib/transcription/summaries.ts). */
+export const DEFAULT_SUMMARY_MODEL = "gpt-4o-mini";

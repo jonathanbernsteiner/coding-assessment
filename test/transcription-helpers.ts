@@ -27,6 +27,7 @@ export function pendingAnswer(question: number, audioKey: string | null): Questi
     text: "",
     segments: [],
     error: null,
+    summary: null,
   };
 }
 
@@ -78,6 +79,7 @@ export function fakeTranscriber(failure?: Error): FakeTranscriber {
 export function transcriptionDeps(ctx: TestContext, overrides: Partial<TranscriptionDeps> = {}): TranscriptionDeps {
   return {
     invites: ctx.deps.invites,
+    challenges: ctx.deps.challenges,
     transcripts: ctx.transcripts,
     media: ctx.deps.media,
     clips: fakeCutter(ctx),

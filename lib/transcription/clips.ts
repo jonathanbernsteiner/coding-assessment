@@ -43,12 +43,12 @@ function fromWindow(window: AnswerWindow) {
 }
 
 function failed(window: AnswerWindow, error: string): QuestionTranscript {
-  return { ...fromWindow(window), status: "failed", durationSeconds: null, clips: NO_CLIPS, text: "", segments: [], error };
+  return { ...fromWindow(window), status: "failed", durationSeconds: null, clips: NO_CLIPS, text: "", segments: [], error, summary: null };
 }
 
 function notAnswered(question: number): QuestionTranscript {
   const nowhere = { take: null, startMs: null, endMs: null, endReason: null, durationSeconds: null };
-  return { question, status: "not_answered", ...nowhere, clips: NO_CLIPS, text: "", segments: [], error: null };
+  return { question, status: "not_answered", ...nowhere, clips: NO_CLIPS, text: "", segments: [], error: null, summary: null };
 }
 
 async function isSilent(ctx: CutContext, audioPath: string, length: number): Promise<boolean> {
@@ -69,7 +69,7 @@ async function cutAnswer(ctx: CutContext, window: AnswerWindow, sources: readonl
     store(ctx, silent ? null : files.audio, clipName(window.question, "audio")),
   ]);
   const status = silent ? "silent" : "pending";
-  return { ...fromWindow(window), status, durationSeconds: length, clips: { screen, camera, audio }, text: "", segments: [], error: null };
+  return { ...fromWindow(window), status, durationSeconds: length, clips: { screen, camera, audio }, text: "", segments: [], error: null, summary: null };
 }
 
 /** Every part of the answer with its take's files, or why the answer cannot be cut. */
