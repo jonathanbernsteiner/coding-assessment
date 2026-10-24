@@ -64,19 +64,12 @@ const remindedEvent = (token: string, at: string, actor: NewInviteEvent["actor"]
 export async function remindAllAction(rawTokens: unknown): Promise<RemindResult> {
   const tokens = tokenListSchema.safeParse(rawTokens);
   if (!tokens.success) return failure(ADMIN_MESSAGES.notFound);
-  return guarded("Remind all", async (context) => {
+  return guarded("Remind all", async (context, reviewer) => {
     const outcome = await remindAll(context.deps, tokens.data, await originOf(context));
     const at = context.deps.now().toISOString();
-    const reviewer = await currentReviewerOf(context);
     await appendQuietly(context.events, tokens.data.filter((token) => !outcome.failedTokens.includes(token)).map((token) => remindedEvent(token, at, reviewer)));
     return { ok: true, sent: outcome.sent, failed: outcome.failed } as const;
   });
-}
-
-/** The actor the context was built for is not kept on it; the history hook knows them, this event names them the same way. */
-async function currentReviewerOf(_context: unknown): Promise<NewInviteEvent["actor"]> {
-  const { currentReviewer } = await import("../../../lib/server/current-reviewer.ts");
-  return currentReviewer();
 }
 
 export async function bulkUploadAction(input: unknown): Promise<UploadResult> {
