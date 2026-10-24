@@ -22,9 +22,10 @@ export const dynamic = "force-dynamic";
 export default async function DashboardPage() {
   const actor = await requireReviewer(DASHBOARD_PATH);
   const { deps, mail, verdicts } = adminContext();
-  const [invites, records, allVerdicts, challenges] = await Promise.all([listedInvites(deps.invites), deps.transcripts.list(), verdicts.list(), reviewerStores().challenges.list()]);
+  const stores = reviewerStores();
+  const [invites, records, allVerdicts, challenges, storedRoles] = await Promise.all([listedInvites(deps.invites), deps.transcripts.list(), verdicts.list(), stores.challenges.list(), stores.roles.list()]);
   const now = deps.now();
-  const { roles, recent } = dashboardOf({ invites, records, now, verdicts: verdictChipsOf(allVerdicts), challenges });
+  const { roles, recent } = dashboardOf({ invites, records, now, verdicts: verdictChipsOf(allVerdicts), roles: storedRoles, challenges });
   const firstName = actor.kind === "member" ? firstNameOf(actor.member.name) : null;
   return (
     <div className="dx-page">

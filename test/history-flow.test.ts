@@ -34,7 +34,7 @@ const typesOf = (events: readonly InviteEvent[]) => events.map((event) => event.
 
 function companyDeps(mailer: AdminDeps["mailer"]): AdminDeps {
   const stores = createLocalStores(ctx.dataDir, MAX);
-  return { invites: stores.invites, challenges: stores.challenges, transcripts: stores.transcripts, mailer, settings: createJsonFileSettingsRepository(ctx.dataDir), now: ctx.clock.now };
+  return { invites: stores.invites, challenges: stores.challenges, roles: stores.roles, transcripts: stores.transcripts, mailer, settings: createJsonFileSettingsRepository(ctx.dataDir), now: ctx.clock.now };
 }
 
 describe("history written by the candidate's flow", () => {

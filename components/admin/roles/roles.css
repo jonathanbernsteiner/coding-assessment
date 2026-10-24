@@ -1,0 +1,15 @@
+.role-title-cell { display: inline-flex; align-items: center; gap: 8px; }
+.role-row-actions { display: inline-flex; align-items: center; justify-content: flex-end; gap: 8px; }
+.roles-page .ui-table th:last-child, .roles-page .ui-table td:last-child { width: 56px; }
+/* The row menu opens below the last row: the wrap must not clip it */
+.roles-page .ui-table-wrap { overflow: visible; }
+
+.role-settings { display: grid; max-width: 672px; }
+.role-settings-head { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.role-settings form { display: grid; }
+.role-settings .dx-settings-heading { padding: 24px 0; }
+.role-settings .dx-settings-actions { padding-top: 16px; }
+.role-settings .ui-card-body--flush .ui-field--row:first-child { border-top: 0; }
+.role-settings-status { padding-top: 12px; }
+.role-settings-note { color: var(--color-text-muted); font-size: 14px; line-height: 20px; }
+.role-settings-error { color: var(--color-danger); font-size: 14px; line-height: 20px; }

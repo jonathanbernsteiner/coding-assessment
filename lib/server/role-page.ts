@@ -12,7 +12,7 @@ export interface RolePageData {
   readonly isMailReady: boolean;
 }
 
-export async function rolePageData(role: Role): Promise<RolePageData> {
+export async function rolePageData(role: Pick<Role, "title">): Promise<RolePageData> {
   const { config, deps, mail, verdicts } = adminContext();
   const [invites, records, allVerdicts, origin, challenges] = await Promise.all([boardInvites(deps.invites), deps.transcripts.list(), verdicts.list(), requestOrigin(config.appBaseUrl), deps.challenges.list()]);
   const board = boardOf(invitesOfRole(invites, role, challenges), records, deps.now(), origin, verdictChipsOf(allVerdicts), challenges, mail.isReady);
