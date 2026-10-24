@@ -13,3 +13,10 @@ const loginFormatter = new Intl.DateTimeFormat("en-US", {
 export function formatLastLogin(iso: string | null): string | null {
   return iso === null ? null : loginFormatter.format(new Date(iso));
 }
+
+const joinedFormatter = new Intl.DateTimeFormat("en-US", { timeZone: DEADLINE_TIME_ZONE, month: "short", day: "numeric", year: "numeric" });
+
+/** "Sep 6, 2026", in Pacific time: the Joined column and the pending invitations' sent date. */
+export function formatJoined(iso: string): string {
+  return joinedFormatter.format(new Date(iso));
+}

@@ -9,7 +9,7 @@ export interface MemberStore {
   findByEmail(email: string): Promise<TeamMember | null>;
   /** Throws MemberExistsError when the email is taken. */
   insert(member: TeamMember): Promise<void>;
-  /** False when no such member exists. */
+  /** False when no such member exists. Throws MemberExistsError when a new email is taken. */
   update(id: string, changes: MemberChanges): Promise<boolean>;
   /** Also removes the member's sessions and links. False when no such member exists. */
   remove(id: string): Promise<boolean>;
@@ -29,6 +29,8 @@ export interface LinkStore {
   find(tokenHash: string): Promise<StoredLink | null>;
   /** Marks the link used if it is unused and unexpired, in one atomic step. Null when it was not. */
   consume(tokenHash: string, now: Date): Promise<StoredLink | null>;
+  /** The member's unused link, the newest one; null when none is open (the pending invitations' sent date). */
+  latestOf(memberId: string): Promise<StoredLink | null>;
 }
 
 /** Failed logins per key (an email or an address, both hashed), for the rate limit. */
