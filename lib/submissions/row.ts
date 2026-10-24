@@ -1,0 +1,67 @@
+/** One line of the reviewers' Submissions table: an invite that started, or one whose deadline passed. Pure. */
+import { isListed } from "../admin/find.ts";
+import { type BoardStatus, boardStatusOf } from "../admin/status.ts";
+import { challengeOf } from "../challenges/registry.ts";
+import type { Invite } from "../invite/schema.ts";
+import { stageOf } from "../invite/stage.ts";
+import { reviewIdFor } from "../review/identity.ts";
+import { sessionFacts } from "../review/session-facts.ts";
+import type { TranscriptRecord } from "../transcription/record.ts";
+import { LIST_STATUSES, type ListStatus } from "./params.ts";
+
+const isListStatus = (status: BoardStatus): status is ListStatus => (LIST_STATUSES as readonly BoardStatus[]).includes(status);
+
+export interface SubmissionListRow {
+  readonly reviewId: string;
+  readonly name: string;
+  readonly email: string;
+  readonly challengeId: string;
+  readonly challengeTitle: string;
+  readonly status: ListStatus;
+  readonly startedAt: string | null;
+  readonly submittedAt: string | null;
+  /** What the table sorts by and the date filter reads: the submit, else the start, else the deadline that passed. */
+  readonly activityAt: string;
+  readonly timeUsedMs: number | null;
+  readonly timeLimitMs: number;
+  /** Null for a candidate who never started: there is nothing to review. */
+  readonly reviewHref: string | null;
+}
+
+export interface RowSources {
+  readonly invites: readonly Invite[];
+  readonly records: readonly TranscriptRecord[];
+  /** Each challenge's clock, with the env overrides applied (challenges/clocks.ts timeLimitsWith). */
+  readonly timeLimitOf: (challengeId: string) => number;
+  readonly now: Date;
+}
+
+function rowOf(invite: Invite, status: ListStatus, sources: RowSources): SubmissionListRow {
+  const facts = sessionFacts(invite, sources.timeLimitOf(invite.challengeId), sources.now);
+  const reviewId = reviewIdFor(invite.token);
+  return {
+    reviewId,
+    name: invite.name,
+    email: invite.email,
+    challengeId: invite.challengeId,
+    challengeTitle: challengeOf(invite.challengeId).title,
+    status,
+    startedAt: facts.startedAt,
+    submittedAt: facts.submittedAt,
+    activityAt: facts.submittedAt ?? facts.startedAt ?? invite.deadline,
+    timeUsedMs: facts.timeUsedMs,
+    timeLimitMs: facts.timeLimitMs,
+    reviewHref: stageOf(invite) === "not_started" ? null : `/r/${reviewId}`,
+  };
+}
+
+/** The rows in storage order; removed candidates, "Test runs" test runs and those still only invited are left out. */
+export function submissionListRows(sources: RowSources): readonly SubmissionListRow[] {
+  const byToken = new Map(sources.records.map((record) => [record.token, record]));
+  return sources.invites
+    .filter(isListed)
+    .flatMap((invite) => {
+      const status = boardStatusOf(invite, byToken.get(invite.token) ?? null, sources.now);
+      return isListStatus(status) ? [rowOf(invite, status, sources)] : [];
+    });
+}

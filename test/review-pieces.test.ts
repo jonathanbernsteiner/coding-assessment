@@ -4,7 +4,7 @@ import { reviewIdFor, walkthroughVersionOf } from "../lib/review/identity.ts";
 import { formatMinutes, sessionFacts } from "../lib/review/session-facts.ts";
 import { submissionStatus } from "../lib/review/status.ts";
 import { parseRange } from "../lib/server/byte-range.ts";
-import { findInviteByReviewId, submissionRows } from "../lib/server/review-page.ts";
+import { findInviteByReviewId } from "../lib/server/review-page.ts";
 import { answerSlots as slotsFor, takesWithAnswers } from "../lib/transcription/answer-windows.ts";
 import { formatTimestamp } from "../lib/transcription/timestamps.ts";
 import type { Walkthrough } from "../lib/walkthrough/schema.ts";
@@ -19,30 +19,29 @@ afterEach(() => ctx?.cleanup());
 
 const stores = () => ({ invites: ctx.deps.invites, transcripts: ctx.transcripts });
 
-describe("submission list", () => {
-  it("shows started invites newest first with their status", async () => {
+describe("review page lookups and status", () => {
+  it("finds a started invite by its review id, and nothing for an unknown one", async () => {
     ctx = await createTestContext();
-    await ctx.newInvite(); // never opened: not a submission
-    const running = await ctx.newInvite();
-    await bootAndEnter(ctx.deps, running.token);
-    ctx.clock.advance(MINUTE_MS);
+    await ctx.newInvite(); // never opened: no review page
     const code = await submittedInvite(ctx, 0);
-    ctx.clock.advance(MINUTE_MS);
-    const recorded = await submittedInvite(ctx);
-    ctx.clock.advance(MINUTE_MS);
-    const transcribed = await submittedInvite(ctx);
-    await transcribeWalkthrough(transcriptionDeps(ctx), transcribed, "auto");
-
-    const rows = await submissionRows(stores());
-    expect(rows.map((row) => [row.id, row.status])).toEqual([
-      [reviewIdFor(transcribed), "transcribed"],
-      [reviewIdFor(recorded), "walkthrough_done"],
-      [reviewIdFor(code), "submitted"],
-      [reviewIdFor(running.token), "in_progress"],
-    ]);
-    expect(rows[0]).toMatchObject({ name: "Ada Lovelace", email: "ada@example.com", transcriptionFailed: false });
     expect((await findInviteByReviewId(stores(), reviewIdFor(code)))?.token).toBe(code);
     expect(await findInviteByReviewId(stores(), "0".repeat(24))).toBeNull();
+  });
+
+  it("tells the four stages of a submission apart", async () => {
+    ctx = await createTestContext();
+    const running = await ctx.newInvite();
+    await bootAndEnter(ctx.deps, running.token);
+    const code = await submittedInvite(ctx, 0);
+    const recorded = await submittedInvite(ctx);
+    const transcribed = await submittedInvite(ctx);
+    await transcribeWalkthrough(transcriptionDeps(ctx), transcribed, "auto");
+    const statusOf = async (token: string) => {
+      const invite = await ctx.deps.invites.findByToken(token);
+      if (invite === null) throw new Error("missing");
+      return submissionStatus(invite, await ctx.transcripts.get(token));
+    };
+    expect(await Promise.all([running.token, code, recorded, transcribed].map(statusOf))).toEqual(["in_progress", "submitted", "walkthrough_done", "transcribed"]);
   });
 
   it("counts a transcript of an older walkthrough as not transcribed", async () => {
