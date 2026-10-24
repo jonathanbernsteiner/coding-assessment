@@ -4,6 +4,7 @@
  * live or by the backfill, stores it once.
  */
 import { z } from "zod";
+import { DECISIONS } from "../decisions/schema.ts";
 import { inviteTokenSchema, MAX_EXTENSION_DAYS, MAX_EXTENSION_REASON_LENGTH, MIN_EXTENSION_DAYS, SUBMIT_REASONS } from "../invite/schema.ts";
 import { MAX_VERDICT_NOTE_LENGTH, VERDICT_DECISIONS } from "../verdicts/schema.ts";
 import { actorSchema } from "./actor.ts";
@@ -52,6 +53,8 @@ export const inviteEventSchema = z.discriminatedUnion("type", [
     /** True when the reviewer changed a verdict they had given before. */
     isEdit: z.boolean(),
   }),
+  /** The team's Pending / Advance / Reject on the submission (lib/decisions). */
+  z.object({ ...base, type: z.literal("decision"), decision: z.enum(DECISIONS) }),
 ]);
 export type InviteEvent = z.infer<typeof inviteEventSchema>;
 export type InviteEventType = InviteEvent["type"];

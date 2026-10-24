@@ -5,19 +5,19 @@ import {
   DATE_RANGE_KEYS,
   DATE_RANGES,
   type DateRange,
+  DECISION_FILTERS,
+  type DecisionFilter,
   DEFAULT_QUERY,
   LIST_SEPARATOR,
   LIST_STATUSES,
   type ListStatus,
-  NO_VERDICT,
   PAGE_SIZE,
   SORT_ORDERS,
   type SortOrder,
   type SubmissionsQuery,
-  VERDICT_FILTERS,
-  type VerdictFilter,
 } from "./params.ts";
 import type { SubmissionListRow } from "./row.ts";
+import { type TileCounts, tileCounts, tileMatches, TILES } from "./tiles.ts";
 
 const MAX_SEARCH_LENGTH = 200;
 const DAY_MS = 86_400_000;
@@ -31,16 +31,17 @@ function tickedList<T extends string>(isKnown: (value: string) => value is T) {
 }
 
 const isListStatus = (value: string): value is ListStatus => (LIST_STATUSES as readonly string[]).includes(value);
-const isVerdictFilter = (value: string): value is VerdictFilter => (VERDICT_FILTERS as readonly string[]).includes(value);
+const isDecisionFilter = (value: string): value is DecisionFilter => (DECISION_FILTERS as readonly string[]).includes(value);
 const isChallengeId = (value: string): value is string => isKnownChallenge(value);
 
 /** Anything unreadable falls back to its default: a hand-edited URL never breaks the page. */
 const submissionsQuerySchema = z.object({
   q: z.string().trim().max(MAX_SEARCH_LENGTH).catch(DEFAULT_QUERY.q),
   status: tickedList(isListStatus),
-  verdict: tickedList(isVerdictFilter),
+  decision: tickedList(isDecisionFilter),
   challenge: tickedList(isChallengeId),
   date: z.enum(DATE_RANGE_KEYS).catch(DEFAULT_QUERY.date),
+  tile: z.enum(TILES).catch(DEFAULT_QUERY.tile),
   sort: z.enum(SORT_ORDERS).catch(DEFAULT_QUERY.sort),
   page: z.coerce.number().int().min(1).catch(DEFAULT_QUERY.page),
 });
@@ -63,12 +64,6 @@ function withinRange(row: SubmissionListRow, range: DateRange, now: Date): boole
   return days === null || Date.parse(row.activityAt) >= now.getTime() - days * DAY_MS;
 }
 
-/** The row's verdict summary as the filter names it. */
-const verdictOf = (row: SubmissionListRow): VerdictFilter => {
-  const key = row.verdict?.key ?? NO_VERDICT;
-  return isVerdictFilter(key) ? key : NO_VERDICT;
-};
-
 /** Nothing ticked lets every value through. */
 const isTicked = <T extends string>(ticked: readonly T[], value: T) => ticked.length === 0 || ticked.includes(value);
 
@@ -76,9 +71,10 @@ function matches(row: SubmissionListRow, query: SubmissionsQuery, now: Date): bo
   return (
     matchesSearch(row, query.q) &&
     isTicked(query.status, row.status) &&
-    isTicked(query.verdict, verdictOf(row)) &&
+    isTicked(query.decision, row.decision) &&
     isTicked(query.challenge, row.challengeId) &&
-    withinRange(row, query.date, now)
+    withinRange(row, query.date, now) &&
+    tileMatches(row, query.tile)
   );
 }
 
@@ -92,6 +88,8 @@ export interface SubmissionsPage {
   /** 1-based positions of the first and last row shown; both 0 when nothing matches. */
   readonly from: number;
   readonly to: number;
+  /** What each status tile would show, counted over the whole list before any search, filter or tile. */
+  readonly counts: TileCounts;
 }
 
 const byActivity = (order: SortOrder) => (a: SubmissionListRow, b: SubmissionListRow) => {
@@ -99,12 +97,12 @@ const byActivity = (order: SortOrder) => (a: SubmissionListRow, b: SubmissionLis
   return order === "newest" ? newestFirst : -newestFirst;
 };
 
-/** Filters, sorts by date and cuts out one page of PAGE_SIZE rows. */
+/** Filters (search, tick boxes, date range, tile), sorts by date and cuts out one page of PAGE_SIZE rows. */
 export function querySubmissions(rows: readonly SubmissionListRow[], query: SubmissionsQuery, now: Date): SubmissionsPage {
   const matching = rows.filter((row) => matches(row, query, now)).toSorted(byActivity(query.sort));
   const pageCount = Math.max(1, Math.ceil(matching.length / PAGE_SIZE));
   const page = Math.min(query.page, pageCount);
   const start = (page - 1) * PAGE_SIZE;
   const shown = matching.slice(start, start + PAGE_SIZE);
-  return { rows: shown, total: matching.length, page, pageCount, from: shown.length === 0 ? 0 : start + 1, to: start + shown.length };
+  return { rows: shown, total: matching.length, page, pageCount, from: shown.length === 0 ? 0 : start + 1, to: start + shown.length, counts: tileCounts(rows) };
 }

@@ -2,10 +2,10 @@ import type { ChallengeChoice } from "../../lib/challenges/schema.ts";
 import { isFiltered, SUBMISSIONS_PATH, type SubmissionsQuery } from "../../lib/submissions/params.ts";
 import type { SubmissionsPage } from "../../lib/submissions/query.ts";
 import { ButtonLink } from "../admin/ui/button.tsx";
-import { Card } from "../admin/ui/card.tsx";
 import { EmptyState } from "../admin/ui/empty-state.tsx";
 import { PageHeader } from "../admin/ui/page-header.tsx";
 import { Pagination } from "./pagination.tsx";
+import { StatusTiles } from "./status-tiles.tsx";
 import { SubmissionsTable } from "./submissions-table.tsx";
 import { SubmissionsToolbar } from "./submissions-toolbar.tsx";
 import { SUBMISSIONS_TEXT as TEXT } from "./texts.ts";
@@ -26,16 +26,30 @@ function Empty({ query, invitesHref }: Pick<SubmissionsViewProps, "query" | "inv
   return <EmptyState title={TEXT.emptyTitle} text={TEXT.emptyText} action={<ButtonLink href={invitesHref}>{TEXT.invites}</ButtonLink>} />;
 }
 
-/** The Submissions page: header, search and filters, the table (or why it is empty), and the pages. */
+/** The Submissions page as one column: topbar, toolbar, the status tiles, the table edge to edge (or why it is empty), and the footer. */
 export function SubmissionsView({ query, result, challenges, invitesHref }: SubmissionsViewProps) {
   return (
     <div className="submissions-page">
-      <PageHeader title={TEXT.title} subtitle={TEXT.count(result.total)} actions={<ButtonLink href={invitesHref}>{TEXT.invites}</ButtonLink>} />
+      <PageHeader
+        title={TEXT.title}
+        actions={
+          <ButtonLink href={invitesHref} size="sm">
+            {TEXT.invites}
+          </ButtonLink>
+        }
+      />
       <SubmissionsToolbar query={query} challenges={challenges} />
-      <Card padding="none" className="submissions-card">
-        {result.total === 0 ? <Empty query={query} invitesHref={invitesHref} /> : <SubmissionsTable rows={result.rows} query={query} />}
-        <Pagination query={query} result={result} />
-      </Card>
+      <StatusTiles query={query} counts={result.counts} />
+      <div className="submissions-body">
+        {result.total === 0 ? (
+          <div className="submissions-empty">
+            <Empty query={query} invitesHref={invitesHref} />
+          </div>
+        ) : (
+          <SubmissionsTable rows={result.rows} />
+        )}
+      </div>
+      {result.total === 0 ? null : <Pagination query={query} result={result} />}
     </div>
   );
 }

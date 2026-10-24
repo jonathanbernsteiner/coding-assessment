@@ -3,6 +3,7 @@ import { NO_VERDICTS, type VerdictChip } from "../admin/board.ts";
 import { isListed } from "../admin/find.ts";
 import { type BoardStatus, boardStatusOf } from "../admin/status.ts";
 import { challengeOf } from "../challenges/registry.ts";
+import { DEFAULT_DECISION, type DecisionKey } from "../decisions/schema.ts";
 import type { Invite } from "../invite/schema.ts";
 import { stageOf } from "../invite/stage.ts";
 import { reviewIdFor } from "../review/identity.ts";
@@ -32,6 +33,10 @@ export interface SubmissionListRow {
   readonly verdict: VerdictChip | null;
   /** Who gave those verdicts, each once; empty before the first. */
   readonly reviewers: readonly string[];
+  /** The team's decision: Pending until someone sets Advance or Reject. */
+  readonly decision: DecisionKey;
+  /** True once the code is in: the Decision dropdown shows, and the review opens. */
+  readonly hasSubmission: boolean;
 }
 
 export interface RowSources {
@@ -44,7 +49,12 @@ export interface RowSources {
   readonly verdicts?: ReadonlyMap<string, VerdictChip>;
   /** Reviewer names by invite token (reviewers.ts). */
   readonly reviewers?: ReadonlyMap<string, readonly string[]>;
+  /** Decisions by invite token (lib/decisions/service.ts decisionsByToken). */
+  readonly decisions?: ReadonlyMap<string, DecisionKey>;
 }
+
+const NO_DECISIONS: ReadonlyMap<string, DecisionKey> = new Map();
+const SUBMITTED_STATUSES: readonly ListStatus[] = ["video_missing", "submitted", "transcribed"];
 
 function rowOf(invite: Invite, status: ListStatus, sources: RowSources): SubmissionListRow {
   const facts = sessionFacts(invite, sources.timeLimitOf(invite.challengeId), sources.now);
@@ -64,6 +74,8 @@ function rowOf(invite: Invite, status: ListStatus, sources: RowSources): Submiss
     reviewHref: stageOf(invite) === "not_started" ? null : `/r/${reviewId}`,
     verdict: (sources.verdicts ?? NO_VERDICTS).get(invite.token) ?? null,
     reviewers: (sources.reviewers ?? NO_REVIEWERS).get(invite.token) ?? [],
+    decision: (sources.decisions ?? NO_DECISIONS).get(invite.token) ?? DEFAULT_DECISION,
+    hasSubmission: SUBMITTED_STATUSES.includes(status),
   };
 }
 
