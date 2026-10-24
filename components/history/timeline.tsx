@@ -1,8 +1,6 @@
 import type { TimelineEntry, TimelineGroup } from "../../lib/history/timeline-view.ts";
+import { HISTORY_TEXT } from "./texts.ts";
 import "./timeline.css";
-
-const EMPTY = "Nothing recorded yet.";
-const TIMELINE_LABEL = "Timeline";
 
 function Entry({ entry }: { readonly entry: TimelineEntry }) {
   return (
@@ -22,9 +20,9 @@ function Entry({ entry }: { readonly entry: TimelineEntry }) {
 }
 
 export function Timeline({ groups }: { readonly groups: readonly TimelineGroup[] }) {
-  if (groups.length === 0) return <p className="tl-empty">{EMPTY}</p>;
+  if (groups.length === 0) return <p className="tl-empty">{HISTORY_TEXT.empty}</p>;
   return (
-    <div className="tl" aria-label={TIMELINE_LABEL}>
+    <div className="tl" aria-label={HISTORY_TEXT.timeline}>
       {groups.map((group) => (
         <section key={group.id} className="tl-group" aria-label={group.label}>
           <h3 className="tl-label">{group.label}</h3>
