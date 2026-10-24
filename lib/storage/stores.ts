@@ -1,6 +1,7 @@
 import { createChallengeStore, type ChallengeCatalog } from "../challenges/store.ts";
 import type { StorageConfig } from "../config.ts";
 import type { Actor } from "../history/actor.ts";
+import { createRoleStore, type RoleCatalog } from "../roles/store.ts";
 import { withHistory } from "../history/logging.ts";
 import type { ArtifactStore } from "./artifact-store.ts";
 import type { EventRepository } from "./event-repository.ts";
@@ -34,6 +35,8 @@ export interface Stores {
   readonly decisions: DecisionRepository;
   /** The challenge settings, seeded from challenges/<id>/challenge.json and edited in the app. */
   readonly challenges: ChallengeCatalog;
+  /** The roles, seeded from challenges/roles.json and added to or edited in the app. */
+  readonly roles: RoleCatalog;
 }
 
 /**
@@ -51,6 +54,7 @@ export function createLocalStores(dataDir: string, actor: Actor | null = null): 
     verdicts: createJsonFileVerdictRepository(dataDir),
     decisions: createJsonFileDecisionRepository(dataDir),
     challenges: createChallengeStore({ backend: "local", dataDir }),
+    roles: createRoleStore({ backend: "local", dataDir }),
   };
   return withHistory(stores, actor);
 }

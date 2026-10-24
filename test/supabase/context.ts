@@ -30,6 +30,7 @@ export async function createSupabaseTestContext(options: FakeGatewayOptions = {}
   return {
     deps,
     transcripts: stores.transcripts,
+    roles: stores.roles,
     dataDir,
     clock,
     fake,

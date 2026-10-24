@@ -27,6 +27,8 @@ export interface RoleSummary {
   readonly title: string;
   readonly chips: readonly string[];
   readonly href: string;
+  /** False once marked as filled: the row shows Filled instead of Open. */
+  readonly isOpen: boolean;
   /** Submitted and still without a verdict: the decisions waiting on the team. */
   readonly pending: number;
   readonly funnel: RoleFunnel;
@@ -75,6 +77,7 @@ function roleSummaryOf(role: Role, classified: readonly Classified[], verdicts: 
     title: role.title,
     chips: roleChipsOf(role),
     href: rolePath(role.id),
+    isOpen: role.isOpen,
     pending: submitted.filter(({ invite }) => !verdicts.has(invite.token)).length,
     funnel: {
       invited: ofRole.length,
