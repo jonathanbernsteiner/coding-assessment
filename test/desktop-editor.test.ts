@@ -25,6 +25,7 @@ describe("connecting a desktop editor", () => {
     expect(connection).toEqual({
       user: "ubuntu",
       remoteDir: repoDirOf("library-loans"),
+      readmePath: "/vercel/sandbox/library-loans/README.md",
       ...fakeSsh("sbx-1"),
       endsAt: new Date(START.getTime() + 3 * MINUTE_MS + TIME_LIMIT_MS).toISOString(),
     });

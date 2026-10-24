@@ -7,9 +7,16 @@
  */
 import { OPENVSCODE_DIR } from "./config.ts";
 
+/**
+ * No built-in chat in the browser editor: VS Code's "Build with Agent" panel and its title
+ * bar button stay hidden. The "Do you trust the authors" prompt stays. On first load
+ * the folder's README (the task) opens rendered instead of the Welcome tab: VS Code
+ * honours "readme" only as a default or user setting, which configurationDefaults is.
+ */
 export const OPENVSCODE_DEFAULT_SETTINGS = {
   "chat.disableAIFeatures": true,
   "workbench.secondarySideBar.defaultVisibility": "hidden",
+  "workbench.startupEditor": "readme",
 } as const;
 
 const WORKBENCH_JS = `${OPENVSCODE_DIR}/out/vs/code/browser/workbench/workbench.js`;

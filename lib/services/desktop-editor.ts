@@ -1,4 +1,5 @@
 import { repoDirOf } from "../../workspace/config.ts";
+import { challengeOf } from "../challenges/registry.ts";
 import { SANDBOX_USER } from "../../workspace/ssh/config.ts";
 import { hasStatus, type Invite } from "../invite/schema.ts";
 import { endsAtMs } from "../invite/timer.ts";
@@ -13,6 +14,8 @@ import { syncInvite } from "./sync.ts";
 export interface DesktopConnection {
   readonly user: string;
   readonly remoteDir: string;
+  /** The challenge's README in the repo: the client opens it with the folder, so the task shows first. */
+  readonly readmePath: string;
   readonly bridgeUrl: string;
   readonly hostKey: string;
   /** When the clock runs out; the client removes its SSH entry after this. */
@@ -46,9 +49,11 @@ export async function connectDesktopEditor(deps: Deps, token: string, publicKey:
   const entered = await enterWorkspace(deps, token);
   const startedAt = hasStatus(entered, "active") ? entered.state.startedAt : null;
   if (startedAt === null) throw new UserFacingError(USER_MESSAGES.enterFailed);
+  const remoteDir = repoDirOf(entered.challengeId);
   return {
     user: SANDBOX_USER,
-    remoteDir: repoDirOf(entered.challengeId),
+    remoteDir,
+    readmePath: `${remoteDir}/${challengeOf(entered.challengeId).readme}`,
     bridgeUrl: workspace.ssh.bridgeUrl,
     hostKey: workspace.ssh.hostKey,
     endsAt: new Date(endsAtMs(startedAt, deps.timeLimitMsOf(entered.challengeId))).toISOString(),

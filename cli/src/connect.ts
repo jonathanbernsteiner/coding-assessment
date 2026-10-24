@@ -61,13 +61,14 @@ function summary(paths: ClientPaths, alias: string, registration: Registration, 
     `Connected: your Coding Assessment workspace is "${alias}" in ${paths.sshConfig}, until ${registration.endsAt.toLocaleTimeString()}.`,
     `  Terminal:   ${sshCommand}`,
     `  Folder:     ${registration.remoteDir}`,
+    ...(registration.readmePath === null ? [] : [`  Task:       ${registration.readmePath}`]),
     `  Disconnect: "${process.execPath}" "${mainPath}" disconnect`,
     "Nothing on this machine is recorded. The entry removes itself when your time is up.",
     "",
   ].join("\n");
 }
 
-async function openIde(ide: Ide, paths: ClientPaths, alias: string, remoteDir: string): Promise<void> {
+async function openIde(ide: Ide, paths: ClientPaths, alias: string, registration: Registration): Promise<void> {
   if (ide === "ssh") {
     if (process.stdin.isTTY && process.stdout.isTTY) process.exitCode = await runSsh(alias, paths.isCustomSshConfig ? paths.sshConfig : null);
     return;
@@ -75,7 +76,7 @@ async function openIde(ide: Ide, paths: ClientPaths, alias: string, remoteDir: s
   if (paths.isCustomSshConfig) {
     process.stdout.write(`Custom SSH config in use: ${EDITORS[ide].name} finds ${alias} only if its remote.SSH.configFile setting points at ${paths.sshConfig}.\n`);
   }
-  await openRemoteFolder(ide, { alias, dir: remoteDir }, nodeOpenDeps());
+  await openRemoteFolder(ide, { alias, dir: registration.remoteDir, readme: registration.readmePath }, nodeOpenDeps());
 }
 
 export interface ConnectedHost {
@@ -99,5 +100,5 @@ export async function connectHost(paths: ClientPaths, token: string, server: str
 /** connect: the SSH alias, then the chosen editor on the repo folder. */
 export async function connect(paths: ClientPaths, options: ConnectOptions): Promise<void> {
   const { alias, registration } = await connectHost(paths, options.token, options.server);
-  await openIde(options.ide, paths, alias, registration.remoteDir);
+  await openIde(options.ide, paths, alias, registration);
 }

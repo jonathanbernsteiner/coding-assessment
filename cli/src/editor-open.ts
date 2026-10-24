@@ -7,6 +7,8 @@ import { ClientError } from "./errors.ts";
 export interface RemoteFolder {
   readonly alias: string;
   readonly dir: string;
+  /** The task's README in the folder, opened with it so it shows first; null opens the folder alone. */
+  readonly readme: string | null;
 }
 
 export interface OpenDeps {
@@ -20,7 +22,14 @@ export interface OpenDeps {
 
 const YES = /^(y|yes)?$/i;
 
-export const openArguments = (folder: RemoteFolder): readonly string[] => ["--new-window", "--remote", `ssh-remote+${folder.alias}`, folder.dir];
+/** One call opens the folder and its README in the same remote window. */
+export const openArguments = (folder: RemoteFolder): readonly string[] => [
+  "--new-window",
+  "--remote",
+  `ssh-remote+${folder.alias}`,
+  folder.dir,
+  ...(folder.readme === null ? [] : [folder.readme]),
+];
 const installArguments = (ide: DesktopIde): readonly string[] => ["--install-extension", EDITORS[ide].remoteSshExtension];
 
 /** A command to paste into the candidate's shell (PowerShell on Windows), always with the CLI's full path. */

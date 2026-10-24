@@ -51,10 +51,11 @@ export function idePatches(challenge: Pick<Challenge, "id" | "readme">): readonl
       count: COOKIE_COUNT,
     },
     {
-      // The image's patch (vscode-defaults.ts) left `{...JSON.parse(x),configurationDefaults:{` here.
+      // The image's patch (vscode-defaults.ts) left `{...JSON.parse(x),configurationDefaults:{…}` here.
+      // The IDE's settings go after the image's, so they win (its "readme" start becomes "none").
       file: WORKBENCH_JS,
-      anchor: String.raw`(\{\.\.\.JSON\.parse\(\w+\),)(configurationDefaults:\{)`,
-      replacement: `$1defaultLayout:${defaultLayoutJs(firstFile)},$2${settingsEntries},`,
+      anchor: String.raw`(\{\.\.\.JSON\.parse\(\w+\),)configurationDefaults:(\{[^{}]*\})`,
+      replacement: `$1defaultLayout:${defaultLayoutJs(firstFile)},configurationDefaults:{...$2,${settingsEntries}}`,
       count: 1,
     },
   ];
