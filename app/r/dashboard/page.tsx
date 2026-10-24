@@ -7,6 +7,7 @@ import { listedInvites } from "../../../lib/admin/find.ts";
 import { ADMIN_NAV } from "../../../lib/admin/nav.ts";
 import { COMPANY } from "../../../lib/assessment.ts";
 import { challengeChoices } from "../../../lib/challenges/registry.ts";
+import { firstNameOf } from "../../../lib/dashboard/cards.ts";
 import { ROLES_PATH } from "../../../lib/challenges/roles.ts";
 import { adminContext } from "../../../lib/server/admin-context.ts";
 import { REVIEWER_HOME } from "../../../lib/server/reviewer-auth.ts";
@@ -19,7 +20,7 @@ const navHref = (id: string) => ADMIN_NAV.find((item) => item.id === id)?.href ?
 
 /** The admin home: shortcuts, every role's funnel and the newest submissions. */
 export default async function DashboardPage() {
-  await requireReviewer(DASHBOARD_PATH);
+  const actor = await requireReviewer(DASHBOARD_PATH);
   const { deps, mail } = adminContext();
   const [invites, records] = await Promise.all([listedInvites(deps.invites), deps.transcripts.list()]);
   const { roles, recent } = dashboardOf({ invites, records, now: deps.now() });
@@ -28,7 +29,7 @@ export default async function DashboardPage() {
     <div className="dashboard">
       <header className="dash-hero">
         <h1>{COMPANY}</h1>
-        <p>{DASHBOARD_TEXT.welcome(null)}</p>
+        <p>{DASHBOARD_TEXT.welcome(actor.kind === "member" ? firstNameOf(actor.member.name) : null)}</p>
       </header>
       <QuickActions challenges={challengeChoices()} isMailReady={mail.isReady} challengesHref={navHref("challenges")} rolesHref={ROLES_PATH} />
       <div className="dash-grid">
