@@ -82,6 +82,14 @@ async function workInWorkspace(env: ClientEnv, alias: string, times: Map<string,
   check(log.includes("notes over ssh") && log.includes("starter"), `commit made over SSH: ${log.trim().replace(/\n/g, " | ")}`);
 }
 
+/** The task the editors open with the folder (VS Code and Cursor get it in the same --remote call). */
+async function checkReadme(env: ClientEnv, alias: string, connected: string): Promise<void> {
+  const readme = /^\s*Task:\s+(\S+)$/m.exec(connected)?.[1] ?? null;
+  check(readme === `${REPO_DIR}/README.md`, `connect names the README it opens with the folder: ${readme ?? "none"}`);
+  const found = await ssh(env, alias, `test -f ${REPO_DIR}/README.md && head -1 ${REPO_DIR}/README.md`);
+  check(found.trim().length > 0, `that README is in the workspace: "${found.trim()}"`);
+}
+
 async function checkForward(env: ClientEnv, alias: string, token: string, origin: string): Promise<void> {
   await ssh(env, alias, `nohup python -m http.server ${FORWARD_PORT} --directory ${REPO_DIR} >/tmp/http.log 2>&1 </dev/null & exit 0`);
   const forward = startForward(env, [token, "--port", String(FORWARD_PORT), "--server", origin]);
@@ -101,6 +109,7 @@ async function runFlow(deps: Deps, env: ClientEnv, target: Target, token: string
 
   const connected = await timed(times, "connect", () => runClient(env, ["connect", token, "--ide", "ssh", "--server", origin]));
   check(connected.includes(alias), `connect wrote the alias ${alias}`);
+  await checkReadme(env, alias, connected);
   check((await clockOf(deps, token)) !== null, "the first connect started the clock");
   await workInWorkspace(env, alias, times);
   await checkForward(env, alias, token, origin);
