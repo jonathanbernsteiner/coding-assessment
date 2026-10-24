@@ -1,9 +1,10 @@
+import { UnknownChallengeError } from "../challenges/registry.ts";
 import { candidateLink } from "../invite/new-invite.ts";
 import type { Invite } from "../invite/schema.ts";
 import { createInvite } from "../services/create-invite.ts";
 import type { AdminDeps } from "./deps.ts";
 import { ADMIN_MESSAGES, AdminError } from "./errors.ts";
-import type { InviteForm } from "./forms.ts";
+import { CHALLENGE_MESSAGE, type InviteForm } from "./forms.ts";
 import { sendInvitation } from "./send.ts";
 
 export interface InviteOutcome {
@@ -27,7 +28,11 @@ async function refuseDuplicate(deps: Pick<AdminDeps, "invites">, form: InviteFor
  */
 export async function inviteCandidate(deps: AdminDeps, form: InviteForm, origin: string): Promise<InviteOutcome> {
   await refuseDuplicate(deps, form);
-  const created = await createInvite(deps, form);
+  // The id is well formed; whether the challenge exists (uploaded ones included) is the catalog's call.
+  const created = await createInvite(deps, form).catch((error: unknown) => {
+    if (error instanceof UnknownChallengeError) throw new AdminError(CHALLENGE_MESSAGE);
+    throw error;
+  });
   const link = candidateLink(origin, created.token);
   if (deps.mailer === null) return { invite: created, link, isEmailed: false, notice: ADMIN_MESSAGES.mailNotReady };
   const sent = await sendInvitation({ ...deps, mailer: deps.mailer }, created, link);

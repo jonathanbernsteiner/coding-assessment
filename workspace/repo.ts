@@ -1,19 +1,8 @@
-import { readdir, readFile, stat } from "node:fs/promises";
-import { join, relative, sep } from "node:path";
 import type { Sandbox } from "@vercel/sandbox";
 import type { Challenge } from "../lib/challenges/schema.ts";
-import {
-  CANDIDATE_GIT_IDENTITY,
-  COPY_SKIP_NAMES,
-  PYTHON_VERSION,
-  repoDirOf,
-  STARTER_COMMIT_MESSAGE,
-  starterAuthorOf,
-  starterDirOf,
-} from "./config.ts";
+import { DISK_STARTER_SOURCE, type StarterFile, type StarterSource } from "../lib/challenges/starter-source.ts";
+import { CANDIDATE_GIT_IDENTITY, PYTHON_VERSION, repoDirOf, STARTER_COMMIT_MESSAGE, starterAuthorOf } from "./config.ts";
 import { errorMessage, runScript } from "./run-script.ts";
-
-const FILE_MODE_BITS = 0o777;
 
 interface RepoFile {
   readonly path: string;
@@ -21,31 +10,12 @@ interface RepoFile {
   readonly mode: number;
 }
 
-function isSkipped(relativePath: string): boolean {
-  return relativePath.split(sep).some((segment) => COPY_SKIP_NAMES.has(segment));
-}
+/** The starter files at their place under the sandbox repo folder. */
+const inRepo = (challengeId: string, files: readonly StarterFile[]): readonly RepoFile[] => files.map((file) => ({ ...file, path: `${repoDirOf(challengeId)}/${file.path}` }));
 
-/** Every file of challenges/<id>/starter, at its place under the sandbox repo folder. */
+/** Every file of challenges/<id>/starter, at its place under the sandbox repo folder (the registered seeds; uploaded challenges go through a StarterSource). */
 export async function readStarterFiles(challengeId: string): Promise<readonly RepoFile[]> {
-  const starterDir = starterDirOf(challengeId);
-  const entries = await readdir(starterDir, { recursive: true, withFileTypes: true }).catch((error: unknown) => {
-    throw new Error(`Could not read starter folder ${starterDir}: ${errorMessage(error)}`, { cause: error });
-  });
-  const files = entries
-    .filter((entry) => entry.isFile())
-    .map((entry) => join(entry.parentPath, entry.name))
-    .filter((absolutePath) => !isSkipped(relative(starterDir, absolutePath)));
-
-  if (files.length === 0) throw new Error(`Starter folder ${starterDir} has no files`);
-
-  const repoDir = repoDirOf(challengeId);
-  return Promise.all(
-    files.map(async (absolutePath) => ({
-      path: `${repoDir}/${relative(starterDir, absolutePath).split(sep).join("/")}`,
-      content: await readFile(absolutePath),
-      mode: (await stat(absolutePath)).mode & FILE_MODE_BITS,
-    })),
-  );
+  return inRepo(challengeId, await DISK_STARTER_SOURCE.read({ id: challengeId, starterArchive: null }));
 }
 
 function gitInitScript(challenge: Pick<Challenge, "id" | "title">): string {
@@ -66,9 +36,9 @@ cd ${repoDir}
 uv sync --frozen --python ${PYTHON_VERSION} --quiet
 `;
 
-/** Copies challenges/<id>/starter into the sandbox as a git repo with one "starter" commit, then builds its venv. */
-export async function prepareRepo(sandbox: Sandbox, challenge: Pick<Challenge, "id" | "title">): Promise<void> {
-  const files = await readStarterFiles(challenge.id);
+/** Copies the challenge's starter into the sandbox as a git repo with one "starter" commit, then builds its venv. */
+export async function prepareRepo(sandbox: Sandbox, challenge: Pick<Challenge, "id" | "title" | "starterArchive">, starter: StarterSource = DISK_STARTER_SOURCE): Promise<void> {
+  const files = inRepo(challenge.id, await starter.read(challenge));
   await sandbox.writeFiles(files.map((file) => ({ ...file }))).catch((error: unknown) => {
     throw new Error(`Copying ${files.length} challenge files failed: ${errorMessage(error)}`, { cause: error });
   });

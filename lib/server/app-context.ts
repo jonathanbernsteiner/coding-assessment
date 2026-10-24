@@ -1,4 +1,5 @@
 import { timeLimitsWith } from "../challenges/clocks.ts";
+import { createStarterSource } from "../challenges/starter-source.ts";
 import { type AppConfig, loadConfig } from "../config.ts";
 import type { Invite } from "../invite/schema.ts";
 import { inviteTokenSchema } from "../invite/schema.ts";
@@ -16,9 +17,10 @@ export interface AppContext {
 /** Wires config, storage and the sandbox gateway for one request. Cheap: nothing here opens a connection. */
 export function appContext(): AppContext {
   const config = loadConfig();
+  const stores = createStores(config.storage);
   const deps: Deps = {
-    ...createStores(config.storage),
-    workspaces: createSandboxGateway({ snapshotIds: config.snapshotIds }),
+    ...stores,
+    workspaces: createSandboxGateway({ snapshotIds: config.snapshotIds, starter: createStarterSource(stores.artifacts) }),
     now: () => new Date(),
     timeLimitMsOf: timeLimitsWith(config.clocks),
     notify: notifyTeamAfterResponse,

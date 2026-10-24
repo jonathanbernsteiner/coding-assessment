@@ -1,4 +1,16 @@
+import { challengeIdSchema } from "../challenges/schema.ts";
 import { type ArtifactRef, inviteTokenSchema } from "../invite/schema.ts";
+
+/** An uploaded challenge's zip is stored under its id: `starters/<id>/starter.zip` beside the submissions. */
+export const STARTERS_FOLDER = "starters";
+export const STARTER_ARCHIVE_NAME = "starter.zip";
+
+/** The key stored on the challenge record; the id is checked so a key can never leave its folder. */
+export function starterArchiveKey(challengeId: string): string {
+  const parsed = challengeIdSchema.safeParse(challengeId);
+  if (!parsed.success) throw new Error("Refusing a challenge id that is not lower case letters, digits and dashes");
+  return `${STARTERS_FOLDER}/${parsed.data}/${STARTER_ARCHIVE_NAME}`;
+}
 
 /** The files a submission stores, by their stored name. */
 export const ARTIFACT_NAMES = {
@@ -27,4 +39,10 @@ export interface ArtifactStore {
   get(key: string): Promise<Buffer | null>;
   /** Removes every submitted file of an invite. Safe when there is none. */
   deleteAll(token: string): Promise<void>;
+  /** Stores an uploaded challenge's zip, replacing what was there. */
+  putStarter(challengeId: string, content: Buffer): Promise<ArtifactRef>;
+  /** The stored zip; null when the challenge has none. */
+  getStarter(challengeId: string): Promise<Buffer | null>;
+  /** Removes the zip. Safe when there is none. */
+  deleteStarter(challengeId: string): Promise<void>;
 }

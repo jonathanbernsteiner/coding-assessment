@@ -1,5 +1,6 @@
 import type { Sandbox } from "@vercel/sandbox";
 import type { Challenge } from "../lib/challenges/schema.ts";
+import { DISK_STARTER_SOURCE, type StarterSource } from "../lib/challenges/starter-source.ts";
 import { logError } from "../lib/log.ts";
 import { sandboxTimeoutMsOf } from "./config.ts";
 import { provisionWorkspace } from "./provision.ts";
@@ -19,6 +20,8 @@ export interface CreateWorkspaceOptions {
   readonly challenge: Challenge;
   /** The challenge's snapshot from prepareSnapshot(). Without it, everything is installed from scratch. */
   readonly snapshotId?: string;
+  /** Where the starter files come from when there is no snapshot; the repo folder by default. */
+  readonly starter?: StarterSource;
 }
 
 /**
@@ -38,12 +41,12 @@ async function startSshOrNull(sandbox: Sandbox): Promise<SshAccess | null> {
  * Creates a candidate sandbox with the challenge repo, VS Code in the browser and SSH for desktop editors.
  * Stops the sandbox again if any required step fails.
  */
-export async function createWorkspace({ challenge, snapshotId }: CreateWorkspaceOptions): Promise<Workspace> {
+export async function createWorkspace({ challenge, snapshotId, starter = DISK_STARTER_SOURCE }: CreateWorkspaceOptions): Promise<Workspace> {
   const timeoutMs = sandboxTimeoutMsOf(challenge);
   const sandbox: Sandbox = snapshotId ? await bootSandboxFromSnapshot(snapshotId, timeoutMs) : await bootFreshSandbox(timeoutMs);
 
   try {
-    if (!snapshotId) await provisionWorkspace(sandbox, challenge);
+    if (!snapshotId) await provisionWorkspace(sandbox, challenge, starter);
     const token = newConnectionToken();
     const [, ssh] = await Promise.all([startOpenVscode(sandbox, token, { challengeId: challenge.id }), startSshOrNull(sandbox)]);
     return { sandboxId: sandbox.name, url: workspaceUrl(sandbox, token, challenge.id), ssh };

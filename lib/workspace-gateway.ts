@@ -1,4 +1,6 @@
 import type { Challenge } from "./challenges/schema.ts";
+import { DISK_STARTER_SOURCE, type StarterSource } from "./challenges/starter-source.ts";
+import { snapshotIdFor } from "./services/snapshot-gateway.ts";
 import { authorizeKey } from "../workspace/ssh/authorize.ts";
 import { collectWork, type CollectedWork, WorkspaceGoneError } from "../workspace/collect.ts";
 import { createWorkspace, type Workspace } from "../workspace/create.ts";
@@ -21,13 +23,16 @@ export interface WorkspaceGateway {
 }
 
 export interface SandboxGatewayOptions {
-  /** Prepared snapshot per challenge id: boots in seconds; a challenge without one installs everything (minutes). */
+  /** The env's snapshot per challenge id (WORKSPACE_SNAPSHOT_ID_<ID>): the fallback while the challenge row has none. */
   readonly snapshotIds?: Readonly<Record<string, string>>;
+  /** Where starter files come from for a boot without a snapshot; the repo folder by default (uploaded challenges need the artifact store). */
+  readonly starter?: StarterSource;
 }
 
+/** Boots from the row's snapshot (built by the snapshot job), else the env's; a challenge without either installs everything (minutes). */
 export function createSandboxGateway(options: SandboxGatewayOptions = {}): WorkspaceGateway {
   return {
-    create: (challenge) => createWorkspace({ challenge, snapshotId: options.snapshotIds?.[challenge.id] }),
+    create: (challenge) => createWorkspace({ challenge, snapshotId: snapshotIdFor(challenge, options.snapshotIds), starter: options.starter ?? DISK_STARTER_SOURCE }),
     collect: collectWork,
     stop: stopWorkspace,
     keepAlive: keepWorkspaceAlive,
