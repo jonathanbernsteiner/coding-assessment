@@ -1,14 +1,64 @@
-import { cookies } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
-import { loadConfig } from "../config.ts";
-import { isReviewerSession, loginPath, REVIEWER_COOKIE } from "./reviewer-auth.ts";
+import type { NextRequest } from "next/server";
+import { cache } from "react";
+import { z } from "zod";
+import { canManageTeam, type Actor } from "../team/schema.ts";
+import { actorOf } from "../team/session.ts";
+import { loginPath, REVIEWER_COOKIE, REVIEWER_COOKIE_MAX_AGE_SECONDS, REVIEWER_COOKIE_PATH, REVIEWER_HOME } from "./reviewer-auth.ts";
+import { teamDeps } from "./team-context.ts";
 
-/** Whether this request carries a valid reviewer cookie. */
+/** Who this request belongs to, looked up once per render. Null without a valid login. */
+export const currentActor = cache(async (): Promise<Actor | null> => actorOf(teamDeps(), (await cookies()).get(REVIEWER_COOKIE)?.value));
+
+/** Whether this request carries a valid login (a member's, or break-glass). */
 export async function hasReviewerSession(): Promise<boolean> {
-  return isReviewerSession((await cookies()).get(REVIEWER_COOKIE)?.value, loadConfig().reviewerPassword);
+  return (await currentActor()) !== null;
 }
 
-/** For reviewer pages: sends anyone without a valid cookie to the login page, then back to `path`. */
-export async function requireReviewer(path: string): Promise<void> {
-  if (!(await hasReviewerSession())) redirect(loginPath(path));
+/** For reviewer pages: sends anyone without a valid login to the login page, then back to `path`. */
+export async function requireReviewer(path: string): Promise<Actor> {
+  const actor = await currentActor();
+  if (actor === null) redirect(loginPath(path));
+  return actor;
+}
+
+/** For owner-only pages: reviewers go back to the submissions list. */
+export async function requireOwner(path: string): Promise<Actor> {
+  const actor = await requireReviewer(path);
+  if (!canManageTeam(actor)) redirect(REVIEWER_HOME);
+  return actor;
+}
+
+/** For route handlers, which get the request instead of next/headers. */
+export async function actorOfRequest(request: NextRequest): Promise<Actor | null> {
+  return actorOf(teamDeps(), request.cookies.get(REVIEWER_COOKIE)?.value);
+}
+
+export async function setSessionCookie(value: string): Promise<void> {
+  (await cookies()).set(REVIEWER_COOKIE, value, {
+    httpOnly: true,
+    secure: process.env.NODE_ENV === "production",
+    sameSite: "lax",
+    path: REVIEWER_COOKIE_PATH,
+    maxAge: REVIEWER_COOKIE_MAX_AGE_SECONDS,
+  });
+}
+
+export async function sessionCookieValue(): Promise<string | undefined> {
+  return (await cookies()).get(REVIEWER_COOKIE)?.value;
+}
+
+export async function clearSessionCookie(): Promise<void> {
+  (await cookies()).delete({ name: REVIEWER_COOKIE, path: REVIEWER_COOKIE_PATH });
+}
+
+const addressSchema = z.union([z.ipv4(), z.ipv6()]);
+const UNKNOWN_ADDRESS = "unknown";
+
+/** The client's address for the login rate limit: Vercel sets x-forwarded-for and overwrites what a client sends. */
+export async function clientAddress(): Promise<string> {
+  const first = (await headers()).get("x-forwarded-for")?.split(",")[0]?.trim();
+  const parsed = addressSchema.safeParse(first);
+  return parsed.success ? parsed.data : UNKNOWN_ADDRESS;
 }

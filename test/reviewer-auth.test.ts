@@ -4,50 +4,46 @@ import { NextRequest } from "next/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { GET } from "../app/r/[reviewId]/media/[name]/route.ts";
 import { reviewIdFor } from "../lib/review/identity.ts";
-import {
-  isCorrectPassword,
-  isReviewerSession,
-  loginPath,
-  REVIEWER_COOKIE,
-  safeNextPath,
-  sessionToken,
-} from "../lib/server/reviewer-auth.ts";
+import { loginPath, REVIEWER_COOKIE, safeNextPath, sessionToken } from "../lib/server/reviewer-auth.ts";
+import { isBreakGlassCookie, isBreakGlassPassword } from "../lib/team/break-glass.ts";
+import { logIn } from "../lib/team/login.ts";
 import { createTestContext, type TestContext } from "./helpers.ts";
+import { addActiveMember, createTeamContext, OWNER, REVIEWER } from "./team-helpers.ts";
 import { pendingAnswer, submittedInvite } from "./transcription-helpers.ts";
 
 const PASSWORD = "correct horse battery staple";
 const REVIEW_ID = reviewIdFor("a".repeat(64));
 
-describe("reviewer password guard", () => {
+describe("break-glass password guard", () => {
   it("accepts only the cookie derived from the configured password", () => {
     const cookie = sessionToken(PASSWORD);
     expect(cookie).not.toContain(PASSWORD);
-    expect(isReviewerSession(cookie, PASSWORD)).toBe(true);
-    expect(isReviewerSession(cookie, `${PASSWORD}!`)).toBe(false);
-    expect(isReviewerSession("forged", PASSWORD)).toBe(false);
-    expect(isReviewerSession(undefined, PASSWORD)).toBe(false);
+    expect(isBreakGlassCookie(cookie, PASSWORD)).toBe(true);
+    expect(isBreakGlassCookie(cookie, `${PASSWORD}!`)).toBe(false);
+    expect(isBreakGlassCookie("forged", PASSWORD)).toBe(false);
   });
 
   it("stays closed when no password is configured", () => {
-    expect(isReviewerSession(sessionToken(""), undefined)).toBe(false);
-    expect(isCorrectPassword("", undefined)).toBe(false);
+    expect(isBreakGlassCookie(sessionToken(""), undefined)).toBe(false);
+    expect(isBreakGlassPassword("", undefined)).toBe(false);
   });
 
   it("checks the password exactly", () => {
-    expect(isCorrectPassword(PASSWORD, PASSWORD)).toBe(true);
-    expect(isCorrectPassword(PASSWORD.toUpperCase(), PASSWORD)).toBe(false);
-    expect(isCorrectPassword("", PASSWORD)).toBe(false);
+    expect(isBreakGlassPassword(PASSWORD, PASSWORD)).toBe(true);
+    expect(isBreakGlassPassword(PASSWORD.toUpperCase(), PASSWORD)).toBe(false);
+    expect(isBreakGlassPassword("", PASSWORD)).toBe(false);
   });
 
   it("only sends reviewers on to reviewer pages after login", () => {
     expect(safeNextPath(`/r/${REVIEW_ID}`)).toBe(`/r/${REVIEW_ID}`);
     expect(safeNextPath("/r")).toBe("/r");
     expect(safeNextPath("/r/invites")).toBe("/r/invites");
+    expect(safeNextPath("/r/settings/team")).toBe("/r/settings/team");
     expect(safeNextPath("/r/invites/x")).toBe("/r");
     expect(safeNextPath("/r/dashboard")).toBe("/r/dashboard");
     expect(safeNextPath("/r/roles")).toBe("/r/roles");
     expect(safeNextPath("/r/roles/software-engineer")).toBe("/r/roles/software-engineer");
-    for (const unsafe of ["//evil.example", "https://evil.example/r", "/r/../c/x", "/c/abc", "/r/roles/../x", "/r/roles/a/b", undefined, 42]) {
+    for (const unsafe of ["//evil.example", "https://evil.example/r", "/r/../c/x", "/c/abc", "/r/roles/../x", "/r/roles/a/b", "/r/setup/abc", undefined, 42]) {
       expect(safeNextPath(unsafe)).toBe("/r");
     }
     expect(loginPath("//evil.example")).toBe("/r/login?next=%2Fr");
@@ -112,6 +108,22 @@ describe("clip route behind the guard", () => {
     expect((await get(reviewId, "q1-audio.mp3", reviewer)).status).toBe(404);
     expect((await get(reviewId, "../../invites.json", reviewer)).status).toBe(404);
     expect((await get(REVIEW_ID, "q1-screen.mp4", reviewer)).status).toBe(404);
+  });
+
+  it("serves a team member's login, and stops serving break-glass once an owner has a password", async () => {
+    ctx = await createTestContext();
+    vi.stubEnv("DATA_DIR", ctx.dataDir);
+    vi.stubEnv("REVIEWER_PASSWORD", PASSWORD);
+    const reviewId = await storeClip();
+    const team = await createTeamContext({ dataDir: ctx.dataDir, breakGlassPassword: PASSWORD, start: new Date() });
+    await addActiveMember(team.deps, REVIEWER);
+    const login = await logIn(team.deps, { email: REVIEWER.email, password: REVIEWER.password, address: "203.0.113.7" });
+    const member = login.ok ? login.cookie : "failed";
+    expect((await get(reviewId, "q1-screen.mp4", member)).status).toBe(200);
+    expect((await get(reviewId, "q1-screen.mp4", sessionToken(PASSWORD))).status).toBe(200);
+    await addActiveMember(team.deps, OWNER);
+    expect((await get(reviewId, "q1-screen.mp4", sessionToken(PASSWORD))).status).toBe(401);
+    expect((await get(reviewId, "q1-screen.mp4", member)).status).toBe(200);
   });
 
   it("is closed for everyone while REVIEWER_PASSWORD is unset", async () => {
