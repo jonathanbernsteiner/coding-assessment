@@ -66,7 +66,7 @@ export function RoleBoard({ role, rolePath, board, isMailReady, submissionsHref,
           <BoardColumn key={column.stage} column={column} viewAllHref={column.stage === "completed" ? submissionsHref : null} staleCount={column.stage === "not_started" ? board.staleCount : 0} onChoose={actions.choose} />
         ))}
       </div>
-      {details === null ? null : <CandidatePanel details={details} closeHref={rolePath} onCopy={actions.copyLink} />}
+      {details === null ? null : <CandidatePanel details={details} closeHref={rolePath} onCopy={(link) => actions.copyLink(link, details.token)} />}
       <Dialogs open={actions.open} isMailReady={isMailReady} challenges={challenges} close={() => actions.setOpen(null)} done={actions.done} />
     </div>
   );
