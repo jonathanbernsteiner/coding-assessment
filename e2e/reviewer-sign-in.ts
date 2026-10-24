@@ -19,7 +19,8 @@ async function tryLogin(page: Page, login: ReviewerLogin): Promise<boolean> {
   await page.locator('input[name="password"]').fill(login.password);
   await page.locator('button[type="submit"]').click();
   const left = page.waitForURL((url) => !url.pathname.startsWith(LOGIN_PATH), { timeout: ANSWER_TIMEOUT_MS }).then(() => true);
-  const refused = page.getByRole("alert").waitFor({ state: "visible", timeout: ANSWER_TIMEOUT_MS }).then(() => false);
+  // The form's own message; Next.js keeps a route announcer with role="alert" on every page.
+  const refused = page.locator("form [role='alert']").waitFor({ state: "visible", timeout: ANSWER_TIMEOUT_MS }).then(() => false);
   return Promise.race([left, refused]);
 }
 
