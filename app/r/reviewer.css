@@ -1,5 +1,4 @@
 /* Reviewer pages under /r: login, submissions list and one candidate's review. */
-.page:has(.reviewer) { max-width: 1180px; }
 .reviewer { display: grid; gap: 20px; }
 .reviewer a { color: inherit; }
 
