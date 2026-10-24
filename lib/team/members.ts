@@ -24,6 +24,7 @@ export interface MemberView {
   readonly name: string;
   readonly email: string;
   readonly role: TeamRole;
+  readonly createdAt: string;
   readonly lastLoginAt: string | null;
   /** Added, but the setup link was not used yet. */
   readonly isPending: boolean;
@@ -40,6 +41,7 @@ export const viewOf = (member: TeamMember): MemberView => ({
   name: member.name,
   email: member.email,
   role: member.role,
+  createdAt: member.createdAt,
   lastLoginAt: member.lastLoginAt,
   isPending: !hasPassword(member),
 });
