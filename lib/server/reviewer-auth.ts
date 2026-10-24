@@ -14,8 +14,9 @@ export const REVIEWER_HOME = "/r";
 export const LOGIN_PATH = "/r/login";
 const SECONDS_PER_DAY = 86_400;
 export const REVIEWER_COOKIE_MAX_AGE_SECONDS = SESSION_DAYS * SECONDS_PER_DAY;
-/** Login may only send a reviewer on to an admin page (dashboard, a role, the submissions list, one review, team settings), never off the site. */
-const NEXT_PATH_PATTERN = /^\/r(?:\/[0-9a-f]{24}|\/invites|\/dashboard|\/roles(?:\/[a-z0-9-]{1,60})?|\/settings(?:\/team)?)?$/;
+/** Login may only send a reviewer on to an admin page (dashboard, a role, a challenge, the submissions list, one review, a settings section), never off the site. */
+const NEXT_PATH_PATTERN =
+  /^\/r(?:\/[0-9a-f]{24}|\/invites|\/dashboard|\/roles(?:\/[a-z0-9-]{1,60})?|\/challenges(?:\/[a-z0-9-]{1,40})?|\/settings(?:\/(?:team|email|notifications|retention|challenges))?)?$/;
 
 export function safeNextPath(next: unknown): string {
   return typeof next === "string" && NEXT_PATH_PATTERN.test(next) ? next : REVIEWER_HOME;
