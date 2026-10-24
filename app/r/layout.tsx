@@ -8,6 +8,7 @@ import { COMPANY } from "../../lib/assessment.ts";
 import "../../components/admin/ui/ui.css";
 import "../../components/admin/shell/shell.css";
 import "./reviewer.css";
+import "../../components/admin/shell/legacy.css";
 
 export const metadata: Metadata = {
   title: `${COMPANY} reviews`,
