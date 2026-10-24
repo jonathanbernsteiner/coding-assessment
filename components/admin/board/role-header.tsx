@@ -15,10 +15,7 @@ export interface RoleHeaderView {
 export function RoleHeader({ role, onInvite }: { readonly role: RoleHeaderView; readonly onInvite: () => void }) {
   const chips = (
     <span className="role-chips">
-      <Chip>
-        <MapPinIcon />
-        {role.location}
-      </Chip>
+      <Chip icon={<MapPinIcon />}>{role.location}</Chip>
       <Chip>{role.employmentType}</Chip>
       <Chip>{role.team}</Chip>
     </span>
