@@ -68,3 +68,13 @@
 
 /* The Submissions table's row menu cell */
 .submissions-menu-cell { width: 48px; text-align: right; }
+
+/* "Remind all" in a column head is a text link, like "View all" */
+button.board-column-link { border: 0; background: none; padding: 0; font: inherit; font-size: 14px; cursor: pointer; }
+
+/* Dialog forms: 16 px between fields, the hint line hugging its input */
+.ui-dialog .admin-form { display: grid; gap: var(--space-4); }
+.ui-dialog .admin-form > .muted { margin-top: -10px; }
+
+/* An open row menu must not be clipped by the table's scroll box */
+.ui-table-wrap:has(.ui-menu-list) { overflow: visible; }
