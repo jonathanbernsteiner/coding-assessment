@@ -25,8 +25,7 @@ export async function openCameraAndMic(micId: string | null): Promise<MediaStrea
   return mediaDevices().getUserMedia({ video: CAMERA_CONSTRAINTS, audio });
 }
 
-/** Asks for the entire screen and refuses a window or a tab (browsers that do not say are trusted). */
-export async function openEntireScreen(): Promise<MediaStream> {
+export async function openScreenShare(): Promise<MediaStream> {
   const devices = mediaDevices();
   if (typeof devices.getDisplayMedia !== "function") throw new MediaUnsupportedError();
   const options: DisplayMediaStreamOptions & { monitorTypeSurfaces?: "include"; surfaceSwitching?: "exclude" } = {
@@ -35,7 +34,12 @@ export async function openEntireScreen(): Promise<MediaStream> {
     monitorTypeSurfaces: "include",
     surfaceSwitching: "exclude",
   };
-  const stream = await devices.getDisplayMedia(options);
+  return devices.getDisplayMedia(options);
+}
+
+/** The record page's share: the entire screen only, a window or a tab is refused (browsers that do not say are trusted). */
+export async function openEntireScreen(): Promise<MediaStream> {
+  const stream = await openScreenShare();
   const surface = stream.getVideoTracks()[0]?.getSettings().displaySurface;
   if (surface !== undefined && surface !== "monitor") {
     stopStream(stream);
@@ -50,6 +54,11 @@ export async function listMicrophones(): Promise<readonly Microphone[]> {
   return devices
     .filter((device) => device.kind === "audioinput")
     .map((device, index) => ({ deviceId: device.deviceId, label: device.label || `Microphone ${index + 1}` }));
+}
+
+/** The remembered microphone when it is still connected, else the browser's first (its default). */
+export function preferredMicOf(microphones: readonly Microphone[], remembered: string | null): string | null {
+  return microphones.find((mic) => mic.deviceId === remembered)?.deviceId ?? microphones[0]?.deviceId ?? null;
 }
 
 export function stopStream(stream: MediaStream | null): void {
