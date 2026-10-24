@@ -1,3 +1,4 @@
+import type { TeamTrigger } from "../notifications/events.ts";
 import type { ArtifactStore } from "../storage/artifact-store.ts";
 import type { InviteRepository } from "../storage/invite-repository.ts";
 import type { MediaStore } from "../storage/media-store.ts";
@@ -14,4 +15,6 @@ export interface Deps {
   readonly now: () => Date;
   /** The assessment clock of a challenge (its own limit, or the shorter one env sets). */
   readonly timeLimitMsOf: (challengeId: string) => number;
+  /** Told once when an invite is saved as submitted or its walkthrough as done (team notifications). Never throws. */
+  readonly notify?: (trigger: TeamTrigger) => void;
 }

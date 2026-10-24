@@ -6,6 +6,7 @@ import type { Deps } from "../services/deps.ts";
 import { syncInvite } from "../services/sync.ts";
 import { createStores } from "../storage/stores.ts";
 import { createSandboxGateway } from "../workspace-gateway.ts";
+import { notifyTeamAfterResponse } from "./notification-trigger.ts";
 
 export interface AppContext {
   readonly config: AppConfig;
@@ -20,6 +21,7 @@ export function appContext(): AppContext {
     workspaces: createSandboxGateway({ snapshotIds: config.snapshotIds }),
     now: () => new Date(),
     timeLimitMsOf: timeLimitsWith(config.clocks),
+    notify: notifyTeamAfterResponse,
   };
   return { config, deps };
 }

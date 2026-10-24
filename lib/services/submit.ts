@@ -21,8 +21,11 @@ async function collectAndStore(deps: Deps, invite: Invite, sandboxId: string): P
   return { notes, gitLog, tarball };
 }
 
+/** Saves the submit; the one call whose save lands tells the team. */
 async function finish(deps: Deps, submitting: InviteIn<"submitting">, outcome: SubmitOutcome): Promise<Commit> {
-  return commit(deps, submitting, completeSubmit(submitting, outcome, deps.now()));
+  const result = await commit(deps, submitting, completeSubmit(submitting, outcome, deps.now()));
+  if (result.saved) deps.notify?.({ kind: "submitted", invite: result.invite });
+  return result;
 }
 
 /**

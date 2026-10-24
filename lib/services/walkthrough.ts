@@ -27,6 +27,7 @@ export async function walkthroughProgress(deps: Deps, token: string): Promise<Wa
 /**
  * Applies one event from the record page and saves it (compare and set on the invite version).
  * A resent event changes nothing; one that does not fit throws WalkthroughConflictError.
+ * The save that completes the walkthrough tells the team.
  */
 export async function recordWalkthroughEvent(
   deps: Deps,
@@ -39,7 +40,9 @@ export async function recordWalkthroughEvent(
   const result = applyEvent(invite.state.walkthrough, event, deps.now(), questionCount);
   if (!result.ok) throw new WalkthroughConflictError(result.reason);
   if (!result.changed) return progressOf(result.walkthrough);
-  if (await deps.invites.save(withWalkthrough(invite, result.walkthrough), invite.version)) {
+  const saved = withWalkthrough(invite, result.walkthrough);
+  if (await deps.invites.save(saved, invite.version)) {
+    if (result.walkthrough.status === "submitted") deps.notify?.({ kind: "walkthroughDone", invite: saved });
     return progressOf(result.walkthrough);
   }
   if (attempt >= MAX_SAVE_ATTEMPTS) throw new Error(`Walkthrough ${event.type} lost ${attempt} saves in a row`);
