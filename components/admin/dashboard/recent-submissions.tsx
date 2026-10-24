@@ -42,7 +42,7 @@ export function RecentSubmissions({ rows, pending, submissionsHref }: RecentSubm
     </span>
   );
   return (
-    <Card title={DASHBOARD_TEXT.recent} actions={head} className="dash-card">
+    <Card title={DASHBOARD_TEXT.recent} label={DASHBOARD_TEXT.recent} actions={head} className="dash-card">
       {rows.length === 0 ? (
         <p className="dash-muted">{DASHBOARD_TEXT.noSubmissions}</p>
       ) : (
