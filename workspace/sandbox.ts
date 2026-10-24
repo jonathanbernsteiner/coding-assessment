@@ -3,28 +3,32 @@ import { SANDBOX_IMAGE, SANDBOX_VCPUS, VSCODE_PORT } from "./config.ts";
 import { SSH_BRIDGE_PORT } from "./ssh/config.ts";
 import { errorMessage } from "./run-script.ts";
 
+/** Up to five key-value tags the sandbox list can be filtered by (the walkthrough IDE finds its sandbox by one). */
+export type SandboxTags = Readonly<Record<string, string>>;
+
 /** Settings every workspace sandbox shares, fresh or from a snapshot. */
-function baseOptions(timeoutMs: number) {
+function baseOptions(timeoutMs: number, tags: SandboxTags | undefined) {
   return {
     resources: { vcpus: SANDBOX_VCPUS },
     timeout: timeoutMs,
     ports: [VSCODE_PORT, SSH_BRIDGE_PORT],
     // One-off workspace: no automatic snapshot on stop, no storage cost.
     persistent: false,
+    ...(tags === undefined ? {} : { tags: { ...tags } }),
   };
 }
 
-export async function bootFreshSandbox(timeoutMs: number): Promise<Sandbox> {
-  return Sandbox.create({ ...baseOptions(timeoutMs), image: SANDBOX_IMAGE }).catch((error: unknown) => {
+export async function bootFreshSandbox(timeoutMs: number, tags?: SandboxTags): Promise<Sandbox> {
+  return Sandbox.create({ ...baseOptions(timeoutMs, tags), image: SANDBOX_IMAGE }).catch((error: unknown) => {
     throw new Error(`Could not create sandbox from image ${SANDBOX_IMAGE}: ${errorMessage(error)}`, {
       cause: error,
     });
   });
 }
 
-export async function bootSandboxFromSnapshot(snapshotId: string, timeoutMs: number): Promise<Sandbox> {
+export async function bootSandboxFromSnapshot(snapshotId: string, timeoutMs: number, tags?: SandboxTags): Promise<Sandbox> {
   return Sandbox.create({
-    ...baseOptions(timeoutMs),
+    ...baseOptions(timeoutMs, tags),
     source: { type: "snapshot", snapshotId },
   }).catch((error: unknown) => {
     throw new Error(`Could not create sandbox from snapshot ${snapshotId}: ${errorMessage(error)}`, {

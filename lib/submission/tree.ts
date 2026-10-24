@@ -21,7 +21,11 @@ export function buildTree(paths: readonly string[], parent: string = ""): TreeNo
     .sort(byFoldersFirst);
 }
 
-/** The file the viewer opens first: the candidate's NOTES.md, else the README, else the first file. */
-export function defaultFile(paths: readonly string[]): string | null {
-  return paths.find((path) => path === "NOTES.md") ?? paths.find((path) => path === "README.md") ?? paths[0] ?? null;
+/** Reviewers read the candidate's NOTES.md first, then the README. */
+export const REVIEW_FIRST_FILES = ["NOTES.md", "README.md"] as const;
+export const WALKTHROUGH_FIRST_FILES = ["README.md", "NOTES.md"] as const;
+
+/** The file a viewer opens first: the first of `preferred` that exists, else the first file. */
+export function defaultFile(paths: readonly string[], preferred: readonly string[] = REVIEW_FIRST_FILES): string | null {
+  return preferred.find((path) => paths.includes(path)) ?? paths[0] ?? null;
 }

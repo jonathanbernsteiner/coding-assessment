@@ -28,14 +28,18 @@ tail -n 40 ${OPENVSCODE_LOG} >&2 || true
 exit 1
 `;
 
-/** Starts OpenVSCode Server on 0.0.0.0 behind the connection token and waits until it listens. */
-export async function startOpenVscode(sandbox: Sandbox, token: string): Promise<void> {
+/**
+ * Starts OpenVSCode Server on 0.0.0.0 behind the connection token and waits until it listens.
+ * `extraArgs` are fixed server flags (the walkthrough IDE adds --disable-workspace-trust).
+ */
+export async function startOpenVscode(sandbox: Sandbox, token: string, extraArgs: readonly string[] = []): Promise<void> {
   const serverCommand = [
     `${OPENVSCODE_DIR}/bin/openvscode-server`,
     "--host 0.0.0.0",
     `--port ${VSCODE_PORT}`,
     `--connection-token ${token}`,
     "--telemetry-level off",
+    ...extraArgs,
   ].join(" ");
 
   // Terminals inherit the server's environment: put the repo's Python 3.12 venv first,

@@ -13,5 +13,9 @@ interface DonePageProps {
 export default async function DonePage({ params }: DonePageProps) {
   const { invite } = await loadWalkthroughPage((await params).token);
   if (invite.state.walkthrough?.status !== "submitted") redirect(walkthroughPath(invite.token));
-  return <DoneScreen token={invite.token} />;
+  return (
+    <div className="walkthrough-page">
+      <DoneScreen token={invite.token} />
+    </div>
+  );
 }

@@ -19,11 +19,8 @@ export default async function RecordPage({ params }: RecordPageProps) {
   const files = await loadSubmittedFiles(deps, invite);
 
   return (
-    <RecordRoom
-      token={invite.token}
-      files={files}
-      initialProgress={progressOf(walkthrough)}
-      timing={config.walkthrough}
-    />
+    <div className="walkthrough-page">
+      <RecordRoom token={invite.token} files={files} initialProgress={progressOf(walkthrough)} timing={config.walkthrough} />
+    </div>
   );
 }
