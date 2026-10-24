@@ -1,5 +1,5 @@
 /** One line of the reviewers' Submissions table: an invite that started, or one whose deadline passed. Pure. */
-import { NO_VERDICTS, type VerdictChip } from "../admin/board.ts";
+import { type CandidateCard, candidateCardOf, NO_VERDICTS, type VerdictChip } from "../admin/board.ts";
 import { isListed } from "../admin/find.ts";
 import { type BoardStatus, boardStatusOf } from "../admin/status.ts";
 import { DEFAULT_DECISION, type DecisionKey } from "../decisions/schema.ts";
@@ -38,6 +38,8 @@ export interface SubmissionListRow {
   readonly decision: DecisionKey;
   /** True once the code is in: the Decision dropdown shows, and the review opens. */
   readonly hasSubmission: boolean;
+  /** The row's "⋯" menu and its dialogs read the candidate as the board card has it. */
+  readonly actions: CandidateCard;
 }
 
 export interface RowSources {
@@ -54,15 +56,22 @@ export interface RowSources {
   readonly reviewers?: ReadonlyMap<string, readonly string[]>;
   /** Decisions by invite token (lib/decisions/service.ts decisionsByToken). */
   readonly decisions?: ReadonlyMap<string, DecisionKey>;
+  /** The app's origin for the candidate links the row menu copies; the links stay relative without it. */
+  readonly origin?: string;
+  /** Email sending is set up: the row menu's dialogs offer the email tick. */
+  readonly isMailReady?: boolean;
 }
+
+const LOCAL_ORIGIN = "http://localhost";
 
 const NO_DECISIONS: ReadonlyMap<string, DecisionKey> = new Map();
 const SUBMITTED_STATUSES: readonly ListStatus[] = ["video_missing", "submitted", "transcribed"];
 
-function rowOf(invite: Invite, status: ListStatus, sources: RowSources): SubmissionListRow {
+function rowOf(invite: Invite, status: ListStatus, record: TranscriptRecord | null, sources: RowSources): SubmissionListRow {
   const challenge = challengeById(sources.challenges, invite.challengeId);
   const facts = sessionFacts(invite, sources.timeLimitOf(challenge), sources.now);
   const reviewId = reviewIdFor(invite.token);
+  const verdicts = sources.verdicts ?? NO_VERDICTS;
   return {
     reviewId,
     name: invite.name,
@@ -76,10 +85,11 @@ function rowOf(invite: Invite, status: ListStatus, sources: RowSources): Submiss
     timeUsedMs: facts.timeUsedMs,
     timeLimitMs: facts.timeLimitMs,
     reviewHref: stageOf(invite) === "not_started" ? null : `/r/${reviewId}`,
-    verdict: (sources.verdicts ?? NO_VERDICTS).get(invite.token) ?? null,
+    verdict: verdicts.get(invite.token) ?? null,
     reviewers: (sources.reviewers ?? NO_REVIEWERS).get(invite.token) ?? [],
     decision: (sources.decisions ?? NO_DECISIONS).get(invite.token) ?? DEFAULT_DECISION,
     hasSubmission: SUBMITTED_STATUSES.includes(status),
+    actions: candidateCardOf(invite, record, { now: sources.now, origin: sources.origin ?? LOCAL_ORIGIN, verdicts, challenges: sources.challenges, isMailReady: sources.isMailReady ?? false }),
   };
 }
 
@@ -89,7 +99,8 @@ export function submissionListRows(sources: RowSources): readonly SubmissionList
   return sources.invites
     .filter(isListed)
     .flatMap((invite) => {
-      const status = boardStatusOf(invite, byToken.get(invite.token) ?? null, sources.now);
-      return isListStatus(status) ? [rowOf(invite, status, sources)] : [];
+      const record = byToken.get(invite.token) ?? null;
+      const status = boardStatusOf(invite, record, sources.now);
+      return isListStatus(status) ? [rowOf(invite, status, record, sources)] : [];
     });
 }

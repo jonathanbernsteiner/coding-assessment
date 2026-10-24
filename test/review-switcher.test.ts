@@ -11,7 +11,7 @@ const at = (minutes: number) => new Date(START.getTime() + minutes * 60_000).toI
 const invite = (name: string, email: string) => buildInvite({ name, email, challengeId: "library-loans" }, SAMPLE, START);
 const submittedAt = (base: Invite, minutes: number): Invite => ({
   ...base,
-  state: { status: "submitted", startedAt: null, submittedAt: at(minutes), reason: "candidate", submission: null, collectionError: null, exploreStartedAt: null, walkthrough: null },
+  state: { status: "submitted", startedAt: null, submittedAt: at(minutes), reason: "candidate", submission: null, collectionError: null, exploreStartedAt: null, reopen: null, walkthroughArchive: [], walkthrough: null },
 });
 
 describe("switcherEntries", () => {

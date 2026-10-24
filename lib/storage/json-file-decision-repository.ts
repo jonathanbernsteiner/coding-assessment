@@ -1,4 +1,4 @@
-import { mkdir, readdir, readFile, rename, writeFile } from "node:fs/promises";
+import { mkdir, readdir, readFile, rename, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { type DecisionRecord, decisionRecordSchema } from "../decisions/schema.ts";
 import { logError } from "../log.ts";
@@ -65,5 +65,6 @@ export function createJsonFileDecisionRepository(dataDir: string): DecisionRepos
         return true;
       });
     },
+    deleteByToken: async (token) => rm(pathOf(token), { force: true }),
   };
 }

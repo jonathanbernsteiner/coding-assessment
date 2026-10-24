@@ -30,14 +30,45 @@ function extensionEvent(before: Invite | null, after: Invite, actor: Actor | nul
   return { token: after.token, type: "deadline_extended", key: `extended:${at}`, at, actor, days, reason, from: before?.deadline ?? null, to: after.deadline };
 }
 
-function companyEvents(before: Invite | null, after: Invite, actor: Actor | null): readonly Maybe[] {
+const isUploaded = (invite: Invite | null) => invite !== null && invite.state.status === "uploaded";
+
+/** "invited" when the invite is made, or when an uploaded candidate is invited; "uploaded" for a bulk upload. */
+function arrivalEvents(before: Invite | null, after: Invite, actor: Actor | null): readonly Maybe[] {
   const { token } = after;
-  const isRemoved = after.removedAt !== null && (before?.removedAt ?? null) === null;
+  const isNew = before === null;
   return [
-    before === null ? { token, type: "invited", key: "invited", at: after.createdAt, actor } : null,
+    isNew && isUploaded(after) ? { token, type: "uploaded", key: "uploaded", at: after.createdAt, actor } : null,
+    (isNew || isUploaded(before)) && !isUploaded(after) ? { token, type: "invited", key: "invited", at: after.createdAt, actor } : null,
+  ];
+}
+
+function reopenEvent(before: Invite | null, after: Invite, actor: Actor | null): Maybe {
+  const reopen = hasStatus(after, "submitted") ? after.state.reopen : null;
+  const previous = before !== null && hasStatus(before, "submitted") ? before.state.reopen : null;
+  if (reopen === null || reopen.at === previous?.at) return null;
+  const type = reopen.kind === "re_record" ? "walkthrough_reopened" : "missing_video_requested";
+  return { token: after.token, type, key: `reopened:${reopen.at}`, at: reopen.at, actor, until: reopen.until, reason: reopen.reason, isEmailed: false };
+}
+
+function detailsEvent(before: Invite | null, after: Invite, actor: Actor | null, at: string): Maybe {
+  if (before === null || (before.name === after.name && before.email === after.email)) return null;
+  return { token: after.token, type: "details_changed", key: `details:${at}`, at, actor, from: { name: before.name, email: before.email }, to: { name: after.name, email: after.email } };
+}
+
+function companyEvents(before: Invite | null, after: Invite, actor: Actor | null, at: string): readonly Maybe[] {
+  const { token, withdrawn, feedback } = after;
+  const isRemoved = after.removedAt !== null && (before?.removedAt ?? null) === null;
+  const isWithdrawn = withdrawn !== null && withdrawn.at !== before?.withdrawn?.at;
+  const isFeedback = feedback !== null && feedback.generatedAt !== before?.feedback?.generatedAt;
+  return [
+    ...arrivalEvents(before, after, actor),
     emailEvent(before, after, actor),
     extensionEvent(before, after, actor),
     isRemoved && after.removedAt !== null ? { token, type: "removed", key: "removed", at: after.removedAt, actor } : null,
+    reopenEvent(before, after, actor),
+    isWithdrawn && withdrawn !== null ? { token, type: "withdrawn", key: `withdrawn:${withdrawn.at}`, at: withdrawn.at, actor, reason: withdrawn.reason } : null,
+    detailsEvent(before, after, actor, at),
+    isFeedback && feedback !== null ? { token, type: "feedback_generated", key: `feedback:${feedback.generatedAt}`, at: feedback.generatedAt, actor } : null,
   ];
 }
 
@@ -70,9 +101,9 @@ function candidateEvents(before: Invite | null, after: Invite): readonly Maybe[]
   ];
 }
 
-/** The events between two stored versions of one invite, in no particular order. */
-export function eventsBetween(before: Invite | null, after: Invite, actor: Actor | null): readonly NewInviteEvent[] {
-  return [...companyEvents(before, after, actor), ...candidateEvents(before, after)].filter((event): event is NewInviteEvent => event !== null);
+/** The events between two stored versions of one invite, in no particular order. `at` dates a change the invite holds no timestamp for (a corrected name). */
+export function eventsBetween(before: Invite | null, after: Invite, actor: Actor | null, at: string = new Date().toISOString()): readonly NewInviteEvent[] {
+  return [...companyEvents(before, after, actor, at), ...candidateEvents(before, after)].filter((event): event is NewInviteEvent => event !== null);
 }
 
 /** A finished transcription run, once per run. */

@@ -2,7 +2,19 @@
 import { z } from "zod";
 import { DEFAULT_CHALLENGE_ID } from "../challenges/registry.ts";
 import { CHALLENGE_ID_PATTERN } from "../challenges/schema.ts";
-import { inviteSchema, MAX_EXTENSION_DAYS, MAX_EXTENSION_REASON_LENGTH, MIN_EXTENSION_DAYS } from "../invite/schema.ts";
+import {
+  inviteSchema,
+  inviteTokenSchema,
+  MAX_EXTENSION_DAYS,
+  MAX_EXTENSION_REASON_LENGTH,
+  MAX_REOPEN_DAYS,
+  MAX_REOPEN_REASON_LENGTH,
+  MAX_SECTION_LENGTH,
+  MAX_WITHDRAW_REASON_LENGTH,
+  MIN_EXTENSION_DAYS,
+  MIN_REOPEN_DAYS,
+  REOPEN_KINDS,
+} from "../invite/schema.ts";
 
 const DEFAULT_MAX_NAME_LENGTH = 200;
 const MAX_NAME_LENGTH = inviteSchema.shape.name.maxLength ?? DEFAULT_MAX_NAME_LENGTH;
@@ -28,6 +40,43 @@ export const extendFormSchema = z.object({
   notify: z.boolean(),
 });
 export type ExtendForm = z.infer<typeof extendFormSchema>;
+
+const REOPEN_DAYS_MESSAGE = `Days to record must be ${MIN_REOPEN_DAYS} to ${MAX_REOPEN_DAYS}.`;
+const REOPEN_REASON_MESSAGE = "Give a reason for reopening the walkthrough.";
+const WITHDRAW_REASON_MESSAGE = "Give a reason for the withdrawal.";
+const SECTION_MESSAGE = `Keep the section under ${MAX_SECTION_LENGTH} characters.`;
+const SHEET_MESSAGE = "Paste or choose a CSV or TSV with a header row.";
+const MAX_SHEET_LENGTH = 200_000;
+const MAX_TOKENS = 500;
+
+/** Record the walkthrough again and Ask for the missing video: the window in days, a reason, and whether to email the candidate. */
+export const reopenFormSchema = z.object({
+  kind: z.enum(REOPEN_KINDS),
+  days: z.coerce.number(REOPEN_DAYS_MESSAGE).int(REOPEN_DAYS_MESSAGE).min(MIN_REOPEN_DAYS, REOPEN_DAYS_MESSAGE).max(MAX_REOPEN_DAYS, REOPEN_DAYS_MESSAGE),
+  reason: z.string(REOPEN_REASON_MESSAGE).trim().min(1, REOPEN_REASON_MESSAGE).max(MAX_REOPEN_REASON_LENGTH, `Keep the reason under ${MAX_REOPEN_REASON_LENGTH} characters.`),
+  notify: z.boolean(),
+});
+export type ReopenForm = z.infer<typeof reopenFormSchema>;
+
+/** Mark as withdrawn: the reason is required. */
+export const withdrawFormSchema = z.object({
+  reason: z.string(WITHDRAW_REASON_MESSAGE).trim().min(1, WITHDRAW_REASON_MESSAGE).max(MAX_WITHDRAW_REASON_LENGTH, `Keep the reason under ${MAX_WITHDRAW_REASON_LENGTH} characters.`),
+});
+
+/** Candidate details: a corrected name or email. */
+export const detailsFormSchema = inviteFormSchema.pick({ name: true, email: true });
+export type DetailsForm = z.infer<typeof detailsFormSchema>;
+
+/** Add candidates from a file: the challenge, an optional section, and the pasted or chosen sheet. */
+export const uploadFormSchema = z.object({
+  challengeId: inviteFormSchema.shape.challengeId,
+  section: z.string(SECTION_MESSAGE).trim().max(MAX_SECTION_LENGTH, SECTION_MESSAGE).default(""),
+  sheet: z.string(SHEET_MESSAGE).max(MAX_SHEET_LENGTH, "That sheet is too large.").refine((text) => text.trim() !== "", SHEET_MESSAGE),
+});
+export type UploadForm = z.infer<typeof uploadFormSchema>;
+
+/** A list of invite tokens, as Remind all and Invite all send them. */
+export const tokenListSchema = z.array(inviteTokenSchema).min(1).max(MAX_TOKENS);
 
 /** The first problem of a failed parse, as the dialog shows it. */
 export function firstIssue(error: z.ZodError): string {

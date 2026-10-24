@@ -1,4 +1,4 @@
-import { appendFile, mkdir, readFile } from "node:fs/promises";
+import { appendFile, mkdir, readFile, rm } from "node:fs/promises";
 import { join } from "node:path";
 import { byTime, type InviteEvent, inviteEventSchema } from "../history/events.ts";
 import { checkedToken } from "./checked-token.ts";
@@ -49,5 +49,6 @@ export function createJsonFileEventRepository(dataDir: string): EventRepository 
       return counts.reduce((sum, count) => sum + count, 0);
     },
     listByToken: async (token) => (await readLines(pathOf(token))).toSorted(byTime),
+    deleteByToken: async (token) => rm(pathOf(token), { force: true }),
   };
 }

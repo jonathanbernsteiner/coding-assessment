@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { type FormEvent, useState, useTransition } from "react";
 import { deleteTestRunAction, renameTestRunAction } from "../../../app/r/challenges/[id]/actions.ts";
+import { chipStatusOf } from "../../../lib/admin/status.ts";
 import type { TestRunRow } from "../../../lib/challenges/test-run-rows.ts";
 import { Button } from "../ui/button.tsx";
 import { StatusChip } from "../ui/chip.tsx";
@@ -56,7 +57,7 @@ function RunRow({ row, onError }: RunRowProps) {
         )}
       </td>
       <td>
-        <StatusChip status={row.status} />
+        <StatusChip status={chipStatusOf(row.status)} />
       </td>
       <td>
         <span className="challenge-run-date">

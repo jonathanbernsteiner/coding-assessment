@@ -20,6 +20,7 @@ export function sessionFacts(invite: Invite, timeLimitMs: number, now: Date): Se
   const { state } = invite;
   const none = { startedAt: null, submittedAt: null, timeUsedMs: null, timeLimitMs, submittedByTimeUp: false };
   switch (state.status) {
+    case "uploaded":
     case "invited":
     case "booting":
       return none;

@@ -1,7 +1,7 @@
 /** How a teammate's link goes out: through Resend when email is set up, else handed back to copy (lib/team/link-delivery.ts). */
 import { COMPANY } from "../../../../lib/assessment.ts";
 import { loadEmailSettings } from "../../../../lib/mail/email-settings.ts";
-import { createResendMailer } from "../../../../lib/mail/resend.ts";
+import { readyMailer } from "../../../../lib/mail/create-mailer.ts";
 import { mailSetup } from "../../../../lib/mail/setup.ts";
 import { passwordResetEmail, teammateInvitationEmail } from "../../../../lib/mail/teammate-invitation.ts";
 import { settingsRepository } from "../../../../lib/server/settings-access.ts";
@@ -18,7 +18,7 @@ export async function invitationSender(actor: Actor, wantsEmail: boolean): Promi
   const mail = mailSetup();
   if (!wantsEmail || !mail.isReady) return copyLinkSender;
   const settings = await loadEmailSettings(settingsRepository());
-  const mailer = createResendMailer({ apiKey: mail.apiKey, from: mail.from });
+  const mailer = readyMailer(mail);
   return emailLinkSender(mailer, (member, link) =>
     teammateInvitationEmail({ to: member.email, name: member.name, inviter: senderNameOf(actor), role: ROLE_LABELS[member.role], link: link.url, replyTo: settings.replyTo, fromName: settings.senderName }),
   );
@@ -29,6 +29,6 @@ export async function resetSender(actor: Actor, wantsEmail: boolean): Promise<Li
   const mail = mailSetup();
   if (!wantsEmail || !mail.isReady) return copyLinkSender;
   const settings = await loadEmailSettings(settingsRepository());
-  const mailer = createResendMailer({ apiKey: mail.apiKey, from: mail.from });
+  const mailer = readyMailer(mail);
   return emailLinkSender(mailer, (member, link) => passwordResetEmail({ to: member.email, name: member.name, sender: senderNameOf(actor), link: link.url, replyTo: settings.replyTo, fromName: settings.senderName }));
 }

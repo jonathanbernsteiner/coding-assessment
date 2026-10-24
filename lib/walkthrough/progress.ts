@@ -60,11 +60,14 @@ function freshWalkthrough(now: Date): Walkthrough {
   };
 }
 
-function startTake(walkthrough: Walkthrough | null, event: StartTake, now: Date): ApplyResult {
+/** The take after the last one here and after every archived recording's takes, so no two takes share a folder. */
+const nextTakeNumber = (base: Walkthrough, firstTake: number) => Math.max(firstTake - 1, ...base.takes.map((take) => take.number)) + 1;
+
+function startTake(walkthrough: Walkthrough | null, event: StartTake, now: Date, firstTake: number): ApplyResult {
   if (walkthrough?.status === "submitted") return rejected("The walkthrough is already submitted");
   if (walkthrough !== null && walkthrough.takes.at(-1)?.clientId === event.clientId) return unchanged(walkthrough);
   const base = walkthrough ?? freshWalkthrough(now);
-  const take = { number: base.takes.length + 1, clientId: event.clientId, startedAt: now.toISOString(), mimeTypes: event.mimeTypes };
+  const take = { number: nextTakeNumber(base, firstTake), clientId: event.clientId, startedAt: now.toISOString(), mimeTypes: event.mimeTypes };
   return changed({ ...base, takes: [...base.takes, take], questions: settleOpenVisits(base.questions) });
 }
 
@@ -161,10 +164,19 @@ function applyQuestionEvent(walkthrough: Walkthrough, event: QuestionEvent, ques
   }
 }
 
-/** Applies one event from the record page of a challenge with `questionCount` questions. Never changes its input. */
-export function applyEvent(walkthrough: Walkthrough | null, event: WalkthroughEvent, now: Date, questionCount: number): ApplyResult {
-  if (event.type === "start_take") return startTake(walkthrough, event, now);
+/**
+ * Applies one event from the record page of a challenge with `questionCount` questions. Never changes
+ * its input. `firstTake` is the lowest take number a new recording may use: after a re-record, one past
+ * the archived takes (their chunks keep their folders).
+ */
+export function applyEvent(walkthrough: Walkthrough | null, event: WalkthroughEvent, now: Date, questionCount: number, firstTake: number = 1): ApplyResult {
+  if (event.type === "start_take") return startTake(walkthrough, event, now, firstTake);
   if (walkthrough === null) return rejected("No recording has started");
   if (event.type === "complete") return complete(walkthrough, now, questionCount);
   return applyQuestionEvent(walkthrough, event, questionCount);
+}
+
+/** The first take number a fresh recording may use after these archived ones. */
+export function firstTakeAfter(archive: readonly { readonly walkthrough: Pick<Walkthrough, "takes"> }[]): number {
+  return Math.max(0, ...archive.flatMap((entry) => entry.walkthrough.takes.map((take) => take.number))) + 1;
 }

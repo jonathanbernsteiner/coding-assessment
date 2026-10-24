@@ -3,9 +3,14 @@ import { ALL_INVITE_STATUSES } from "../invite/stage.ts";
 import { reviewIdFor } from "../review/identity.ts";
 import type { InviteRepository } from "../storage/invite-repository.ts";
 
-/** On the company pages: not removed, and not a "Test runs" test run. */
-export function isListed(invite: Invite): boolean {
+/** A real candidate's record: not removed, and not a "Test runs" test run. Withdrawn and uploaded ones included (the board shows them apart). */
+export function isOnBoard(invite: Invite): boolean {
   return invite.removedAt === null && !invite.isTest;
+}
+
+/** On the company pages: on the board, invited (not merely uploaded) and not withdrawn. */
+export function isListed(invite: Invite): boolean {
+  return isOnBoard(invite) && invite.withdrawn === null && invite.state.status !== "uploaded";
 }
 
 /** Every invite still on the board (removed candidates and test runs left out). */
@@ -13,7 +18,12 @@ export async function listedInvites(invites: InviteRepository): Promise<readonly
   return (await invites.listByStatus(ALL_INVITE_STATUSES)).filter(isListed);
 }
 
-/** The listed invite behind a review id, in any state. */
+/** The listed invites plus the withdrawn and the uploaded ones, for the role board. */
+export async function boardInvites(invites: InviteRepository): Promise<readonly Invite[]> {
+  return (await invites.listByStatus(ALL_INVITE_STATUSES)).filter(isOnBoard);
+}
+
+/** The invite behind a review id, in any state but removed. */
 export async function findListedByReviewId(invites: InviteRepository, reviewId: string): Promise<Invite | null> {
-  return (await listedInvites(invites)).find((invite) => reviewIdFor(invite.token) === reviewId) ?? null;
+  return (await boardInvites(invites)).find((invite) => reviewIdFor(invite.token) === reviewId) ?? null;
 }

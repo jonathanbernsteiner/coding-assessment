@@ -2,7 +2,7 @@ import { notFound } from "next/navigation";
 import { RoleBoard } from "../../../../components/admin/board/role-board.tsx";
 import { roleChallengeOptions } from "../../../../lib/admin/role-board.ts";
 import { choicesOf } from "../../../../lib/challenges/registry.ts";
-import { findRole, rolePath, ROLES_PATH } from "../../../../lib/challenges/roles.ts";
+import { rolePath, ROLES_PATH, roleViewOf } from "../../../../lib/challenges/roles.ts";
 import { reviewerStores } from "../../../../lib/server/review-page.ts";
 import { requireReviewer } from "../../../../lib/server/reviewer-session.ts";
 import { rolePageData } from "../../../../lib/server/role-page.ts";
@@ -13,16 +13,18 @@ export const dynamic = "force-dynamic";
 
 interface RolePageProps {
   readonly params: Promise<{ roleId: string }>;
-  readonly searchParams: Promise<{ candidate?: string | string[] }>;
 }
 
-/** One role: its candidates by stage, search and Filter, Invite, the card menus and Candidate details (?candidate=). */
-export default async function RolePage({ params, searchParams }: RolePageProps) {
-  const role = findRole((await params).roleId);
-  if (role === null) notFound();
+/** One role: its candidates by stage, search and Filter, Invite, Bulk upload, the card menus with their dialogs, and Awaiting invite. */
+export default async function RolePage({ params }: RolePageProps) {
+  const { roleId } = await params;
+  await requireReviewer(rolePath(roleId));
+  const stores = reviewerStores();
+  const stored = await stores.roles.find(roleId);
+  if (stored === null) notFound();
+  const role = roleViewOf(stored);
   const path = rolePath(role.id);
-  await requireReviewer(path);
-  const [{ board, details, isMailReady }, challenges] = await Promise.all([rolePageData(role, (await searchParams).candidate), reviewerStores().challenges.list()]);
+  const [{ board, isMailReady }, challenges] = await Promise.all([rolePageData(role), stores.challenges.list()]);
   const challengeIds = new Set(roleChallengeOptions(role, challenges).map((option) => option.value));
   return (
     <RoleBoard
@@ -34,7 +36,6 @@ export default async function RolePage({ params, searchParams }: RolePageProps) 
       submissionsHref={SUBMISSIONS_PATH}
       challenges={choicesOf(challenges).filter((choice) => challengeIds.has(choice.id))}
       filterChallenges={roleChallengeOptions(role, challenges)}
-      details={details}
     />
   );
 }

@@ -1,8 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import type { BoardColumn as Column, CandidateCard as Card } from "../../../lib/admin/board.ts";
-import type { MenuChoice } from "../../../lib/admin/card-menu.ts";
+import type { BoardColumn as Column } from "../../../lib/admin/board.ts";
 import { CandidateCard } from "../candidate-card.tsx";
 import { CountPill } from "../page-top.tsx";
 import { BOARD_TEXT } from "../texts.ts";
@@ -14,10 +13,11 @@ interface BoardColumnProps {
   readonly viewAllHref: string | null;
   /** Invited more than 5 days ago and not started (Not Started only): whom to nudge. */
   readonly staleCount: number;
-  readonly onChoose: (card: Card, choice: MenuChoice) => void;
+  /** "Remind all" in the column head (Not Started, while someone is Invited and email is set up). */
+  readonly onRemindAll: (() => void) | null;
 }
 
-export function BoardColumn({ column, viewAllHref, staleCount, onChoose }: BoardColumnProps) {
+export function BoardColumn({ column, viewAllHref, staleCount, onRemindAll }: BoardColumnProps) {
   return (
     <section className="board-column dx-card" aria-label={column.title}>
       <header className="board-column-head">
@@ -28,6 +28,9 @@ export function BoardColumn({ column, viewAllHref, staleCount, onChoose }: Board
         {staleCount === 0 ? null : (
           <Chip tone="progress" title={BOARD_TEXT.staleHint}>{BOARD_TEXT.stale(staleCount)}</Chip>
         )}
+        {onRemindAll === null ? null : (
+          <button type="button" className="dx-link board-column-link" onClick={onRemindAll}>{BOARD_TEXT.remindAll}</button>
+        )}
         {viewAllHref === null ? null : (
           <Link className="dx-link board-column-link" href={viewAllHref}>{BOARD_TEXT.viewAll}</Link>
         )}
@@ -37,7 +40,7 @@ export function BoardColumn({ column, viewAllHref, staleCount, onChoose }: Board
       ) : (
         <div className="board-cards">
           {column.cards.map((card) => (
-            <CandidateCard key={card.token} card={card} onChoose={(choice) => onChoose(card, choice)} />
+            <CandidateCard key={card.token} card={card} />
           ))}
         </div>
       )}

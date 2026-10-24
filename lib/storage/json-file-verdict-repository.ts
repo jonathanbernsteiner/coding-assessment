@@ -1,4 +1,4 @@
-import { mkdir, readdir, readFile, rename, writeFile } from "node:fs/promises";
+import { mkdir, readdir, readFile, rename, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { z } from "zod";
 import { logError } from "../log.ts";
@@ -73,5 +73,6 @@ export function createJsonFileVerdictRepository(dataDir: string): VerdictReposit
         return true;
       });
     },
+    deleteByToken: async (token) => rm(pathOf(token), { force: true }),
   };
 }

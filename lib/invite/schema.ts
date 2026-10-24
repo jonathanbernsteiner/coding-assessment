@@ -56,7 +56,38 @@ const bootedAt = isoDate.nullable().default(null);
  * a sandbox call runs; a claim older than OPERATION_STALE_MS counts as failed.
  * The clock (startedAt) starts when the candidate first opens or connects to the workspace, not at boot.
  */
+export const REOPEN_KINDS = ["re_record", "missing_video"] as const;
+export type ReopenKind = (typeof REOPEN_KINDS)[number];
+export const MIN_REOPEN_DAYS = 1;
+export const MAX_REOPEN_DAYS = 30;
+export const DEFAULT_REOPEN_DAYS = 5;
+export const MAX_REOPEN_REASON_LENGTH = 500;
+
+/**
+ * The company reopened the video step ("Re-record walkthrough" or "Request missing video"): the record
+ * page stays open until `until` (11:59 PM PT), then the video counts as expired (lib/walkthrough/window.ts).
+ */
+const reopenSchema = z.object({
+  kind: z.enum(REOPEN_KINDS),
+  until: isoDate,
+  reason: z.string().trim().min(1).max(MAX_REOPEN_REASON_LENGTH),
+  at: isoDate,
+});
+export type ReopenWindow = z.infer<typeof reopenSchema>;
+
+/** A walkthrough set aside by "Re-record walkthrough": its takes and answers stay, numbered on from here. */
+const archivedWalkthroughSchema = z.object({
+  /** 1 for the first recording, 2 for the next, ... */
+  version: z.number().int().positive(),
+  walkthrough: walkthroughSchema,
+  archivedAt: isoDate,
+  reason: z.string().max(MAX_REOPEN_REASON_LENGTH),
+});
+export type ArchivedWalkthrough = z.infer<typeof archivedWalkthroughSchema>;
+
 const stateSchema = z.discriminatedUnion("status", [
+  /** Bulk uploaded and not invited yet (the board's "Awaiting invite" list): no email, the link does not work. */
+  z.object({ status: z.literal("uploaded") }),
   z.object({ status: z.literal("invited"), lastError: z.string().nullable() }),
   z.object({ status: z.literal("booting"), since: isoDate }),
   z.object({
@@ -96,8 +127,36 @@ const stateSchema = z.discriminatedUnion("status", [
      * when the candidate leaves and comes back. Null until then; older files lack it.
      */
     exploreStartedAt: isoDate.nullable().default(null),
+    /** The open re-record or missing-video window; null when the company never reopened the video step. */
+    reopen: reopenSchema.nullable().default(null),
+    /** Earlier recordings set aside by "Re-record walkthrough", oldest first. */
+    walkthroughArchive: z.array(archivedWalkthroughSchema).default([]),
   }),
 ]);
+
+export const INVITE_SOURCES = ["email_invite", "upload"] as const;
+export type InviteSource = (typeof INVITE_SOURCES)[number];
+export const MAX_SECTION_LENGTH = 80;
+
+export const MAX_WITHDRAW_REASON_LENGTH = 500;
+
+/** "Mark as withdrawn": the record stays, the board and the lists hide it, the link stops working. */
+const withdrawnSchema = z.object({
+  at: isoDate,
+  reason: z.string().trim().min(1).max(MAX_WITHDRAW_REASON_LENGTH),
+});
+export type Withdrawal = z.infer<typeof withdrawnSchema>;
+
+export const MAX_FEEDBACK_LENGTH = 4_000;
+
+/** "Generate feedback": the strengths and areas of growth drafted once from the report, kept for the next open. */
+const feedbackSchema = z.object({
+  strengths: z.string().max(MAX_FEEDBACK_LENGTH),
+  areasOfGrowth: z.string().max(MAX_FEEDBACK_LENGTH),
+  generatedAt: isoDate,
+  model: z.string().min(1),
+});
+export type CandidateFeedback = z.infer<typeof feedbackSchema>;
 
 export const MAX_EXTENSION_REASON_LENGTH = 500;
 export const MIN_EXTENSION_DAYS = 1;
@@ -129,6 +188,14 @@ export const inviteSchema = z.object({
   removedAt: isoDate.nullable().default(null),
   /** A challenge page's "Test runs" run: never on the board or in Submissions, deleted after 24 h. Older files lack it. */
   isTest: z.boolean().default(false),
+  /** How the candidate got here: the Invite dialog (or the API), or a bulk upload. Older files lack it. */
+  source: z.enum(INVITE_SOURCES).default("email_invite"),
+  /** The "Section" named on a bulk upload; null otherwise. */
+  section: z.string().trim().max(MAX_SECTION_LENGTH).nullable().default(null),
+  /** Set by "Mark as withdrawn"; null while the candidate is on the board. */
+  withdrawn: withdrawnSchema.nullable().default(null),
+  /** The last generated candidate feedback; null until "Generate feedback" ran. */
+  feedback: feedbackSchema.nullable().default(null),
 });
 
 /** Emails are stored trimmed and lower case, so the duplicate check and the dashboard match them exactly. */

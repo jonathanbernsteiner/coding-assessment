@@ -1,5 +1,6 @@
 import type { Crumb } from "../page-top.tsx";
 import { PageTop } from "../page-top.tsx";
+import { UploadIcon } from "../candidate-actions/icons.tsx";
 import { BOARD_TEXT } from "../texts.ts";
 import { Button } from "../ui/button.tsx";
 import { Chip } from "../ui/chip.tsx";
@@ -16,17 +17,23 @@ interface RoleHeaderProps {
   readonly role: RoleHeaderView;
   readonly rolesHref: string;
   readonly onInvite: () => void;
+  readonly onBulkUpload: () => void;
 }
 
-/** The topbar of a role's page: crumbs "Roles › <role>", Invite (primary) at the right. */
-export function RoleHeader({ role, rolesHref, onInvite }: RoleHeaderProps) {
+/** The topbar of a role's page: crumbs "Roles › <role>", Invite (primary) and Bulk upload at the right (ref 11). */
+export function RoleHeader({ role, rolesHref, onInvite, onBulkUpload }: RoleHeaderProps) {
   const crumbs: readonly Crumb[] = [{ label: BOARD_TEXT.roles, href: rolesHref }];
-  const invite = (
-    <Button variant="primary" size="sm" icon={<UserPlusIcon />} onClick={onInvite}>
-      {BOARD_TEXT.invite}
-    </Button>
+  const actions = (
+    <>
+      <Button variant="primary" size="sm" icon={<UserPlusIcon />} onClick={onInvite}>
+        {BOARD_TEXT.invite}
+      </Button>
+      <Button size="sm" icon={<UploadIcon />} onClick={onBulkUpload}>
+        {BOARD_TEXT.bulkUpload}
+      </Button>
+    </>
   );
-  return <PageTop crumbs={crumbs} current={role.title} actions={invite} />;
+  return <PageTop crumbs={crumbs} current={role.title} actions={actions} />;
 }
 
 /** The role's facts as chips: location with a pin, employment type, team. */

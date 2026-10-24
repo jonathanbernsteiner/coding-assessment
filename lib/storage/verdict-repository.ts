@@ -11,4 +11,6 @@ export interface VerdictRepository {
    * equals expectedVersion (compare and set). False when someone saved first.
    */
   save(verdict: Verdict, expectedVersion: number | null): Promise<boolean>;
+  /** Removes every verdict of an invite ("Force delete"). The hosted store leaves this out: the invite's row cascades. */
+  deleteByToken?(token: string): Promise<void>;
 }

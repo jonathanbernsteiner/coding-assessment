@@ -3,7 +3,7 @@ import { isPastDeadline } from "./deadline.ts";
 import { hasStatus, type Invite, type InviteStatus } from "./schema.ts";
 
 /** Every status an invite can be in, for listings that want all of them. */
-export const ALL_INVITE_STATUSES = ["invited", "booting", "active", "resetting", "submitting", "submitted"] as const satisfies readonly InviteStatus[];
+export const ALL_INVITE_STATUSES = ["uploaded", "invited", "booting", "active", "resetting", "submitting", "submitted"] as const satisfies readonly InviteStatus[];
 
 export const INVITE_STAGES = ["not_started", "in_progress", "completed"] as const;
 export type InviteStage = (typeof INVITE_STAGES)[number];
@@ -14,7 +14,7 @@ export type InviteStage = (typeof INVITE_STAGES)[number];
  * the walkthrough may still be running or missing.
  */
 export function stageOf(invite: Invite): InviteStage {
-  if (hasStatus(invite, "invited")) return "not_started";
+  if (hasStatus(invite, "invited", "uploaded")) return "not_started";
   if (hasStatus(invite, "submitted")) return "completed";
   return "in_progress";
 }
