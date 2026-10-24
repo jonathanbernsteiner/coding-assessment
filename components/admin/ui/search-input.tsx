@@ -10,7 +10,7 @@ interface SearchInputProps extends Omit<InputHTMLAttributes<HTMLInputElement>, "
   readonly onSearch?: (query: string) => void;
 }
 
-/** A search box with a magnifier, e.g. "Search by name or email". Controlled or plain form field. */
+/** A 28 px toolbar search box with a magnifier, e.g. "Search by name or email". Controlled or plain form field. */
 export function SearchInput({ label, onSearch, className, ...rest }: SearchInputProps) {
   return (
     <span className={classNames("ui-search", className)}>

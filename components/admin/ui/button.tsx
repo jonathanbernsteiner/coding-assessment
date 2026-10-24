@@ -2,9 +2,10 @@ import Link from "next/link";
 import type { ButtonHTMLAttributes, ComponentProps, ReactNode } from "react";
 import { classNames } from "./class-names.ts";
 
-export const BUTTON_VARIANTS = ["primary", "secondary", "ghost", "danger"] as const;
+export const BUTTON_VARIANTS = ["primary", "secondary", "subtle", "ghost", "danger"] as const;
 export type ButtonVariant = (typeof BUTTON_VARIANTS)[number];
-export type ButtonSize = "sm" | "md";
+/** md 36 px, sm 32 px (toolbars, pagination), xs 28 px (icon buttons in a header). */
+export type ButtonSize = "xs" | "sm" | "md";
 
 interface ButtonLook {
   readonly variant?: ButtonVariant;
@@ -15,7 +16,7 @@ interface ButtonLook {
 
 /** The class list every button and button-looking link shares. */
 export function buttonClass({ variant = "secondary", size = "md" }: ButtonLook, extra?: string): string {
-  return classNames("ui-button", `ui-button--${variant}`, size === "sm" && "ui-button--sm", extra);
+  return classNames("ui-button", `ui-button--${variant}`, size !== "md" && `ui-button--${size}`, extra);
 }
 
 export interface ButtonProps extends ButtonLook, ButtonHTMLAttributes<HTMLButtonElement> {
@@ -46,8 +47,9 @@ export interface ButtonLinkProps extends ButtonLook, Omit<ComponentProps<typeof 
 
 /** A link that looks like a button: navigation, not an action. */
 export function ButtonLink({ variant, size, icon, className, children, ...rest }: ButtonLinkProps) {
+  const isIconOnly = icon !== undefined && (children === undefined || children === null);
   return (
-    <Link {...rest} className={buttonClass({ variant, size }, className)}>
+    <Link {...rest} className={buttonClass({ variant, size }, classNames(isIconOnly && "ui-button--icon", className))}>
       {icon}
       {children}
     </Link>

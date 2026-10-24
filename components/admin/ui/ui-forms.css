@@ -1,0 +1,42 @@
+
+/* Fields: label 14 500 above, 6 px gap, 36 px controls; a row puts the label left and the control right */
+.ui-field { display: grid; gap: 6px; font-size: var(--text-base); }
+.ui-field-label { font-weight: var(--weight-medium); line-height: 20px; }
+.ui-field-hint { color: var(--color-text-subtle); font-size: var(--text-xs); line-height: 18px; }
+.ui-field-error { color: var(--color-danger); font-size: var(--text-xs); line-height: 18px; }
+.ui-field--row { display: flex; align-items: center; justify-content: space-between; gap: var(--space-4); min-height: 65px; padding: var(--space-3) var(--space-6); border-bottom: 1px solid var(--color-border-soft); }
+.ui-field--row:last-child { border-bottom: 0; }
+.ui-field--row .ui-field-text { display: grid; gap: 2px; }
+.ui-field--row .ui-field-label { color: #6d7478; line-height: 21px; }
+.ui-field--row .ui-field-hint { color: #a4adaf; }
+.ui-field--row .ui-field-control { width: 208px; flex: none; }
+.ui-field--row .ui-input { height: 40px; }
+
+/* Input: 36 px, 1 px #D8DBDB, 2 px corners, 6 px 12 px padding; focus is the accent border plus the ring */
+.ui-input {
+  width: 100%; height: var(--control-height); padding: 6px var(--space-3); border: 1px solid var(--color-border-card);
+  border-radius: var(--radius-xs); background: var(--color-surface); color: var(--color-text);
+  font: inherit; font-size: var(--text-base); line-height: 20px; font-weight: var(--weight-regular);
+}
+.ui-input::placeholder { color: var(--color-text-subtle); }
+.ui-input:focus, .ui-input:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 0; border-color: var(--color-accent); }
+.ui-input:disabled { background: var(--color-surface-subtle); color: var(--color-text-muted); cursor: not-allowed; }
+.ui-field--error .ui-input { border-color: var(--color-danger); }
+.ui-textarea { height: auto; min-height: 80px; padding: var(--space-2) var(--space-3); resize: vertical; }
+:is(.ui-filter-option, .ui-field) input[type="checkbox"] { width: 16px; height: 16px; margin: 0; accent-color: var(--color-accent); border-radius: var(--radius-xs); }
+
+/* Search: 28 px in the toolbar, 260 px wide, 4 px corners, the icon inset 10 px */
+.ui-search { position: relative; display: inline-flex; align-items: center; width: 260px; max-width: 100%; }
+.ui-search > .ui-icon { position: absolute; left: 10px; color: var(--color-text-muted); pointer-events: none; }
+.ui-search-input { height: var(--control-height-xs); padding: 0 10px 0 32px; border-radius: var(--radius-sm); border-color: var(--color-border); }
+.ui-search-input::-webkit-search-cancel-button { -webkit-appearance: none; appearance: none; }
+
+/* Toolbar: the row under the topbar, 8 px 16 px, gap 8 px */
+.ui-toolbar { display: flex; align-items: center; gap: var(--space-2); flex-wrap: wrap; padding: var(--space-2) var(--space-4); }
+.ui-toolbar-end { display: flex; align-items: center; gap: var(--space-2); margin-left: auto; }
+
+@media (max-width: 640px) {
+  .ui-search { width: 100%; }
+  .ui-field--row { flex-direction: column; align-items: stretch; }
+  .ui-field--row .ui-field-control { width: 100%; }
+}

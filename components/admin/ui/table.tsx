@@ -4,11 +4,15 @@ import { type ReactNode, useState } from "react";
 import { SortDownIcon, SortIcon, SortUpIcon } from "./icons.tsx";
 import { nextSort, type SortState, type SortValue, sortRows } from "./table-sort.ts";
 
+export { TableFooter, type TableFooterProps } from "./table-footer.tsx";
+
 export interface TableColumn {
   readonly id: string;
   readonly header: string;
   readonly isSortable?: boolean;
   readonly align?: "start" | "end";
+  /** "mono": numbers and ids in Geist Mono. */
+  readonly font?: "sans" | "mono";
 }
 
 export interface TableRow {
@@ -17,6 +21,8 @@ export interface TableRow {
   readonly cells: Readonly<Record<string, ReactNode>>;
   /** What each sortable column sorts by, by column id. */
   readonly sortValues?: Readonly<Record<string, SortValue>>;
+  /** Makes the whole row open a page (the first cell's link, on a click anywhere in the row). */
+  readonly href?: string;
 }
 
 interface TableProps {
@@ -27,9 +33,11 @@ interface TableProps {
   readonly initialSort?: SortState;
   /** Shown instead of the table when there are no rows (an EmptyState). */
   readonly empty?: ReactNode;
+  /** The 48 px bar under the rows: a `TableFooter` with "Showing a–b of n" and the pages. */
+  readonly footer?: ReactNode;
 }
 
-const endClass = (column: TableColumn) => (column.align === "end" ? "ui-cell--end" : undefined);
+const cellClass = (column: TableColumn) => [column.align === "end" && "ui-cell--end", column.font === "mono" && "ui-cell--mono"].filter(Boolean).join(" ") || undefined;
 
 function SortMark({ state }: { readonly state: SortState["direction"] | null }) {
   if (state === "ascending") return <SortUpIcon />;
@@ -45,7 +53,7 @@ interface HeaderCellProps {
 
 function HeaderCell({ column, sort, onSort }: HeaderCellProps) {
   const direction = sort?.columnId === column.id ? sort.direction : null;
-  const className = endClass(column);
+  const className = cellClass(column);
   if (column.isSortable !== true) return <th scope="col" className={className}>{column.header}</th>;
   return (
     <th scope="col" className={className} aria-sort={direction ?? "none"}>
@@ -57,8 +65,8 @@ function HeaderCell({ column, sort, onSort }: HeaderCellProps) {
   );
 }
 
-/** A table in a rounded frame: sortable headers, rows from the page, and an empty state when there is nothing. */
-export function Table({ label, columns, rows, initialSort, empty }: TableProps) {
+/** An edge-to-edge table: an uppercase header on the subtle fill, 37 px rows, sortable columns, a footer with the pages. */
+export function Table({ label, columns, rows, initialSort, empty, footer }: TableProps) {
   const [sort, setSort] = useState<SortState | null>(initialSort ?? null);
   if (rows.length === 0 && empty !== undefined) return <>{empty}</>;
   return (
@@ -73,14 +81,15 @@ export function Table({ label, columns, rows, initialSort, empty }: TableProps) 
         </thead>
         <tbody>
           {sortRows(rows, sort).map((row) => (
-            <tr key={row.id}>
+            <tr key={row.id} className={row.href === undefined ? undefined : "ui-row--link"} data-href={row.href}>
               {columns.map((column) => (
-                <td key={column.id} className={endClass(column)}>{row.cells[column.id] ?? null}</td>
+                <td key={column.id} className={cellClass(column)}>{row.cells[column.id] ?? null}</td>
               ))}
             </tr>
           ))}
         </tbody>
       </table>
+      {footer}
     </div>
   );
 }
