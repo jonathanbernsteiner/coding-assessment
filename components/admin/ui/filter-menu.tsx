@@ -24,7 +24,7 @@ interface FilterMenuProps {
   readonly label?: string;
 }
 
-const CLEAR_LABEL = "Clear";
+const FILTER_TEXT = { clear: "Clear", done: "Done" } as const;
 
 function GroupBoxes({ group, selection, onChange }: { readonly group: FilterGroup; readonly selection: FilterSelection; readonly onChange: (next: FilterSelection) => void }) {
   const ticked = selection[group.id] ?? [];
@@ -41,7 +41,7 @@ function GroupBoxes({ group, selection, onChange }: { readonly group: FilterGrou
   );
 }
 
-/** "Filter" with the number of ticked values; opens a panel of tick boxes per group and a Clear button. */
+/** "Filter" with the number of ticked values; opens a panel of tick boxes per group, Clear and Done. */
 export function FilterMenu({ groups, selection, onChange, label = "Filter" }: FilterMenuProps) {
   const [isOpen, setOpen] = useState(false);
   const root = useRef<HTMLDivElement>(null);
@@ -52,7 +52,7 @@ export function FilterMenu({ groups, selection, onChange, label = "Filter" }: Fi
 
   return (
     <div className="ui-filter" ref={root}>
-      <Button icon={<FilterIcon />} aria-haspopup="dialog" aria-expanded={isOpen} onClick={() => setOpen(!isOpen)}>
+      <Button className="ui-filter-button" icon={<FilterIcon />} aria-haspopup="dialog" aria-expanded={isOpen} onClick={() => setOpen(!isOpen)}>
         {label}
         {count === 0 ? null : <span className="ui-filter-count">{count}</span>}
       </Button>
@@ -61,11 +61,14 @@ export function FilterMenu({ groups, selection, onChange, label = "Filter" }: Fi
           {groups.map((group) => (
             <GroupBoxes key={group.id} group={group} selection={selection} onChange={onChange} />
           ))}
-          {count === 0 ? null : (
-            <Button variant="ghost" size="sm" onClick={() => onChange(cleared)}>
-              {CLEAR_LABEL}
-            </Button>
-          )}
+          <div className="ui-filter-footer">
+            <button type="button" className="ui-text-button" disabled={count === 0} onClick={() => onChange(cleared)}>
+              {FILTER_TEXT.clear}
+            </button>
+            <button type="button" className="ui-text-button ui-text-button--strong" onClick={close}>
+              {FILTER_TEXT.done}
+            </button>
+          </div>
         </div>
       ) : null}
     </div>

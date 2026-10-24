@@ -9,6 +9,7 @@ export interface NavItem {
   readonly href: string | null;
   /** The paths this item owns, each with everything under it. */
   readonly paths: readonly string[];
+  readonly section: "main" | "footer";
 }
 
 const isUnder = (pathname: string, path: string) => pathname === path || pathname.startsWith(`${path}/`);

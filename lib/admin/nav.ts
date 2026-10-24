@@ -12,12 +12,12 @@ import { SETTINGS_PATH } from "./settings.ts";
 import type { NavItem } from "./sidebar.ts";
 
 export const ADMIN_NAV: readonly NavItem[] = [
-  { id: "dashboard", label: "Dashboard", href: DASHBOARD_PATH, paths: [DASHBOARD_PATH] },
-  { id: "roles", label: "Roles", href: ROLES_PATH, paths: [ROLES_PATH, INVITES_PATH] },
+  { id: "dashboard", label: "Dashboard", href: DASHBOARD_PATH, paths: [DASHBOARD_PATH], section: "main" },
+  { id: "roles", label: "Roles", href: ROLES_PATH, paths: [ROLES_PATH, INVITES_PATH], section: "main" },
   // The list (/r/submissions, and /r that redirects there) and every candidate's review page (/r/<reviewId>).
-  { id: "submissions", label: "Submissions", href: SUBMISSIONS_PATH, paths: [REVIEWER_HOME] },
-  { id: "challenges", label: "Challenges", href: CHALLENGES_PATH, paths: [CHALLENGES_PATH] },
-  { id: "settings", label: "Settings", href: SETTINGS_PATH, paths: [SETTINGS_PATH] },
+  { id: "submissions", label: "Submissions", href: SUBMISSIONS_PATH, paths: [REVIEWER_HOME], section: "main" },
+  { id: "challenges", label: "Challenges", href: CHALLENGES_PATH, paths: [CHALLENGES_PATH], section: "main" },
+  { id: "settings", label: "Settings", href: SETTINGS_PATH, paths: [SETTINGS_PATH], section: "footer" },
 ];
 
 /** Shown without the sidebar. */

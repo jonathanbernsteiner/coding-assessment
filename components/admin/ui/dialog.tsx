@@ -2,12 +2,17 @@
 
 import { type ReactNode, useEffect, useId, useRef } from "react";
 import { classNames } from "./class-names.ts";
+import { CloseIcon } from "./icons.tsx";
+
+/** The X's name; not "Close", which the dialogs' own Close buttons carry. */
+const DISMISS_LABEL = "Dismiss";
 
 interface DialogProps {
   readonly title: string;
   /** One line under the title, e.g. "Correct this candidate's name or email." */
   readonly description?: string;
   readonly onClose: () => void;
+  /** sm 448 px (details), md 512 px (invite), lg 640 px. */
   readonly size?: "sm" | "md" | "lg";
   readonly children: ReactNode;
 }
@@ -38,6 +43,9 @@ export function Dialog({ title, description, onClose, size = "md", children }: D
   return (
     <dialog ref={ref} className={classNames("ui-dialog", `ui-dialog--${size}`)} aria-labelledby={titleId} aria-describedby={description === undefined ? undefined : descriptionId}>
       <div className="ui-dialog-body">
+        <button type="button" className="ui-dialog-dismiss" aria-label={DISMISS_LABEL} onClick={onClose}>
+          <CloseIcon />
+        </button>
         <div className="ui-dialog-head">
           <h2 id={titleId}>{title}</h2>
           {description === undefined ? null : <p id={descriptionId} className="ui-dialog-description">{description}</p>}

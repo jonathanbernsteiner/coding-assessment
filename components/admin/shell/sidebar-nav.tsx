@@ -5,6 +5,8 @@ import { NAV_ICONS } from "./nav-icons.tsx";
 interface SidebarNavProps {
   readonly items: readonly NavItem[];
   readonly activeId: NavId | null;
+  /** Names the list for screen readers: "Main" or "More". */
+  readonly label: string;
 }
 
 function NavEntry({ item, isActive }: { readonly item: NavItem; readonly isActive: boolean }) {
@@ -29,10 +31,10 @@ function NavEntry({ item, isActive }: { readonly item: NavItem; readonly isActiv
   );
 }
 
-/** Dashboard, Roles, Submissions, Challenges, Settings; the current section highlighted. */
-export function SidebarNav({ items, activeId }: SidebarNavProps) {
+/** A list of sidebar items; the current section highlighted, pages not built yet greyed. */
+export function SidebarNav({ items, activeId, label }: SidebarNavProps) {
   return (
-    <nav className="admin-nav" aria-label="Main">
+    <nav className="admin-nav" aria-label={label}>
       <ul>
         {items.map((item) => (
           <li key={item.id}>

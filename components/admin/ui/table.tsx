@@ -57,12 +57,12 @@ function HeaderCell({ column, sort, onSort }: HeaderCellProps) {
   );
 }
 
-/** A table in a card: sortable headers, rows from the page, and an empty state when there is nothing. */
+/** A table in a rounded frame: sortable headers, rows from the page, and an empty state when there is nothing. */
 export function Table({ label, columns, rows, initialSort, empty }: TableProps) {
   const [sort, setSort] = useState<SortState | null>(initialSort ?? null);
-  if (rows.length === 0 && empty !== undefined) return <div className="ui-card">{empty}</div>;
+  if (rows.length === 0 && empty !== undefined) return <>{empty}</>;
   return (
-    <div className="ui-card ui-card--flush ui-table-wrap">
+    <div className="ui-table-wrap">
       <table className="ui-table" aria-label={label}>
         <thead>
           <tr>
