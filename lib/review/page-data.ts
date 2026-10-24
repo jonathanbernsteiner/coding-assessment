@@ -2,6 +2,7 @@
 import { switcherEntries, type SwitcherEntry } from "../admin/review-switcher.ts";
 import { starterFilesOf } from "../challenges/starter-files.ts";
 import type { Challenge } from "../challenges/schema.ts";
+import { createStarterSource } from "../challenges/starter-source.ts";
 import { decisionsByToken, getDecision } from "../decisions/service.ts";
 import type { DecisionKey } from "../decisions/schema.ts";
 import type { InviteEvent } from "../history/events.ts";
@@ -33,12 +34,12 @@ export interface ReviewPageData {
   readonly answers: { readonly answered: number; readonly total: number };
 }
 
-/** The starter files, or none when the folder cannot be read (every submitted file then counts as touched). */
-async function starterOrNone(challengeId: string): Promise<readonly SubmittedFile[]> {
+/** The starter files (the repo folder or the uploaded archive), or none when they cannot be read (every submitted file then counts as touched). */
+async function starterOrNone(stores: Pick<Stores, "artifacts">, challenge: Challenge): Promise<readonly SubmittedFile[]> {
   try {
-    return await starterFilesOf(challengeId);
+    return await starterFilesOf(challenge, createStarterSource(stores.artifacts));
   } catch (error: unknown) {
-    logError(`Read the starter files of ${challengeId} for the review`, error);
+    logError(`Read the starter files of ${challenge.id} for the review`, error);
     return [];
   }
 }
@@ -58,7 +59,7 @@ export async function loadReviewPage(stores: Stores, invite: Invite, tab: Review
     stores.invites.listByStatus(["submitted"]),
     decisionsByToken(stores.decisions),
   ]);
-  const starter = files === null ? [] : await starterOrNone(invite.challengeId);
+  const starter = files === null ? [] : await starterOrNone(stores, challenge);
   return {
     record,
     notes: texts.notes,
