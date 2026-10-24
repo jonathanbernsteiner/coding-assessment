@@ -7,11 +7,16 @@ import type { Transcriber, TranscriberResult } from "./transcriber.ts";
 import { TRANSCRIPTION_PROMPT } from "./vocabulary.ts";
 
 const AUDIO_MEDIA_TYPE = "audio/mpeg";
-/** Whisper's own test for a segment that is really silence it made words up for. */
-const NO_SPEECH_PROBABILITY = 0.6;
-const LOW_CONFIDENCE_LOGPROB = -1;
+/*
+ * A segment is probably not speech when Whisper itself doubts there is speech and is unsure of
+ * the words. Its own defaults (0.6 and -1) let its silence phrases through: on room noise,
+ * "Thank you for watching!" came back with 0.51 to 0.74 and -0.76 to -0.90. Spoken answers, also
+ * soft ones in that room, stayed at -0.4 or better, some with a no speech probability of 0.8.
+ */
+const NO_SPEECH_PROBABILITY = 0.5;
+const LOW_CONFIDENCE_LOGPROB = -0.7;
 
-function isHallucinated(segment: TranscriptionSegment): boolean {
+function isProbablyNotSpeech(segment: TranscriptionSegment): boolean {
   return segment.no_speech_prob > NO_SPEECH_PROBABILITY && segment.avg_logprob < LOW_CONFIDENCE_LOGPROB;
 }
 
@@ -25,7 +30,7 @@ async function withTimestamps(client: OpenAI, modelId: string, file: File): Prom
     prompt: TRANSCRIPTION_PROMPT,
   });
   const heard = (result.segments ?? [])
-    .filter((segment) => !isHallucinated(segment))
+    .filter((segment) => !isProbablyNotSpeech(segment))
     .map((segment) => ({ startSeconds: segment.start, endSeconds: segment.end, text: segment.text.trim() }));
   const segments = sentenceSegments(heard, result.words ?? []);
   return { text: heard.map((segment) => segment.text).join(" "), segments };
