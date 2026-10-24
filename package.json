@@ -17,6 +17,7 @@
     "invite": "node --env-file-if-exists=.env.local scripts/invite.ts",
     "invite:hosted": "node --env-file-if-exists=.env.local --env-file-if-exists=.env.hosted.local scripts/invite.ts",
     "team:setup-owner": "node --env-file-if-exists=.env.local --env-file-if-exists=.env.hosted.local scripts/team-setup-owner.ts",
+    "team:qa-bot": "node --env-file-if-exists=.env.local --env-file-if-exists=.env.hosted.local scripts/team-qa-bot.ts",
     "transcribe": "node --env-file-if-exists=.env.local scripts/transcribe.ts",
     "transcribe:hosted": "node --env-file-if-exists=.env.local --env-file-if-exists=.env.hosted.local scripts/transcribe.ts",
     "history:backfill": "node --env-file-if-exists=.env.local scripts/backfill-history.ts",
