@@ -1,10 +1,11 @@
 "use client";
 
 import Link from "next/link";
-import { type KeyboardEvent, type ReactNode, useCallback, useEffect, useRef, useState } from "react";
+import { type KeyboardEvent, type ReactNode, type RefObject, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { classNames } from "./class-names.ts";
 import { MoreIcon } from "./icons.tsx";
 import { nextFocusIndex } from "./menu-focus.ts";
+import { type MenuPosition, placeMenu } from "./menu-placement.ts";
 import { useDismiss } from "./use-dismiss.ts";
 
 export interface MenuItem {
@@ -82,6 +83,33 @@ function MenuEntry({ item, hasSeparator, onPick }: MenuEntryProps) {
   );
 }
 
+/**
+ * Keeps an open list next to its trigger in a fixed layer: measured when it opens and again on any
+ * scroll or resize, so no table's scroll box clips it and it never reaches past the screen's edge.
+ * Null until measured (the list is rendered hidden for that one frame).
+ */
+function useMenuPosition(isOpen: boolean, placement: MenuPlacement, trigger: RefObject<HTMLButtonElement | null>, list: RefObject<HTMLDivElement | null>): MenuPosition | null {
+  const [position, setPosition] = useState<MenuPosition | null>(null);
+  useLayoutEffect(() => {
+    if (!isOpen) {
+      setPosition(null);
+      return;
+    }
+    const place = () => {
+      if (trigger.current === null || list.current === null) return;
+      setPosition(placeMenu(trigger.current.getBoundingClientRect(), list.current.getBoundingClientRect(), { width: window.innerWidth, height: window.innerHeight }, placement));
+    };
+    place();
+    window.addEventListener("resize", place);
+    document.addEventListener("scroll", place, { capture: true, passive: true });
+    return () => {
+      window.removeEventListener("resize", place);
+      document.removeEventListener("scroll", place, { capture: true });
+    };
+  }, [isOpen, placement, trigger, list]);
+  return position;
+}
+
 /** The "…" menu on a card or row, or any trigger's menu. Opens on click, focuses its first item, closes on a choice, a click elsewhere or Escape. */
 export function Menu({ label, items, onSelect, trigger, triggerClassName, placement = "bottom-end" }: MenuProps) {
   const [isOpen, setOpen] = useState(false);
@@ -90,9 +118,11 @@ export function Menu({ label, items, onSelect, trigger, triggerClassName, placem
   const triggerRef = useRef<HTMLButtonElement>(null);
   const close = useCallback(() => setOpen(false), []);
   useDismiss(root, isOpen, close);
+  const position = useMenuPosition(isOpen, placement, triggerRef, list);
+  const isPlaced = position !== null;
   useEffect(() => {
-    if (isOpen) enabledItems(list.current)[0]?.focus();
-  }, [isOpen]);
+    if (isPlaced) enabledItems(list.current)[0]?.focus();
+  }, [isPlaced]);
 
   // Escape hands the focus back to the trigger, so the keyboard user stays where they were.
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
@@ -107,7 +137,7 @@ export function Menu({ label, items, onSelect, trigger, triggerClassName, placem
 
   const isDefaultTrigger = trigger === undefined;
   return (
-    <div className={classNames("ui-menu", `ui-menu--${placement}`, !isDefaultTrigger && "ui-menu--custom")} ref={root}>
+    <div className={classNames("ui-menu", !isDefaultTrigger && "ui-menu--custom")} ref={root}>
       <button
         ref={triggerRef}
         type="button"
@@ -120,7 +150,7 @@ export function Menu({ label, items, onSelect, trigger, triggerClassName, placem
         {isDefaultTrigger ? <MoreIcon /> : trigger}
       </button>
       {isOpen ? (
-        <div className="ui-menu-list" role="menu" aria-label={label} ref={list} onKeyDown={onKeyDown}>
+        <div className="ui-menu-list ui-menu-list--fixed" role="menu" aria-label={label} ref={list} onKeyDown={onKeyDown} style={position ?? { visibility: "hidden" }}>
           {items.map((item, index) => (
             <MenuEntry key={item.id} item={item} hasSeparator={item.tone === "danger" && index > 0 && items[index - 1]?.tone !== "danger"} onPick={pick} />
           ))}
