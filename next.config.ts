@@ -1,5 +1,8 @@
 import type { NextConfig } from "next";
 
+/** Every starter file. The trace glob skips dot folders (.github) and dot files unless a pattern names them. */
+const STARTER_FILES = ["./challenges/*/starter/**/*", "./challenges/*/starter/**/.*", "./challenges/*/starter/**/.*/**/*"];
+
 const nextConfig: NextConfig = {
   // The sandbox SDK talks to the Vercel API from Node; load it as is instead of bundling it.
   serverExternalPackages: ["@vercel/sandbox"],
@@ -10,7 +13,7 @@ const nextConfig: NextConfig = {
   turbopack: { root: import.meta.dirname },
   // Booting a challenge without its WORKSPACE_SNAPSHOT_ID_<ID> copies challenges/<id>/starter into the sandbox at runtime.
   // The Challenges page shows the starter files of each challenge.
-  outputFileTracingIncludes: { "/c/[token]": ["./challenges/*/starter/**/*"], "/r/challenges/[id]": ["./challenges/*/starter/**/*"] },
+  outputFileTracingIncludes: { "/c/[token]": STARTER_FILES, "/r/challenges/[id]": STARTER_FILES },
 };
 
 export default nextConfig;
