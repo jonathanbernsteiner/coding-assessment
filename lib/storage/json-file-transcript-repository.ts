@@ -1,4 +1,4 @@
-import { mkdir, readdir, readFile, rename, writeFile } from "node:fs/promises";
+import { mkdir, readdir, readFile, rename, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { inviteTokenSchema } from "../invite/schema.ts";
 import { logError } from "../log.ts";
@@ -77,5 +77,6 @@ export function createJsonFileTranscriptRepository(dataDir: string): TranscriptR
     },
     claim: (next, canReplace) => writeIf(next, canReplace),
     finish: (next) => writeIf(next, (current) => current !== null && current.runId === next.runId),
+    delete: async (token) => rm(pathOf(token), { force: true }),
   };
 }

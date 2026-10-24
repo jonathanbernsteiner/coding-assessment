@@ -21,6 +21,7 @@ export function buildInvite(input: NewInviteInput, now: Date, token: string = ne
     emailedAt: null,
     extension: null,
     removedAt: null,
+    isTest: false,
   };
 }
 

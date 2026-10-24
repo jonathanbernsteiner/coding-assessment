@@ -1,4 +1,4 @@
-import { link, mkdir, readdir, readFile, rename, unlink, writeFile } from "node:fs/promises";
+import { link, mkdir, readdir, readFile, rename, rm, unlink, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { inviteSchema, inviteTokenSchema, type Invite, type InviteStatus } from "../invite/schema.ts";
 import { withFileLock } from "./file-lock.ts";
@@ -109,5 +109,7 @@ export function createJsonFileInviteRepository(dataDir: string): InviteRepositor
     },
 
     listByEmail: async (email) => (await readAll()).filter((invite) => invite.email === email),
+
+    delete: async (token) => rm(pathOf(token), { force: true }),
   };
 }

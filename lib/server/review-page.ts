@@ -54,11 +54,12 @@ function rowOf(invite: Invite, record: TranscriptRecord | null): SubmissionRow |
 
 const latest = (row: SubmissionRow) => Date.parse(row.submittedAt ?? row.startedAt ?? "") || 0;
 
-/** Started invites, newest first (by submit, or by start while still in progress). */
+/** Started invites, newest first (by submit, or by start while still in progress). "Test runs" test runs are left out. */
 export async function submissionRows(stores: Pick<Stores, "invites" | "transcripts">): Promise<readonly SubmissionRow[]> {
   const [invites, records] = await Promise.all([stores.invites.listByStatus(STARTED_STATUSES), stores.transcripts.list()]);
   const byToken = new Map(records.map((record) => [record.token, record]));
   return invites
+    .filter((invite) => !invite.isTest)
     .map((invite) => rowOf(invite, byToken.get(invite.token) ?? null))
     .filter((row): row is SubmissionRow => row !== null)
     .sort((a, b) => latest(b) - latest(a));

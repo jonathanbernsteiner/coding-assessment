@@ -25,4 +25,6 @@ export interface ArtifactStore {
   put(token: string, name: ArtifactName, content: Buffer): Promise<ArtifactRef>;
   /** Returns null when nothing is stored under the key. */
   get(key: string): Promise<Buffer | null>;
+  /** Removes every submitted file of an invite. Safe when there is none. */
+  deleteAll(token: string): Promise<void>;
 }

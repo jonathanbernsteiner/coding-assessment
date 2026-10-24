@@ -3,9 +3,14 @@ import { ALL_INVITE_STATUSES } from "../invite/stage.ts";
 import { reviewIdFor } from "../review/identity.ts";
 import type { InviteRepository } from "../storage/invite-repository.ts";
 
-/** Every invite still on the board (removed candidates left out). */
+/** On the company pages: not removed, and not a "Test runs" test run. */
+export function isListed(invite: Invite): boolean {
+  return invite.removedAt === null && !invite.isTest;
+}
+
+/** Every invite still on the board (removed candidates and test runs left out). */
 export async function listedInvites(invites: InviteRepository): Promise<readonly Invite[]> {
-  return (await invites.listByStatus(ALL_INVITE_STATUSES)).filter((invite) => invite.removedAt === null);
+  return (await invites.listByStatus(ALL_INVITE_STATUSES)).filter(isListed);
 }
 
 /** The listed invite behind a review id, in any state. */

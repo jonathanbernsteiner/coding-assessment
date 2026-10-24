@@ -73,5 +73,11 @@ export function createSupabaseInviteRepository(client: SupabaseClient, options: 
     listByStatus: (statuses) => (statuses.length === 0 ? Promise.resolve([]) : listPage({ status: statuses }, 0)),
 
     listByEmail: (email) => listPage({ email }, 0),
+
+    /** The transcript row goes with it (on delete cascade). */
+    async delete(token) {
+      const { error } = await client.from(table).delete().eq("token", checkedToken(token));
+      if (error !== null) throw supabaseError("Delete invite", error);
+    },
   };
 }

@@ -86,5 +86,9 @@ export function createSupabaseTranscriptRepository(client: SupabaseClient, optio
       return current === null ? insertNew(next) : updateWhere(next, "revision", current.revision);
     },
     finish: (next) => updateWhere(next, "run_id", next.runId),
+    async delete(token) {
+      const { error } = await client.from(table).delete().eq("token", checkedToken(token));
+      if (error !== null) throw supabaseError("Delete transcript", error);
+    },
   };
 }

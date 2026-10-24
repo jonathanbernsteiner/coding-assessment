@@ -2,7 +2,7 @@ import type { TranscriptRecord } from "../transcription/record.ts";
 
 /**
  * Where walkthrough transcripts live, one record per invite. The JSON file store serves local
- * dev; a Redis or Postgres store implements the same four methods later (see stores.ts).
+ * dev; a Redis or Postgres store implements the same methods later (see stores.ts).
  */
 export interface TranscriptRepository {
   get(token: string): Promise<TranscriptRecord | null>;
@@ -16,4 +16,6 @@ export interface TranscriptRepository {
   claim(next: TranscriptRecord, canReplace: (current: TranscriptRecord | null) => boolean): Promise<boolean>;
   /** Saves a run's progress or outcome only while that run still owns the record (same runId). */
   finish(next: TranscriptRecord): Promise<boolean>;
+  /** Removes the invite's record. Safe when there is none. */
+  delete(token: string): Promise<void>;
 }

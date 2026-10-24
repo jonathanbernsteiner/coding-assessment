@@ -1,5 +1,6 @@
-import { mkdir, readFile, writeFile } from "node:fs/promises";
+import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
+import { inviteTokenSchema } from "../invite/schema.ts";
 import { type ArtifactStore, parseArtifactKey as parseKey } from "./artifact-store.ts";
 import { hasErrorCode } from "./fs-errors.ts";
 
@@ -26,6 +27,11 @@ export function createLocalArtifactStore(dataDir: string): ArtifactStore {
         if (hasErrorCode(error, "ENOENT")) return null;
         throw error;
       }
+    },
+
+    async deleteAll(token) {
+      if (!inviteTokenSchema.safeParse(token).success) throw new Error("Refusing an invite token that is not 64 hex characters");
+      await rm(join(root, token), { recursive: true, force: true });
     },
   };
 }

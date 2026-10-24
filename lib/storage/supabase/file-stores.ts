@@ -41,6 +41,7 @@ export function createSupabaseArtifactStore(bucket: Bucket): ArtifactStore {
       return { key, bytes: content.byteLength };
     },
     get: async (key) => bucket.get(pathOf(key)),
+    deleteAll: async (token) => bucket.removeAll(`${SUBMISSIONS}/${checkedToken(token)}/`),
   };
 }
 

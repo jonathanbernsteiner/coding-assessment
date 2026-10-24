@@ -14,6 +14,8 @@ export interface InviteRepository {
   listByStatus(statuses: readonly InviteStatus[]): Promise<readonly Invite[]>;
   /** Every invite stored for this email, exactly as stored (emails are saved trimmed and lower case). */
   listByEmail(email: string): Promise<readonly Invite[]>;
+  /** Removes the invite for good (only "Test runs" test runs are). Safe when it is not stored. */
+  delete(token: string): Promise<void>;
 }
 
 export class InviteExistsError extends Error {

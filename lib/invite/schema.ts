@@ -122,6 +122,8 @@ export const inviteSchema = z.object({
   extension: extensionSchema.nullable().default(null),
   /** Set by "Remove candidate" (only before the start): a soft delete. The link stops working; the record stays. */
   removedAt: isoDate.nullable().default(null),
+  /** A challenge page's "Test runs" run: never on the board or in Submissions, deleted after 24 h. Older files lack it. */
+  isTest: z.boolean().default(false),
 });
 
 /** Emails are stored trimmed and lower case, so the duplicate check and the dashboard match them exactly. */
