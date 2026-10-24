@@ -28,6 +28,14 @@
 .dx-crumb--current :is(h1, span) { font: inherit; font-family: var(--font-sans); font-size: 14px; line-height: 20px; font-weight: 500; letter-spacing: 0; display: inline-flex; align-items: center; gap: 8px; }
 .dx-topbar-actions { display: flex; align-items: center; gap: 8px; flex: none; }
 
+/* A phone: the crumbs keep the first row, the actions take a second one; nothing runs past the edge. */
+@media (max-width: 600px) {
+  .dx-topbar { flex-wrap: wrap; height: auto; min-height: var(--dx-topbar-height); padding: 8px 16px; row-gap: 8px; }
+  .dx-crumbs { min-width: 0; max-width: 100%; }
+  .dx-crumbs ol { flex-wrap: wrap; }
+  .dx-topbar-actions { flex: 1 0 100%; flex-wrap: wrap; justify-content: flex-start; }
+}
+
 /* Ghost icon button, 32 px */
 .dx-icon-button {
   display: inline-grid; place-items: center; width: 32px; height: 32px; border: 0; border-radius: var(--dx-radius-control);
@@ -138,6 +146,10 @@
 
 @media (max-width: 900px) {
   .dx-page { margin: 0; }
+  /* The row menus may clip, but the page never scrolls sideways: wide tables scroll in their wrap. */
+  .roles-page .ui-table-wrap, .challenge-submissions .ui-table-wrap { overflow-x: auto; }
+  /* A menu never runs past a phone's edge. */
+  .ui-menu-list { max-width: calc(100vw - 16px); }
   .dx-detail, .dx-detail[data-panel="closed"] { grid-template-columns: minmax(0, 1fr); }
   .dx-panel { border-left: 0; border-top: 1px solid var(--color-border); }
   .dx-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
