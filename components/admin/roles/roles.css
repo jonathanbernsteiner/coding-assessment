@@ -3,6 +3,8 @@
 .roles-page .ui-table th:last-child, .roles-page .ui-table td:last-child { width: 56px; }
 /* The row menu opens below the last row: the wrap must not clip it */
 .roles-page .ui-table-wrap { overflow: visible; }
+/* A phone: the wide table scrolls in its wrap (a row menu may clip), the page never sideways. */
+@media (max-width: 900px) { .roles-page .ui-table-wrap { overflow-x: auto; } }
 
 .role-settings { display: grid; max-width: 672px; }
 .role-settings-head { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
