@@ -80,3 +80,9 @@ th[aria-sort="ascending"] .ui-sort .ui-icon, th[aria-sort="descending"] .ui-sort
   .ui-table-footer { flex-wrap: wrap; }
 }
 
+/* A phone: the tabs lose their icons and sit 12 px apart, so a row of four fits the screen; a longer row wraps instead of scrolling */
+@media (max-width: 480px) {
+  .ui-tabs { flex-wrap: wrap; overflow-x: visible; }
+  .ui-tab { margin-right: 12px; }
+  .ui-tab .ui-icon { display: none; }
+}
