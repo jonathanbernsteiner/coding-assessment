@@ -1,8 +1,7 @@
 import { InviteBoard } from "../../../components/admin/invite-board.tsx";
-import { boardOf, INVITES_PATH, ROLE_TITLE } from "../../../lib/admin/board.ts";
+import { boardHeaderOf, boardOf, INVITES_PATH } from "../../../lib/admin/board.ts";
 import { listedInvites } from "../../../lib/admin/find.ts";
-import { ASSESSMENT } from "../../../lib/assessment.ts";
-import { formatTimeLimit } from "../../../lib/invite/timer.ts";
+import { challengeChoices } from "../../../lib/challenges/registry.ts";
 import { adminContext } from "../../../lib/server/admin-context.ts";
 import { requestOrigin } from "../../../lib/server/request-origin.ts";
 import { REVIEWER_HOME } from "../../../lib/server/reviewer-auth.ts";
@@ -17,13 +16,15 @@ export default async function InvitesPage() {
   await requireReviewer(INVITES_PATH);
   const { config, deps, mail } = adminContext();
   const [invites, records, origin] = await Promise.all([listedInvites(deps.invites), deps.transcripts.list(), requestOrigin(config.appBaseUrl)]);
+  const header = boardHeaderOf(config.clocks);
   return (
     <InviteBoard
-      role={ROLE_TITLE}
-      subtitle={`${ASSESSMENT.title} • ${formatTimeLimit(config.timeLimitMs)}`}
+      role={header.role}
+      subtitle={header.subtitle}
       board={boardOf(invites, records, deps.now(), origin)}
       isMailReady={mail.isReady}
       submissionsHref={REVIEWER_HOME}
+      challenges={challengeChoices()}
     />
   );
 }

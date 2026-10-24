@@ -27,7 +27,7 @@ export default async function DashboardPage({ params, searchParams }: DashboardP
       token={invite.token}
       firstName={firstNameOf(invite.name)}
       tab={dashboardTabOf(tab, tabOf(invite, now))}
-      dashboard={dashboardOf(invites, config.timeLimitMs, now)}
+      dashboard={dashboardOf(invites, config.clocks, now)}
     />
   );
 }

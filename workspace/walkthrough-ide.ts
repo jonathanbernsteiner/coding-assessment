@@ -8,12 +8,13 @@
 import { dirname } from "node:path";
 import { Sandbox } from "@vercel/sandbox";
 import { z } from "zod";
-import { REPO_DIR } from "./config.ts";
+import type { Challenge } from "../lib/challenges/schema.ts";
+import { repoDirOf } from "./config.ts";
 import { errorMessage, runScript } from "./run-script.ts";
 import { bootFreshSandbox, bootSandboxFromSnapshot, getSandbox, stopAfterFailure } from "./sandbox.ts";
 import { installOpenVscode } from "./tools.ts";
 import { newConnectionToken, startOpenVscode, workspaceUrl } from "./vscode.ts";
-import { IDE_PATCH_SCRIPT } from "./walkthrough-ide-patch.ts";
+import { idePatchScript } from "./walkthrough-ide-patch.ts";
 
 const MINUTE_MS = 60_000;
 /** Explore minute plus 25:20 of questions, with room for reloads; the sandbox stops itself after this. */
@@ -41,7 +42,9 @@ export interface StartIdeOptions {
   readonly key: string;
   /** The stored submission: gzip tar with one top folder, the repo. */
   readonly tarball: Buffer;
-  /** The workspace snapshot (OpenVSCode installed). Without it, OpenVSCode is installed first (slower). */
+  /** The invite's challenge: where its repo goes and which file opens first. */
+  readonly challenge: Pick<Challenge, "id" | "readme">;
+  /** The challenge's workspace snapshot (OpenVSCode installed). Without it, OpenVSCode is installed first (slower). */
   readonly snapshotId?: string;
 }
 
@@ -50,10 +53,10 @@ const listedSchema = z.array(z.object({ name: z.string(), status: z.string(), cr
 type Listed = z.infer<typeof listedSchema>[number];
 
 /** Everything but the snapshot's Python venv goes; the submission comes back with its .git. */
-const RESTORE_SCRIPT = `
-mkdir -p ${REPO_DIR}
-find ${REPO_DIR} -mindepth 1 -maxdepth 1 ! -name .venv -exec rm -rf {} +
-tar -xzf ${IDE_TARBALL_PATH} -C ${dirname(REPO_DIR)}
+const restoreScript = (repoDir: string) => `
+mkdir -p ${repoDir}
+find ${repoDir} -mindepth 1 -maxdepth 1 ! -name .venv -exec rm -rf {} +
+tar -xzf ${IDE_TARBALL_PATH} -C ${dirname(repoDir)}
 rm -f ${IDE_TARBALL_PATH}
 `;
 
@@ -65,22 +68,22 @@ async function bootIdeSandbox(key: string, snapshotId: string | undefined): Prom
   return sandbox;
 }
 
-async function restoreRepo(sandbox: Sandbox, tarball: Buffer): Promise<void> {
+async function restoreRepo(sandbox: Sandbox, tarball: Buffer, repoDir: string): Promise<void> {
   await sandbox.writeFiles([{ path: IDE_TARBALL_PATH, content: tarball }]).catch((error: unknown) => {
     throw new Error(`Copying the submitted repo (${tarball.byteLength} bytes) failed: ${errorMessage(error)}`, { cause: error });
   });
-  await runScript(sandbox, "Restore the submitted repo", RESTORE_SCRIPT);
+  await runScript(sandbox, "Restore the submitted repo", restoreScript(repoDir));
 }
 
 /** Boots the IDE, restores the repo, starts the editor and leaves the info file that marks it ready. */
-export async function startWalkthroughIde({ key, tarball, snapshotId }: StartIdeOptions): Promise<WalkthroughIde> {
+export async function startWalkthroughIde({ key, tarball, challenge, snapshotId }: StartIdeOptions): Promise<WalkthroughIde> {
   const sandbox = await bootIdeSandbox(key, snapshotId);
   try {
-    await restoreRepo(sandbox, tarball);
-    await runScript(sandbox, "Set up the walkthrough IDE", IDE_PATCH_SCRIPT);
+    await restoreRepo(sandbox, tarball, repoDirOf(challenge.id));
+    await runScript(sandbox, "Set up the walkthrough IDE", idePatchScript(challenge));
     const token = newConnectionToken();
-    await startOpenVscode(sandbox, token, IDE_SERVER_FLAGS);
-    const url = workspaceUrl(sandbox, token);
+    await startOpenVscode(sandbox, token, { challengeId: challenge.id, extraArgs: IDE_SERVER_FLAGS });
+    const url = workspaceUrl(sandbox, token, challenge.id);
     await sandbox.writeFiles([{ path: IDE_INFO_PATH, content: Buffer.from(JSON.stringify({ url })) }]);
     return { sandboxId: sandbox.name, url };
   } catch (error: unknown) {

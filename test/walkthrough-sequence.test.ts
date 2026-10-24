@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { progressOf } from "../lib/walkthrough/progress.ts";
-import { QUESTION_COUNT } from "../lib/walkthrough/questions.ts";
+import { QUESTION_COUNT } from "./challenge.ts";
 import { advance, moveOn, phaseRemainingMs, type Run, type RunEvent, startRun } from "../lib/walkthrough/sequence.ts";
 import { formatClock, formatDuration } from "../lib/walkthrough/timing.ts";
 import { applyAll, inTake, startTakeEvent, TIMING } from "./walkthrough-helpers.ts";

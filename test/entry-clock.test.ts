@@ -1,10 +1,15 @@
 /** The 30 minute clock starts on the candidate's first entry (browser open or desktop connect), not at boot. */
 import { afterEach, describe, expect, it } from "vitest";
 import { MINUTE_MS, remainingMs } from "../lib/invite/timer.ts";
-import { ENTER_WINDOW_MS, UNATTENDED_MESSAGE } from "../lib/invite/transitions.ts";
+import { enterWindowMsOf, UNATTENDED_MESSAGE } from "../lib/invite/transitions.ts";
 import { bootWorkspace, enterWorkspace, resetWorkspace, sweepDueInvites, syncInvite, USER_MESSAGES } from "../lib/services/index.ts";
-import { SANDBOX_TIMEOUT_MS } from "../workspace/config.ts";
+import { sandboxTimeoutMsOf } from "../workspace/config.ts";
+import { SAMPLE } from "./challenge.ts";
 import { createTestContext, START, type TestContext, TIME_LIMIT_MS } from "./helpers.ts";
+
+/** Library Loans: 30 minutes plus the 5 minute buffer. */
+const SANDBOX_TIMEOUT_MS = sandboxTimeoutMsOf(SAMPLE);
+const ENTER_WINDOW_MS = enterWindowMsOf(SAMPLE.id);
 
 let ctx: TestContext;
 afterEach(() => ctx.cleanup());

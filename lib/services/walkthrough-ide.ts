@@ -1,5 +1,7 @@
 import { createHash } from "node:crypto";
 import type { IdeLookup } from "../../workspace/walkthrough-ide.ts";
+import { challengeOf } from "../challenges/registry.ts";
+import type { Challenge } from "../challenges/schema.ts";
 import { hasStatus } from "../invite/schema.ts";
 import { logError } from "../log.ts";
 import type { IdeState } from "../walkthrough/ide.ts";
@@ -13,8 +15,8 @@ const IDE_KEY_LENGTH = 32;
 /** The sandbox calls behind the walkthrough IDE. Tests swap in a fake; the app uses workspace/walkthrough-ide.ts. */
 export interface IdeGateway {
   find(key: string): Promise<IdeLookup>;
-  /** Boots the IDE with the repo from `tarball` and returns its link once the editor listens. */
-  start(key: string, tarball: Buffer): Promise<{ readonly url: string }>;
+  /** Boots the IDE with the challenge's repo from `tarball` and returns its link once the editor listens. */
+  start(key: string, tarball: Buffer, challenge: Challenge): Promise<{ readonly url: string }>;
   /** Stops every IDE of the key; fine when there is none. */
   stop(key: string): Promise<void>;
 }
@@ -42,7 +44,7 @@ export async function openWalkthroughIde(deps: Deps, ides: IdeGateway, token: st
   if (found.kind === "starting") return { status: "starting" };
   const tarball = await deps.artifacts.get(tarballKey);
   if (tarball === null) throw new Error(`Tarball ${tarballKey} is missing`);
-  return { status: "ready", url: (await ides.start(key, tarball)).url };
+  return { status: "ready", url: (await ides.start(key, tarball, challengeOf(invite.challengeId))).url };
 }
 
 /** Stops the invite's IDE once the walkthrough is over. Never throws: the IDE stops by itself later anyway. */

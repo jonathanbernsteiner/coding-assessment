@@ -2,19 +2,23 @@ import { mkdtemp, readFile, rm, stat } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { aliasFor } from "../cli/src/paths.ts";
-import { loadConfig } from "../lib/config.ts";
+import { timeLimitsWith } from "../lib/challenges/clocks.ts";
+import { DEFAULT_CHALLENGE_ID } from "../lib/challenges/registry.ts";
+import { loadConfig, snapshotEnvName } from "../lib/config.ts";
 import { errorMessage } from "../lib/log.ts";
 import { bootWorkspace, createInvite, type Deps, submitAssessment } from "../lib/services/index.ts";
 import { createLocalStores, type Stores } from "../lib/storage/stores.ts";
 import { createSandboxGateway } from "../lib/workspace-gateway.ts";
 import { CLIENT_TARBALL_PATH } from "../lib/editor-commands.ts";
-import { REPO_DIR } from "../workspace/config.ts";
+import { repoDirOf } from "../workspace/config.ts";
 import { hostedStores, previewSecrets, removeTestInvite } from "../e2e-preview/hosted.ts";
 import { stopWorkspace } from "../workspace/stop.ts";
 import { check, trackingGateway } from "./e2e-checks.ts";
 import { type ClientEnv, ownSshConfigHash, runClient, ssh, startAppRoutes, startForward, timed } from "./ssh-e2e-helpers.ts";
 
 const NOTES = "# Notes\\n\\nWritten over SSH from a desktop editor session.\\n";
+/** The SSH flow runs on the default challenge's workspace. */
+const REPO_DIR = repoDirOf(DEFAULT_CHALLENGE_ID);
 const FORWARD_PORT = 8000;
 const FORWARD_ATTEMPTS = 40;
 const FORWARD_POLL_MS = 500;
@@ -118,12 +122,13 @@ async function runFlow(deps: Deps, env: ClientEnv, target: Target, token: string
 
 async function main(): Promise<void> {
   const config = loadConfig();
-  if (config.snapshotId === undefined) throw new Error("Set WORKSPACE_SNAPSHOT_ID to a snapshot with sshd (pnpm snapshots)");
+  const snapshotName = snapshotEnvName(DEFAULT_CHALLENGE_ID);
+  if (config.snapshotIds[DEFAULT_CHALLENGE_ID] === undefined) throw new Error(`Set ${snapshotName} to a snapshot with sshd (pnpm snapshots)`);
   const folder = await mkdtemp(join(tmpdir(), "ssh-e2e-"));
   const preview = previewUrl();
   const target = preview === null ? await localTarget(folder) : previewTarget(preview);
-  const tracked = trackingGateway(createSandboxGateway({ snapshotId: config.snapshotId }));
-  const deps: Deps = { ...target.stores, workspaces: tracked.gateway, now: () => new Date(), timeLimitMs: config.timeLimitMs };
+  const tracked = trackingGateway(createSandboxGateway({ snapshotIds: config.snapshotIds }));
+  const deps: Deps = { ...target.stores, workspaces: tracked.gateway, now: () => new Date(), timeLimitMsOf: timeLimitsWith(config.clocks) };
   const before = await ownSshConfigHash();
   const packed = process.argv.includes("--packed") ? { tarballUrl: `${target.origin}${CLIENT_TARBALL_PATH}`, npmCache: join(folder, "npm-cache") } : null;
   const env: ClientEnv = { home: join(folder, "home"), sshConfig: join(folder, "ssh_config"), packed };

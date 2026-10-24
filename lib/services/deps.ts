@@ -12,5 +12,6 @@ export interface Deps {
   readonly media: MediaStore;
   readonly workspaces: WorkspaceGateway;
   readonly now: () => Date;
-  readonly timeLimitMs: number;
+  /** The assessment clock of a challenge (its own limit, or the shorter one env sets). */
+  readonly timeLimitMsOf: (challengeId: string) => number;
 }

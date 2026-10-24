@@ -4,7 +4,6 @@
  * `questions` holds one entry per time a question was on screen; Previous adds entries for a
  * question already answered, always in the same take, so all of its answer stays in one video.
  */
-import { QUESTION_COUNT } from "./questions.ts";
 import { type AskedQuestion, MAX_VISITS, type QuestionEvent, type Walkthrough, type WalkthroughEvent, type WalkthroughProgress } from "./schema.ts";
 
 export type ApplyResult =
@@ -88,8 +87,9 @@ function replaceOnScreen(walkthrough: Walkthrough, next: AskedQuestion): Walkthr
 }
 
 /** The next unanswered question, or one answered earlier in this take (Previous). Null when allowed. */
-function whyNotShown(walkthrough: Walkthrough, event: QuestionEvent): string | null {
+function whyNotShown(walkthrough: Walkthrough, event: QuestionEvent, questionCount: number): string | null {
   const answered = answeredCount(walkthrough);
+  if (event.index >= questionCount) return `${label(event.index)} does not exist`;
   if (event.index > answered) return `${label(event.index)} is not the next question`;
   const isBackInThisTake = walkthrough.questions.some((visit) => visit.index === event.index && visit.take === event.take);
   if (event.index < answered && !isBackInThisTake) return `${label(event.index)} was answered before take ${event.take}`;
@@ -98,11 +98,11 @@ function whyNotShown(walkthrough: Walkthrough, event: QuestionEvent): string | n
   return null;
 }
 
-function showQuestion(walkthrough: Walkthrough, event: QuestionEvent): ApplyResult {
+function showQuestion(walkthrough: Walkthrough, event: QuestionEvent, questionCount: number): ApplyResult {
   if (onScreen(walkthrough, event)?.shownAtMs === event.atMs) return unchanged(walkthrough);
   const last = walkthrough.questions.at(-1);
   if (last !== undefined && isOpen(last)) return rejected(`${label(last.index)} is still open`);
-  const reason = whyNotShown(walkthrough, event);
+  const reason = whyNotShown(walkthrough, event, questionCount);
   if (reason !== null) return rejected(reason);
   const shown: AskedQuestion = {
     index: event.index,
@@ -136,10 +136,10 @@ function endQuestion(walkthrough: Walkthrough, event: QuestionEnded): ApplyResul
   return changed(replaceOnScreen(walkthrough, { ...visit, endedAtMs: event.atMs, endReason: event.reason }));
 }
 
-function complete(walkthrough: Walkthrough, now: Date): ApplyResult {
+function complete(walkthrough: Walkthrough, now: Date, questionCount: number): ApplyResult {
   if (walkthrough.status === "submitted") return unchanged(walkthrough);
   const answered = answeredCount(walkthrough);
-  if (answered < QUESTION_COUNT) return rejected(`Only ${answered} of ${QUESTION_COUNT} questions are answered`);
+  if (answered < questionCount) return rejected(`Only ${answered} of ${questionCount} questions are answered`);
   return changed({
     ...walkthrough,
     status: "submitted",
@@ -148,12 +148,12 @@ function complete(walkthrough: Walkthrough, now: Date): ApplyResult {
   });
 }
 
-function applyQuestionEvent(walkthrough: Walkthrough, event: QuestionEvent): ApplyResult {
+function applyQuestionEvent(walkthrough: Walkthrough, event: QuestionEvent, questionCount: number): ApplyResult {
   if (walkthrough.status !== "recording") return rejected("The walkthrough is already submitted");
   if (event.take !== currentTake(walkthrough)) return rejected(`Take ${event.take} is not the current take`);
   switch (event.type) {
     case "question_shown":
-      return showQuestion(walkthrough, event);
+      return showQuestion(walkthrough, event, questionCount);
     case "answer_started":
       return startAnswer(walkthrough, event);
     case "question_ended":
@@ -161,10 +161,10 @@ function applyQuestionEvent(walkthrough: Walkthrough, event: QuestionEvent): App
   }
 }
 
-/** Applies one event from the record page. Never changes its input. */
-export function applyEvent(walkthrough: Walkthrough | null, event: WalkthroughEvent, now: Date): ApplyResult {
+/** Applies one event from the record page of a challenge with `questionCount` questions. Never changes its input. */
+export function applyEvent(walkthrough: Walkthrough | null, event: WalkthroughEvent, now: Date, questionCount: number): ApplyResult {
   if (event.type === "start_take") return startTake(walkthrough, event, now);
   if (walkthrough === null) return rejected("No recording has started");
-  if (event.type === "complete") return complete(walkthrough, now);
-  return applyQuestionEvent(walkthrough, event);
+  if (event.type === "complete") return complete(walkthrough, now, questionCount);
+  return applyQuestionEvent(walkthrough, event, questionCount);
 }

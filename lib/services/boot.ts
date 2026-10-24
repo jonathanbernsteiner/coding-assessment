@@ -1,3 +1,4 @@
+import { challengeOf } from "../challenges/registry.ts";
 import { isPastDeadline } from "../invite/deadline.ts";
 import { hasStatus, type Invite, type InviteIn } from "../invite/schema.ts";
 import { beginBoot, completeBoot, failBoot } from "../invite/transitions.ts";
@@ -7,7 +8,7 @@ import type { Deps } from "./deps.ts";
 import { InviteExpiredError, USER_MESSAGES } from "./errors.ts";
 
 async function createFor(deps: Deps, booting: InviteIn<"booting">): Promise<Invite> {
-  const created = await attempt(() => deps.workspaces.create());
+  const created = await attempt(() => deps.workspaces.create(challengeOf(booting.challengeId)));
   if (!created.ok) {
     logError(`Boot workspace for invite ${tokenHint(booting.token)}`, created.error);
     return (await commit(deps, booting, failBoot(booting, USER_MESSAGES.bootFailed))).invite;

@@ -24,7 +24,7 @@ export async function createSupabaseTestContext(options: FakeGatewayOptions = {}
   const clock = createClock();
   const fake = createFakeGateway(options);
   const stores = testStores();
-  const deps: Deps = { ...stores, workspaces: fake.gateway, now: clock.now, timeLimitMs: TIME_LIMIT_MS };
+  const deps: Deps = { ...stores, workspaces: fake.gateway, now: clock.now, timeLimitMsOf: () => TIME_LIMIT_MS };
   return {
     deps,
     transcripts: stores.transcripts,

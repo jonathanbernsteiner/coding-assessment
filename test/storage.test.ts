@@ -18,7 +18,7 @@ beforeEach(async () => {
 });
 afterEach(() => rm(dataDir, { recursive: true, force: true }));
 
-const newInvite = (): Invite => buildInvite({ name: "Ada", email: "ada@example.com" }, START);
+const newInvite = (): Invite => buildInvite({ name: "Ada", email: "ada@example.com", challengeId: "library-loans" }, START);
 const bumped = (invite: Invite): Invite => ({ ...invite, version: invite.version + 1 });
 
 describe("JSON file invite repository", () => {
@@ -68,7 +68,7 @@ describe("JSON file invite repository", () => {
 
   it("lists the invites of one email, exactly as stored", async () => {
     const [first, second] = [newInvite(), newInvite()];
-    const other = buildInvite({ name: "Grace", email: "grace@example.com" }, START);
+    const other = buildInvite({ name: "Grace", email: "grace@example.com", challengeId: "library-loans" }, START);
     await Promise.all([first, second, other].map((invite) => stores.invites.create(invite)));
     const found = await stores.invites.listByEmail("ada@example.com");
     expect(found.map((invite) => invite.token).sort()).toEqual([first.token, second.token].sort());

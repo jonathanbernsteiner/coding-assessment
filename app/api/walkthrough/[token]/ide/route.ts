@@ -22,7 +22,7 @@ export async function POST(_request: Request, { params }: RouteProps): Promise<R
   if (!token.success) return failure(HTTP_NOT_FOUND, USER_MESSAGES.invalidLink);
   const { deps, config } = appContext();
   try {
-    const ide = await openWalkthroughIde(deps, createSandboxIdeGateway({ snapshotId: config.snapshotId }), token.data);
+    const ide = await openWalkthroughIde(deps, createSandboxIdeGateway({ snapshotIds: config.snapshotIds }), token.data);
     return Response.json({ ok: true, ide }, { headers: { "Cache-Control": "no-store" } });
   } catch (error: unknown) {
     return errorResponse("Walkthrough IDE", token.data, error);

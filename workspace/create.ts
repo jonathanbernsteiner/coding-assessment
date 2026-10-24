@@ -1,6 +1,7 @@
 import type { Sandbox } from "@vercel/sandbox";
+import type { Challenge } from "../lib/challenges/schema.ts";
 import { logError } from "../lib/log.ts";
-import { SANDBOX_TIMEOUT_MS } from "./config.ts";
+import { sandboxTimeoutMsOf } from "./config.ts";
 import { provisionWorkspace } from "./provision.ts";
 import { bootFreshSandbox, bootSandboxFromSnapshot, stopAfterFailure } from "./sandbox.ts";
 import { type SshAccess, startSshAccess } from "./ssh/start.ts";
@@ -15,7 +16,8 @@ export interface Workspace {
 }
 
 export interface CreateWorkspaceOptions {
-  /** A snapshot from prepareSnapshot(). Without it, everything is installed from scratch. */
+  readonly challenge: Challenge;
+  /** The challenge's snapshot from prepareSnapshot(). Without it, everything is installed from scratch. */
   readonly snapshotId?: string;
 }
 
@@ -36,17 +38,15 @@ async function startSshOrNull(sandbox: Sandbox): Promise<SshAccess | null> {
  * Creates a candidate sandbox with the challenge repo, VS Code in the browser and SSH for desktop editors.
  * Stops the sandbox again if any required step fails.
  */
-export async function createWorkspace(options: CreateWorkspaceOptions = {}): Promise<Workspace> {
-  const { snapshotId } = options;
-  const sandbox: Sandbox = snapshotId
-    ? await bootSandboxFromSnapshot(snapshotId, SANDBOX_TIMEOUT_MS)
-    : await bootFreshSandbox(SANDBOX_TIMEOUT_MS);
+export async function createWorkspace({ challenge, snapshotId }: CreateWorkspaceOptions): Promise<Workspace> {
+  const timeoutMs = sandboxTimeoutMsOf(challenge);
+  const sandbox: Sandbox = snapshotId ? await bootSandboxFromSnapshot(snapshotId, timeoutMs) : await bootFreshSandbox(timeoutMs);
 
   try {
-    if (!snapshotId) await provisionWorkspace(sandbox);
+    if (!snapshotId) await provisionWorkspace(sandbox, challenge);
     const token = newConnectionToken();
-    const [, ssh] = await Promise.all([startOpenVscode(sandbox, token), startSshOrNull(sandbox)]);
-    return { sandboxId: sandbox.name, url: workspaceUrl(sandbox, token), ssh };
+    const [, ssh] = await Promise.all([startOpenVscode(sandbox, token, { challengeId: challenge.id }), startSshOrNull(sandbox)]);
+    return { sandboxId: sandbox.name, url: workspaceUrl(sandbox, token, challenge.id), ssh };
   } catch (error: unknown) {
     return stopAfterFailure(sandbox, error);
   }

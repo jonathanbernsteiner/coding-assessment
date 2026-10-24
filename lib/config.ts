@@ -1,13 +1,15 @@
 import { join } from "node:path";
 import { z } from "zod";
-import { TASK_MINUTES } from "../workspace/config.ts";
+import type { ClockOverrides } from "./challenges/clocks.ts";
+import { CHALLENGES } from "./challenges/registry.ts";
+import { MAX_TIME_LIMIT_MINUTES } from "./challenges/schema.ts";
 import { DEFAULT_TRANSCRIBE_MODEL } from "./transcription/models.ts";
-import { MINUTE_MS, SECOND_MS } from "./invite/timer.ts";
-import { DEFAULT_TIMING, type WalkthroughTiming } from "./walkthrough/timing.ts";
+import { SECOND_MS } from "./invite/timer.ts";
 
-/** The assessment clock. Same as the challenge's task length, which also sizes the sandbox timeout. */
-export const DEFAULT_TIME_LIMIT_MS = TASK_MINUTES * MINUTE_MS;
-const MAX_TIME_LIMIT_SECONDS = DEFAULT_TIME_LIMIT_MS / SECOND_MS;
+const SECONDS_PER_MINUTE = 60;
+const MAX_TIME_LIMIT_SECONDS = MAX_TIME_LIMIT_MINUTES * SECONDS_PER_MINUTE;
+/** Each challenge boots from its own workspace snapshot: WORKSPACE_SNAPSHOT_ID_LIBRARY_LOANS for library-loans. */
+const SNAPSHOT_ENV_PREFIX = "WORKSPACE_SNAPSHOT_ID_";
 const MIN_CRON_SECRET_LENGTH = 16;
 export const DEFAULT_APP_BASE_URL = "http://localhost:3000";
 const DATA_DIR_NAME = ".data";
@@ -25,13 +27,11 @@ const optional = <T extends z.ZodType>(schema: T) =>
 const walkthroughSeconds = () => optional(z.coerce.number().int().positive().max(MAX_WALKTHROUGH_SECONDS));
 
 const envSchema = z.object({
-  /** Shorter clock for tests. Capped at the default so the sandbox always outlives the clock. */
+  /** Shorter clock for tests. Never longer than a challenge's own limit (lib/challenges/clocks.ts). */
   TIME_LIMIT_SECONDS: optional(z.coerce.number().int().positive().max(MAX_TIME_LIMIT_SECONDS)),
   /** Folder of the local JSON invite store and submission files. */
   DATA_DIR: optional(z.string()),
   APP_BASE_URL: optional(z.url()),
-  /** Boot workspaces from a prepared snapshot (scripts/spike.ts shows how to make one). */
-  WORKSPACE_SNAPSHOT_ID: optional(z.string()),
   /** Bearer token the auto-submit cron route expects (Vercel Cron sends CRON_SECRET). */
   CRON_SECRET: optional(z.string().min(MIN_CRON_SECRET_LENGTH)),
   /** Shorter walkthrough clocks for tests: breather, explore, read time, and one answer time for every question. */
@@ -57,16 +57,34 @@ const envSchema = z.object({
 });
 type EnvVars = z.infer<typeof envSchema>;
 
-const msOr = (seconds: number | undefined, fallbackMs: number) => (seconds === undefined ? fallbackMs : seconds * SECOND_MS);
+const msOf = (seconds: number | undefined) => (seconds === undefined ? undefined : seconds * SECOND_MS);
 
-function walkthroughTiming(vars: EnvVars): WalkthroughTiming {
-  const answerSeconds = vars.WALKTHROUGH_ANSWER_SECONDS;
+function clockOverrides(vars: EnvVars): ClockOverrides {
   return {
-    breatherMs: msOr(vars.WALKTHROUGH_BREATHER_SECONDS, DEFAULT_TIMING.breatherMs),
-    exploreMs: msOr(vars.WALKTHROUGH_EXPLORE_SECONDS, DEFAULT_TIMING.exploreMs),
-    readMs: msOr(vars.WALKTHROUGH_READ_SECONDS, DEFAULT_TIMING.readMs),
-    answerMs: DEFAULT_TIMING.answerMs.map((ms) => msOr(answerSeconds, ms)),
+    timeLimitMs: msOf(vars.TIME_LIMIT_SECONDS),
+    breatherMs: msOf(vars.WALKTHROUGH_BREATHER_SECONDS),
+    exploreMs: msOf(vars.WALKTHROUGH_EXPLORE_SECONDS),
+    readMs: msOf(vars.WALKTHROUGH_READ_SECONDS),
+    answerMs: msOf(vars.WALKTHROUGH_ANSWER_SECONDS),
   };
+}
+
+/** "WORKSPACE_SNAPSHOT_ID_LIBRARY_LOANS": the env variable holding a challenge's workspace snapshot. */
+export function snapshotEnvName(challengeId: string): string {
+  return `${SNAPSHOT_ENV_PREFIX}${challengeId.toUpperCase().replaceAll("-", "_")}`;
+}
+
+const snapshotIdSchema = optional(z.string().trim().min(1));
+
+/** The snapshot of every challenge that has one set; the others boot fresh (minutes instead of seconds). */
+function snapshotIds(env: Readonly<Record<string, string | undefined>>): Readonly<Record<string, string>> {
+  const entries = CHALLENGES.flatMap(({ id }): [string, string][] => {
+    const name = snapshotEnvName(id);
+    const parsed = snapshotIdSchema.safeParse(env[name]);
+    if (!parsed.success) throw new Error(`Invalid environment: ${name}: ${parsed.error.issues[0]?.message ?? "invalid"}`);
+    return parsed.data === undefined ? [] : [[id, parsed.data]];
+  });
+  return Object.fromEntries(entries);
 }
 
 /** Model choice and media tools for transcription. The OpenAI key is read by lib/model-access only. */
@@ -83,12 +101,13 @@ export type StorageConfig =
   | { readonly backend: "supabase"; readonly url: string; readonly serviceRoleKey: string };
 
 export interface AppConfig {
-  readonly timeLimitMs: number;
+  /** Shorter clocks from env; each challenge's own clocks apply where these are unset. */
+  readonly clocks: ClockOverrides;
   readonly dataDir: string;
   readonly appBaseUrl: string;
-  readonly snapshotId: string | undefined;
+  /** Workspace snapshot per challenge id (WORKSPACE_SNAPSHOT_ID_<ID>). */
+  readonly snapshotIds: Readonly<Record<string, string>>;
   readonly cronSecret: string | undefined;
-  readonly walkthrough: WalkthroughTiming;
   readonly reviewerPassword: string | undefined;
   readonly transcription: TranscriptionConfig;
   readonly storage: StorageConfig;
@@ -121,12 +140,11 @@ export function loadConfig(env: Readonly<Record<string, string | undefined>> = p
   const vars = parsed.data;
   const dataDir = vars.DATA_DIR ?? join(process.cwd(), DATA_DIR_NAME);
   return {
-    timeLimitMs: vars.TIME_LIMIT_SECONDS === undefined ? DEFAULT_TIME_LIMIT_MS : vars.TIME_LIMIT_SECONDS * SECOND_MS,
+    clocks: clockOverrides(vars),
     dataDir,
     appBaseUrl: vars.APP_BASE_URL ?? DEFAULT_APP_BASE_URL,
-    snapshotId: vars.WORKSPACE_SNAPSHOT_ID,
+    snapshotIds: snapshotIds(env),
     cronSecret: vars.CRON_SECRET,
-    walkthrough: walkthroughTiming(vars),
     reviewerPassword: vars.REVIEWER_PASSWORD,
     transcription: transcriptionConfig(vars),
     storage: storageConfig(vars, dataDir),

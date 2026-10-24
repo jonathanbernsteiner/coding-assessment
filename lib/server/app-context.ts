@@ -1,3 +1,4 @@
+import { timeLimitsWith } from "../challenges/clocks.ts";
 import { type AppConfig, loadConfig } from "../config.ts";
 import type { Invite } from "../invite/schema.ts";
 import { inviteTokenSchema } from "../invite/schema.ts";
@@ -16,9 +17,9 @@ export function appContext(): AppContext {
   const config = loadConfig();
   const deps: Deps = {
     ...createStores(config.storage),
-    workspaces: createSandboxGateway({ snapshotId: config.snapshotId }),
+    workspaces: createSandboxGateway({ snapshotIds: config.snapshotIds }),
     now: () => new Date(),
-    timeLimitMs: config.timeLimitMs,
+    timeLimitMsOf: timeLimitsWith(config.clocks),
   };
   return { config, deps };
 }

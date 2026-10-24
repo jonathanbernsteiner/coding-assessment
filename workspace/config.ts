@@ -1,13 +1,18 @@
 import { join } from "node:path";
+import type { Challenge } from "../lib/challenges/schema.ts";
 
 const MINUTE_MS = 60_000;
 
-/** The candidate's task length. */
-export const TASK_MINUTES = 30;
 /** Extra time for opening the workspace and submitting. */
 export const BUFFER_MINUTES = 5;
-/** A candidate sandbox stops itself after this, whatever happens. Hobby allows 45 min. */
-export const SANDBOX_TIMEOUT_MS = (TASK_MINUTES + BUFFER_MINUTES) * MINUTE_MS;
+
+/**
+ * A candidate sandbox stops itself after the challenge's time limit plus the buffer, whatever
+ * happens. Hobby allows 45 min, which caps timeLimitMinutes (lib/challenges/schema.ts).
+ */
+export function sandboxTimeoutMsOf(challenge: Pick<Challenge, "timeLimitMinutes">): number {
+  return (challenge.timeLimitMinutes + BUFFER_MINUTES) * MINUTE_MS;
+}
 /** Upper bound for building the prepared snapshot. */
 export const PREPARE_TIMEOUT_MS = 15 * MINUTE_MS;
 
@@ -26,13 +31,26 @@ export const VSCODE_READY_TIMEOUT_SECONDS = 60;
 export const VSCODE_READY_POLL_SECONDS = 0.25;
 export const CONNECTION_TOKEN_BYTES = 32;
 
-export const REPO_DIR = "/vercel/sandbox/library-loans";
-export const NOTES_PATH = `${REPO_DIR}/NOTES.md`;
+/** Every challenge's repo sits in a folder named after its id here: /vercel/sandbox/library-loans. */
+const SANDBOX_REPOS_DIR = "/vercel/sandbox";
+const NOTES_FILE = "NOTES.md";
+
+export function repoDirOf(challengeId: string): string {
+  return `${SANDBOX_REPOS_DIR}/${challengeId}`;
+}
+
+export function notesPathOf(challengeId: string): string {
+  return `${repoDirOf(challengeId)}/${NOTES_FILE}`;
+}
+
 /**
- * Resolved from the working directory (the repo root for pnpm scripts and next dev),
- * not import.meta.url, which points into the build output once Next.js bundles this file.
+ * challenges/<id>/starter here, copied into the sandbox as the repo. Resolved from the working
+ * directory (the repo root for pnpm scripts and next dev), not import.meta.url, which points into
+ * the build output once Next.js bundles this file.
  */
-export const LOCAL_CHALLENGE_DIR = join(process.cwd(), "challenge");
+export function starterDirOf(challengeId: string): string {
+  return join(process.cwd(), "challenges", challengeId, "starter");
+}
 /** Local clutter that must not land in the candidate's repo. */
 export const COPY_SKIP_NAMES: ReadonlySet<string> = new Set([
   ".DS_Store",
@@ -42,7 +60,11 @@ export const COPY_SKIP_NAMES: ReadonlySet<string> = new Set([
   "__pycache__",
 ]);
 export const STARTER_COMMIT_MESSAGE = "starter";
-export const STARTER_AUTHOR = { name: "Library Loans", email: "starter@library-loans.invalid" } as const;
+
+/** Who wrote the starter commit: "Library Loans <starter@library-loans.invalid>". */
+export function starterAuthorOf(challenge: Pick<Challenge, "id" | "title">): { readonly name: string; readonly email: string } {
+  return { name: challenge.title, email: `starter@${challenge.id}.invalid` };
+}
 export const CANDIDATE_GIT_IDENTITY = { name: "Candidate", email: "candidate@workspace.invalid" } as const;
 
 export const PYTHON_VERSION = "3.12";

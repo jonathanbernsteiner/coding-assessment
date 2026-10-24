@@ -5,10 +5,9 @@
  */
 import { USER_MESSAGES } from "../../services/errors.ts";
 import { MEDIA_MESSAGES } from "../../media/messages.ts";
-import { QUESTION_COUNT } from "../questions.ts";
 import type { ChunkParams, WalkthroughEvent, WalkthroughProgress } from "../schema.ts";
 import { advance, goBack, moveOn, type Run, type Step, startAnswering, startRun } from "../sequence.ts";
-import type { WalkthroughTiming } from "../timing.ts";
+import { questionCountOf, type WalkthroughTiming } from "../timing.ts";
 import { postWalkthroughEvent, uploadChunk } from "./api.ts";
 import { createSendQueue, PermanentSendError, type QueueStatus } from "./send-queue.ts";
 import { type MimeTypes, type RecordedChunk, startTakeRecorder, supportedMimeTypes, type TakeRecorder, type TakeStreams } from "./take-recorder.ts";
@@ -120,7 +119,7 @@ class BrowserSessionController implements SessionController {
       const progress = await this.#events.push({ type: "start_take", clientId: this.#deps.newId(), mimeTypes });
       // Screen sharing may have stopped while the take opened.
       if (!this.#isStage("starting")) return;
-      if (progress.nextIndex >= QUESTION_COUNT) return this.#finish();
+      if (progress.nextIndex >= questionCountOf(this.#timing)) return this.#finish();
       this.#record(streams, mimeTypes, progress);
     } catch (error: unknown) {
       this.#fail(failureText(error));

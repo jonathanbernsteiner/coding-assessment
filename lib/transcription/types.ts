@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { QUESTION_COUNT } from "../walkthrough/questions.ts";
+import { MAX_QUESTIONS } from "../challenges/schema.ts";
 import { END_REASONS } from "../walkthrough/schema.ts";
 
 const count = z.number().int().nonnegative();
@@ -38,7 +38,7 @@ export type TranscriptStatus = (typeof TRANSCRIPT_STATUSES)[number];
 /** One video answer as the review page shows it. */
 export const questionTranscriptSchema = z.object({
   /** 1-based, as the candidate saw it ("Question 3 of 7"). */
-  question: z.number().int().min(1).max(QUESTION_COUNT),
+  question: z.number().int().min(1).max(MAX_QUESTIONS),
   status: z.enum(TRANSCRIPT_STATUSES),
   /** Where the answer sits in the recording: take number and offsets in milliseconds. */
   take: z.number().int().positive().nullable(),

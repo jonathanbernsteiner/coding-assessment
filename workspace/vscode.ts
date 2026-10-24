@@ -4,7 +4,7 @@ import {
   CONNECTION_TOKEN_BYTES,
   OPENVSCODE_DIR,
   OPENVSCODE_LOG,
-  REPO_DIR,
+  repoDirOf,
   VSCODE_PORT,
   VSCODE_READY_POLL_SECONDS,
   VSCODE_READY_TIMEOUT_SECONDS,
@@ -28,11 +28,15 @@ tail -n 40 ${OPENVSCODE_LOG} >&2 || true
 exit 1
 `;
 
-/**
- * Starts OpenVSCode Server on 0.0.0.0 behind the connection token and waits until it listens.
- * `extraArgs` are fixed server flags (the walkthrough IDE adds --disable-workspace-trust).
- */
-export async function startOpenVscode(sandbox: Sandbox, token: string, extraArgs: readonly string[] = []): Promise<void> {
+/** What starting the editor needs: the challenge's repo folder, and fixed extra server flags. */
+export interface OpenVscodeOptions {
+  readonly challengeId: string;
+  /** The walkthrough IDE adds --disable-workspace-trust. */
+  readonly extraArgs?: readonly string[];
+}
+
+/** Starts OpenVSCode Server on 0.0.0.0 behind the connection token and waits until it listens. */
+export async function startOpenVscode(sandbox: Sandbox, token: string, { challengeId, extraArgs = [] }: OpenVscodeOptions): Promise<void> {
   const serverCommand = [
     `${OPENVSCODE_DIR}/bin/openvscode-server`,
     "--host 0.0.0.0",
@@ -44,7 +48,7 @@ export async function startOpenVscode(sandbox: Sandbox, token: string, extraArgs
 
   // Terminals inherit the server's environment: put the repo's Python 3.12 venv first,
   // otherwise `python` is the image's 3.14.
-  const venv = `${REPO_DIR}/.venv`;
+  const venv = `${repoDirOf(challengeId)}/.venv`;
   const launch = `export VIRTUAL_ENV=${venv} PATH=${venv}/bin:$PATH; exec ${serverCommand} >${OPENVSCODE_LOG} 2>&1`;
 
   await sandbox
@@ -55,8 +59,8 @@ export async function startOpenVscode(sandbox: Sandbox, token: string, extraArgs
   await runScript(sandbox, "Wait for OpenVSCode Server", WAIT_UNTIL_LISTENING_SCRIPT);
 }
 
-/** The candidate's link: public port URL, token, and the repo as the opened folder. */
-export function workspaceUrl(sandbox: Sandbox, token: string): string {
-  const query = new URLSearchParams({ tkn: token, folder: REPO_DIR });
+/** The candidate's link: public port URL, token, and the challenge's repo as the opened folder. */
+export function workspaceUrl(sandbox: Sandbox, token: string, challengeId: string): string {
+  const query = new URLSearchParams({ tkn: token, folder: repoDirOf(challengeId) });
   return `${sandbox.domain(VSCODE_PORT)}/?${query.toString()}`;
 }

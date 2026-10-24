@@ -1,10 +1,7 @@
 import { AI_CLIS } from "../workspace/config.ts";
 
-/** What the candidate pages show about the one assessment we run today. */
-export const ASSESSMENT = {
-  title: "Library Loans",
-  company: "Coding Assessment",
-} as const;
+/** Who assigns every assessment; the challenge itself (title, clocks, questions) comes from challenges/<id>/. */
+export const COMPANY = "Coding Assessment";
 
 export interface CodingTool {
   readonly label: string;

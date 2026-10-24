@@ -5,6 +5,7 @@
  *   pnpm spike        (needs VERCEL_OIDC_TOKEN in .env.local: `vercel env pull`)
  */
 import { Snapshot } from "@vercel/sandbox";
+import { challengeOf, DEFAULT_CHALLENGE_ID } from "../lib/challenges/registry.ts";
 import { createWorkspace, type Workspace } from "../workspace/create.ts";
 import { prepareSnapshot } from "../workspace/prepare-snapshot.ts";
 import { errorMessage } from "../workspace/run-script.ts";
@@ -57,12 +58,13 @@ async function deleteSnapshot(snapshotId: string): Promise<void> {
 }
 
 async function main(): Promise<void> {
-  await runCase("Fresh: image + install everything", () => createWorkspace());
+  const challenge = challengeOf(DEFAULT_CHALLENGE_ID);
+  await runCase("Fresh: image + install everything", () => createWorkspace({ challenge }));
 
   console.log("\nPrepare snapshot (one time per challenge version)");
-  const snapshotId = await timed("prepare snapshot", () => prepareSnapshot());
+  const snapshotId = await timed("prepare snapshot", () => prepareSnapshot(challenge));
   try {
-    await runCase("From snapshot", () => createWorkspace({ snapshotId }));
+    await runCase("From snapshot", () => createWorkspace({ challenge, snapshotId }));
   } finally {
     await deleteSnapshot(snapshotId);
   }

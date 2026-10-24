@@ -5,9 +5,10 @@ import { formatMinutes, sessionFacts } from "../lib/review/session-facts.ts";
 import { submissionStatus } from "../lib/review/status.ts";
 import { parseRange } from "../lib/server/byte-range.ts";
 import { findInviteByReviewId, submissionRows } from "../lib/server/review-page.ts";
-import { answerSlots, takesWithAnswers } from "../lib/transcription/answer-windows.ts";
+import { answerSlots as slotsFor, takesWithAnswers } from "../lib/transcription/answer-windows.ts";
 import { formatTimestamp } from "../lib/transcription/timestamps.ts";
 import type { Walkthrough } from "../lib/walkthrough/schema.ts";
+import { QUESTION_COUNT } from "./challenge.ts";
 import { bootAndEnter, createTestContext, type TestContext, TIME_LIMIT_MS } from "./helpers.ts";
 import { submittedInvite, transcriptionDeps } from "./transcription-helpers.ts";
 import { transcribeWalkthrough } from "../lib/services/transcription.ts";
@@ -93,6 +94,9 @@ describe("byte ranges for the video player", () => {
 });
 
 const TAKE = { clientId: "00000000-0000-4000-8000-000000000001", startedAt: "2026-10-23T16:40:00.000Z", mimeTypes: { screen: "video/webm", camera: "video/webm" } };
+
+/** Library Loans's seven questions. */
+const answerSlots = (recorded: Walkthrough | null) => slotsFor(recorded, QUESTION_COUNT);
 
 function walkthrough(questions: Walkthrough["questions"]): Walkthrough {
   return {

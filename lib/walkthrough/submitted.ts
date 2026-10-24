@@ -1,4 +1,4 @@
-import { ASSESSMENT, SUPPORT_EMAIL } from "../assessment.ts";
+import { SUPPORT_EMAIL } from "../assessment.ts";
 import { DEADLINE_TIME_ZONE } from "../invite/deadline.ts";
 
 const dayFormatter = new Intl.DateTimeFormat("en-US", { timeZone: DEADLINE_TIME_ZONE, month: "short", day: "numeric", year: "numeric" });
@@ -9,7 +9,7 @@ export function formatSubmitted(at: Date): string {
   return `${dayFormatter.format(at)} at ${timeFormatter.format(at)}`;
 }
 
-const FEEDBACK_SUBJECT = `Feedback on the ${ASSESSMENT.title} assessment`;
-
-/** Share feedback: an email to the team. */
-export const FEEDBACK_HREF = `mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent(FEEDBACK_SUBJECT)}`;
+/** Share feedback: an email to the team about this challenge ("Feedback on the Library Loans assessment"). */
+export function feedbackHref(challengeTitle: string): string {
+  return `mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent(`Feedback on the ${challengeTitle} assessment`)}`;
+}

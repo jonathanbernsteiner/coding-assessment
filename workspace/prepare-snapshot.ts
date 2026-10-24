@@ -1,22 +1,23 @@
+import type { Challenge } from "../lib/challenges/schema.ts";
 import { PREPARE_TIMEOUT_MS } from "./config.ts";
 import { provisionWorkspace } from "./provision.ts";
 import { errorMessage } from "./run-script.ts";
 import { bootFreshSandbox, stopAfterFailure } from "./sandbox.ts";
 
-/**
- * Builds a sandbox with repo, Python env, AI CLIs and OpenVSCode Server installed,
- * then snapshots it. The sandbox stops by itself once the snapshot is taken.
- * Each candidate gets a fresh connection token when the editor starts, so the snapshot holds no secret.
- */
 export interface PrepareSnapshotOptions {
   /** Milliseconds until the snapshot expires; 0 keeps it forever. Omitted: the platform default. */
   readonly expirationMs?: number;
 }
 
-export async function prepareSnapshot(options: PrepareSnapshotOptions = {}): Promise<string> {
+/**
+ * Builds a sandbox with the challenge's repo, Python env, AI CLIs and OpenVSCode Server installed,
+ * then snapshots it: one snapshot per challenge. The sandbox stops by itself once the snapshot is
+ * taken. Each candidate gets a fresh connection token when the editor starts, so the snapshot holds no secret.
+ */
+export async function prepareSnapshot(challenge: Pick<Challenge, "id" | "title">, options: PrepareSnapshotOptions = {}): Promise<string> {
   const sandbox = await bootFreshSandbox(PREPARE_TIMEOUT_MS);
   try {
-    await provisionWorkspace(sandbox);
+    await provisionWorkspace(sandbox, challenge);
   } catch (error: unknown) {
     return stopAfterFailure(sandbox, error);
   }

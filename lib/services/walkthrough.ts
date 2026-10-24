@@ -1,3 +1,4 @@
+import { challengeOf } from "../challenges/registry.ts";
 import { hasStatus, type InviteIn } from "../invite/schema.ts";
 import { withWalkthrough } from "../invite/transitions.ts";
 import type { ChunkRef } from "../storage/recording-store.ts";
@@ -34,7 +35,8 @@ export async function recordWalkthroughEvent(
   attempt: number = 1,
 ): Promise<WalkthroughProgress> {
   const invite = await submittedInvite(deps, token);
-  const result = applyEvent(invite.state.walkthrough, event, deps.now());
+  const questionCount = challengeOf(invite.challengeId).questions.length;
+  const result = applyEvent(invite.state.walkthrough, event, deps.now(), questionCount);
   if (!result.ok) throw new WalkthroughConflictError(result.reason);
   if (!result.changed) return progressOf(result.walkthrough);
   if (await deps.invites.save(withWalkthrough(invite, result.walkthrough), invite.version)) {

@@ -6,7 +6,7 @@ import { recordWalkthroughEvent } from "../lib/services/walkthrough.ts";
 import type { ClipCutter } from "../lib/transcription/clips.ts";
 import type { Transcriber } from "../lib/transcription/transcriber.ts";
 import { NO_CLIPS, type QuestionTranscript } from "../lib/transcription/types.ts";
-import { QUESTION_COUNT } from "../lib/walkthrough/questions.ts";
+import { QUESTION_COUNT } from "./challenge.ts";
 import type { TestContext } from "./helpers.ts";
 import { startTakeEvent } from "./walkthrough-helpers.ts";
 

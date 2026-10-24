@@ -9,9 +9,8 @@
  * at the first question of the take: after a reload, earlier answers are final, so every answer
  * stays inside one take's video.
  */
-import { QUESTION_COUNT } from "./questions.ts";
 import type { QuestionEvent } from "./schema.ts";
-import type { WalkthroughTiming } from "./timing.ts";
+import { questionCountOf, type WalkthroughTiming } from "./timing.ts";
 
 /** One question's answer clock within a take. */
 export interface QuestionClock {
@@ -67,7 +66,7 @@ const withClock = (clocks: readonly QuestionClock[], index: number, clock: Quest
 
 /** Questions before `nextIndex` were answered in an earlier take: final, no time left. */
 function initialClocks(nextIndex: number, timing: SequenceTiming): readonly QuestionClock[] {
-  return Array.from({ length: QUESTION_COUNT }, (_, index) =>
+  return Array.from({ length: questionCountOf(timing) }, (_, index) =>
     index < nextIndex ? { isAnswerStarted: true, answerLeftMs: 0 } : { isAnswerStarted: false, answerLeftMs: answerMsOf(timing, index) },
   );
 }
@@ -82,7 +81,7 @@ function enter(index: number, atMs: number, base: Pick<Visit, "clocks" | "firstI
 
 /** Starts (or resumes) at the first unanswered question. Past the last one there is nothing to ask. */
 export function startRun(nextIndex: number, nowMs: number, timing: SequenceTiming): Step {
-  if (nextIndex >= QUESTION_COUNT) return { run: FINISHED, events: [] };
+  if (nextIndex >= questionCountOf(timing)) return { run: FINISHED, events: [] };
   return enter(nextIndex, nowMs, { clocks: initialClocks(nextIndex, timing), firstIndex: nextIndex });
 }
 
@@ -93,11 +92,12 @@ function startAnswer(run: Reading, atMs: number): Step {
 
 /** Takes the question off screen, its clock down by the answer time this visit used, and shows `index`. */
 function goTo(run: Active, atMs: number, reason: LeaveReason, index: number): Step {
+  // One clock per question: past the last clock there is nothing left to ask.
   const clock = clockOf(run.clocks, run.index);
   const usedMs = run.stage === "answering" ? atMs - run.answerStartedAtMs : 0;
   const clocks = withClock(run.clocks, run.index, { ...clock, answerLeftMs: Math.max(0, clock.answerLeftMs - usedMs) });
   const ended: RunEvent = { type: "question_ended", index: run.index, atMs, reason };
-  if (index >= QUESTION_COUNT) return { run: FINISHED, events: [ended] };
+  if (index >= run.clocks.length) return { run: FINISHED, events: [ended] };
   const shown = enter(index, atMs, { clocks, firstIndex: run.firstIndex });
   return { run: shown.run, events: [ended, ...shown.events] };
 }

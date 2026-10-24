@@ -1,28 +1,26 @@
 import { SECOND_MS } from "../invite/timer.ts";
-import { QUESTIONS } from "./questions.ts";
 
-/** "Take a breather…" on the intro page before the record page opens by itself. */
+/** "The next page opens in" on the intro page before the record page opens by itself. */
 export const BREATHER_SECONDS = 60;
 /** Explore time on the record page before recording starts by itself. */
 export const EXPLORE_SECONDS = 60;
-/** Time to read each question before its answer time starts. */
-export const READ_SECONDS = 20;
 
-/** Every walkthrough clock, in milliseconds. Built from the constants above, shortened through env for tests. */
+/**
+ * Every walkthrough clock, in milliseconds: the constants above plus the challenge's read and
+ * answer times (lib/challenges/clocks.ts), shortened through env for tests.
+ */
 export interface WalkthroughTiming {
   readonly breatherMs: number;
   readonly exploreMs: number;
   readonly readMs: number;
-  /** Answer time per question, in question order. */
+  /** Answer time per question, in question order: one entry per question of the challenge. */
   readonly answerMs: readonly number[];
 }
 
-export const DEFAULT_TIMING: WalkthroughTiming = {
-  breatherMs: BREATHER_SECONDS * SECOND_MS,
-  exploreMs: EXPLORE_SECONDS * SECOND_MS,
-  readMs: READ_SECONDS * SECOND_MS,
-  answerMs: QUESTIONS.map((question) => question.answerSeconds * SECOND_MS),
-};
+/** How many questions the walkthrough asks: one answer time each. */
+export function questionCountOf(timing: Pick<WalkthroughTiming, "answerMs">): number {
+  return timing.answerMs.length;
+}
 
 const SECONDS_PER_MINUTE = 60;
 const PAD_LENGTH = 2;

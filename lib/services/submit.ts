@@ -1,3 +1,4 @@
+import { challengeOf } from "../challenges/registry.ts";
 import { hasStatus, type Invite, type InviteIn, type Submission, type SubmitReason } from "../invite/schema.ts";
 import { beginSubmit, completeSubmit, revertSubmit, type SubmitOutcome } from "../invite/transitions.ts";
 import { errorMessage, logError } from "../log.ts";
@@ -9,8 +10,9 @@ import { USER_MESSAGES } from "./errors.ts";
 
 export const NO_WORKSPACE_ERROR = "No workspace was running at submit (the last reset failed)";
 
-async function collectAndStore(deps: Deps, token: string, sandboxId: string): Promise<Submission> {
-  const work = await deps.workspaces.collect(sandboxId);
+async function collectAndStore(deps: Deps, invite: Invite, sandboxId: string): Promise<Submission> {
+  const { token } = invite;
+  const work = await deps.workspaces.collect(sandboxId, challengeOf(invite.challengeId));
   const [notes, gitLog, tarball] = await Promise.all([
     work.notes === null ? null : deps.artifacts.put(token, ARTIFACT_NAMES.notes, Buffer.from(work.notes, "utf8")),
     deps.artifacts.put(token, ARTIFACT_NAMES.gitLog, Buffer.from(work.gitLog, "utf8")),
@@ -36,7 +38,7 @@ async function collectAndFinish(deps: Deps, submitting: InviteIn<"submitting">):
     return (await finish(deps, submitting, { submission: null, collectionError: NO_WORKSPACE_ERROR })).invite;
   }
 
-  const stored = await attempt(() => collectAndStore(deps, submitting.token, workspace.sandboxId));
+  const stored = await attempt(() => collectAndStore(deps, submitting, workspace.sandboxId));
   if (stored.ok) {
     const result = await finish(deps, submitting, { submission: stored.value, collectionError: null });
     if (result.saved) await stopQuietly(deps, workspace.sandboxId, "a submit");

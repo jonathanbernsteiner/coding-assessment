@@ -1,4 +1,6 @@
 import { z } from "zod";
+import { DEFAULT_CHALLENGE_ID, isKnownChallenge } from "../challenges/registry.ts";
+import { challengeIdSchema } from "../challenges/schema.ts";
 import { walkthroughSchema } from "../walkthrough/schema.ts";
 
 /** 32 random bytes as hex: the only secret in a candidate link. */
@@ -105,6 +107,8 @@ export type DeadlineExtension = z.infer<typeof extensionSchema>;
 
 export const inviteSchema = z.object({
   token: inviteTokenSchema,
+  /** Which challenge (challenges/<id>/). Invites stored before there was a choice are library-loans. */
+  challengeId: challengeIdSchema.default(DEFAULT_CHALLENGE_ID),
   name: z.string().trim().min(1).max(MAX_NAME_LENGTH),
   email: z.email(),
   createdAt: isoDate,
@@ -123,7 +127,10 @@ export const inviteSchema = z.object({
 /** Emails are stored trimmed and lower case, so the duplicate check and the dashboard match them exactly. */
 export const inviteEmailSchema = z.string().trim().toLowerCase().pipe(z.email());
 
-export const newInviteInputSchema = z.object({ name: inviteSchema.shape.name, email: inviteEmailSchema });
+/** A challenge this app has; unset means the default. */
+export const knownChallengeIdSchema = challengeIdSchema.refine(isKnownChallenge, "No challenge with this id").default(DEFAULT_CHALLENGE_ID);
+
+export const newInviteInputSchema = z.object({ name: inviteSchema.shape.name, email: inviteEmailSchema, challengeId: knownChallengeIdSchema });
 export type NewInviteInput = z.infer<typeof newInviteInputSchema>;
 
 export type Invite = z.infer<typeof inviteSchema>;

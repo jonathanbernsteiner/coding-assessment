@@ -1,4 +1,5 @@
 import { applyEvent } from "../lib/walkthrough/progress.ts";
+import { QUESTION_COUNT } from "./challenge.ts";
 import type { Walkthrough, WalkthroughEvent } from "../lib/walkthrough/schema.ts";
 import type { RunEvent } from "../lib/walkthrough/sequence.ts";
 import type { WalkthroughTiming } from "../lib/walkthrough/timing.ts";
@@ -26,7 +27,7 @@ export function startTakeEvent(takeIndex: number): WalkthroughEvent {
 /** Applies events like the server would and fails loudly on a rejected one. */
 export function applyAll(start: Walkthrough | null, events: readonly WalkthroughEvent[], now: Date = START): Walkthrough {
   return events.reduce<Walkthrough | null>((walkthrough, event) => {
-    const result = applyEvent(walkthrough, event, now);
+    const result = applyEvent(walkthrough, event, now, QUESTION_COUNT);
     if (!result.ok) throw new Error(`Rejected ${event.type}: ${result.reason}`);
     return result.walkthrough;
   }, start) as Walkthrough;

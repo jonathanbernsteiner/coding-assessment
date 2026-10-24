@@ -3,6 +3,8 @@
  * version: the trigger after the walkthrough does it once; a redo by hand replaces the record.
  */
 import { randomUUID } from "node:crypto";
+import { challengeOf } from "../challenges/registry.ts";
+import type { Challenge } from "../challenges/schema.ts";
 import { hasStatus, type InviteIn } from "../invite/schema.ts";
 import { logError } from "../log.ts";
 import { describeOpenAiError } from "../model-access/openai.ts";
@@ -104,13 +106,13 @@ function failedRecord(deps: TranscriptionDeps, record: TranscriptRecord, error: 
   return { ...record, status: "failed", finishedAt: deps.now().toISOString(), error: reviewerMessage(error) };
 }
 
-async function run(deps: TranscriptionDeps, invite: InviteIn<"submitted">, claimed: TranscriptRecord): Promise<TranscriptRecord> {
-  const cut = await attempt(() => deps.clips.cut(invite.token, invite.state.walkthrough));
+async function run(deps: TranscriptionDeps, invite: InviteIn<"submitted">, challenge: Challenge, claimed: TranscriptRecord): Promise<TranscriptRecord> {
+  const cut = await attempt(() => deps.clips.cut(invite.token, invite.state.walkthrough, challenge.questions.length));
   if (!cut.ok) return (await save(deps, failedRecord(deps, claimed, cut.error))).record;
   // Saved before transcribing: the clips play on the review page even if the transcriber fails.
   const progress = await save(deps, { ...claimed, questions: [...cut.value] });
   if (!progress.owned) return progress.record;
-  const transcribed = await attempt(() => transcribeAnswers(deps.transcriber, deps.media, cut.value));
+  const transcribed = await attempt(() => transcribeAnswers(deps.transcriber, deps.media, cut.value, challenge.transcriptionHint));
   if (!transcribed.ok) return (await save(deps, failedRecord(deps, progress.record, transcribed.error))).record;
   const done = { ...progress.record, status: "ready" as const, finishedAt: deps.now().toISOString(), questions: [...transcribed.value] };
   return (await save(deps, done)).record;
@@ -119,6 +121,8 @@ async function run(deps: TranscriptionDeps, invite: InviteIn<"submitted">, claim
 /** Transcribes the walkthrough behind `token`. Throws only for unknown invites and missing walkthroughs. */
 export async function transcribeWalkthrough(deps: TranscriptionDeps, token: string, mode: TranscribeMode): Promise<TranscribeOutcome> {
   const invite = await transcribableInvite(deps, token);
+  // Resolved before the claim: an invite of an unknown challenge fails here, without holding the record.
+  const challenge = challengeOf(invite.challengeId);
   const version = walkthroughVersionOf(invite);
   const claimed = newClaim(deps, invite, nextAttempt(await deps.transcripts.get(token), version, mode));
   const canReplace = mode === "force" ? () => true : (current: TranscriptRecord | null) => needsTranscription(current, claimed.walkthroughVersion, deps.now());
@@ -127,5 +131,5 @@ export async function transcribeWalkthrough(deps: TranscriptionDeps, token: stri
     if (current === null) throw new Error(`Transcript of invite ${tokenHint(token)} vanished while claiming it`);
     return { ran: false, record: current };
   }
-  return { ran: true, record: await run(deps, invite, claimed) };
+  return { ran: true, record: await run(deps, invite, challenge, claimed) };
 }

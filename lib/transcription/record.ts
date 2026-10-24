@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { inviteTokenSchema } from "../invite/schema.ts";
-import { QUESTION_COUNT } from "../walkthrough/questions.ts";
+import { MAX_QUESTIONS } from "../challenges/schema.ts";
 import { questionTranscriptSchema } from "./types.ts";
 
 export const WALKTHROUGH_VERSION_PATTERN = /^[0-9a-f]{16}$/;
@@ -26,6 +26,6 @@ export const transcriptRecordSchema = z.object({
   /** Why the run failed, in words a reviewer can act on; null otherwise. */
   error: z.string().nullable(),
   model: z.string().min(1),
-  questions: z.array(questionTranscriptSchema).max(QUESTION_COUNT),
+  questions: z.array(questionTranscriptSchema).max(MAX_QUESTIONS),
 });
 export type TranscriptRecord = z.infer<typeof transcriptRecordSchema>;

@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
-import { NOTES_PATH, REPO_DIR } from "../workspace/config.ts";
+import { DEFAULT_CHALLENGE_ID } from "../lib/challenges/registry.ts";
+import { notesPathOf, repoDirOf } from "../workspace/config.ts";
 import { readNotes } from "../workspace/read-notes.ts";
 import { runScript } from "../workspace/run-script.ts";
 import { getSandbox } from "../workspace/sandbox.ts";
@@ -9,6 +10,9 @@ const WORKBENCH_MARKER = "vscode-workbench-web-configuration";
 const HTTP_OK = 200;
 const HTTP_FORBIDDEN = 403;
 const WEBSOCKET_TIMEOUT_MS = 15_000;
+/** The spike runs on the default challenge's workspace. */
+const REPO_DIR = repoDirOf(DEFAULT_CHALLENGE_ID);
+const NOTES_PATH = notesPathOf(DEFAULT_CHALLENGE_ID);
 const TEST_NOTES = "# Notes\n\nSpike test: written inside the sandbox by a shell command.\n";
 
 function isRedirect(status: number): boolean {
@@ -102,7 +106,7 @@ export async function describeRepo(sandboxId: string): Promise<string> {
 
 /** Missing NOTES.md reads as null; one written by a command reads back unchanged. */
 export async function checkNotesRoundTrip(sandboxId: string): Promise<void> {
-  const before = await readNotes(sandboxId);
+  const before = await readNotes(sandboxId, DEFAULT_CHALLENGE_ID);
   if (before !== null) throw new Error("NOTES.md exists before the candidate wrote it");
 
   const sandbox = await getSandbox(sandboxId);
@@ -110,6 +114,6 @@ export async function checkNotesRoundTrip(sandboxId: string): Promise<void> {
     env: { NOTES_CONTENT: TEST_NOTES },
   });
 
-  const after = await readNotes(sandboxId);
+  const after = await readNotes(sandboxId, DEFAULT_CHALLENGE_ID);
   if (after !== TEST_NOTES) throw new Error(`NOTES.md read back differently: ${JSON.stringify(after)}`);
 }

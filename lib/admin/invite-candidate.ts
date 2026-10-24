@@ -15,18 +15,18 @@ export interface InviteOutcome {
   readonly notice: string | null;
 }
 
-/** Removed candidates do not count: they can be invited again. */
-async function refuseDuplicate(deps: Pick<AdminDeps, "invites">, email: string): Promise<void> {
-  const listed = (await deps.invites.listByEmail(email)).filter((invite) => invite.removedAt === null);
-  if (listed.length > 0) throw new AdminError(ADMIN_MESSAGES.duplicate(email));
+/** Same email, same challenge. Removed candidates do not count: they can be invited again. */
+async function refuseDuplicate(deps: Pick<AdminDeps, "invites">, form: InviteForm): Promise<void> {
+  const listed = (await deps.invites.listByEmail(form.email)).filter((invite) => invite.removedAt === null && invite.challengeId === form.challengeId);
+  if (listed.length > 0) throw new AdminError(ADMIN_MESSAGES.duplicate(form.email));
 }
 
 /**
- * Invite Candidate: refuses an email already invited, stores the invite, then emails it when
- * sending is set up. A failed send keeps the invite, so its link can still be copied.
+ * Invite Candidate: refuses an email already invited to this challenge, stores the invite, then
+ * emails it when sending is set up. A failed send keeps the invite, so its link can still be copied.
  */
 export async function inviteCandidate(deps: AdminDeps, form: InviteForm, origin: string): Promise<InviteOutcome> {
-  await refuseDuplicate(deps, form.email);
+  await refuseDuplicate(deps, form);
   const created = await createInvite(deps, form);
   const link = candidateLink(origin, created.token);
   if (deps.mailer === null) return { invite: created, link, isEmailed: false, notice: ADMIN_MESSAGES.mailNotReady };

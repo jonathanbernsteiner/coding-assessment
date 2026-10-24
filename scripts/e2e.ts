@@ -9,6 +9,8 @@
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { timeLimitsWith } from "../lib/challenges/clocks.ts";
+import { DEFAULT_CHALLENGE_ID } from "../lib/challenges/registry.ts";
 import { loadConfig } from "../lib/config.ts";
 import { errorMessage } from "../lib/log.ts";
 import { bootWorkspace, createInvite, type Deps, submitAssessment } from "../lib/services/index.ts";
@@ -72,14 +74,15 @@ async function stopAll(sandboxIds: readonly string[]): Promise<void> {
 async function main(): Promise<void> {
   const config = loadConfig();
   const dataDir = await mkdtemp(join(tmpdir(), "assessment-e2e-"));
-  const tracked = trackingGateway(createSandboxGateway({ snapshotId: config.snapshotId }));
+  const tracked = trackingGateway(createSandboxGateway({ snapshotIds: config.snapshotIds }));
   const deps: Deps = {
     ...createLocalStores(dataDir),
     workspaces: tracked.gateway,
     now: () => new Date(),
-    timeLimitMs: config.timeLimitMs,
+    timeLimitMsOf: timeLimitsWith(config.clocks),
   };
-  console.log(`E2E (${config.snapshotId ? `snapshot ${config.snapshotId}` : "fresh sandbox"})`);
+  const snapshotId = config.snapshotIds[DEFAULT_CHALLENGE_ID];
+  console.log(`E2E (${snapshotId === undefined ? "fresh sandbox" : `snapshot ${snapshotId}`})`);
   try {
     await runFlow(deps, tracked.created);
     console.log("\nE2E passed.");

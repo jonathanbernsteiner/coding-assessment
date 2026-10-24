@@ -11,7 +11,8 @@ playwright-report
 *.tsbuildinfo
 .DS_Store
 supabase/.temp
-challenge/.venv
+challenges/*/starter/.venv
 **/__pycache__
 **/.pytest_cache
 cli/dist
+public/*.tgz

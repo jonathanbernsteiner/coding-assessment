@@ -24,7 +24,8 @@ export const RECORDING_MISSING = "no screen recording was stored for this take";
 
 /** The seam the transcription service uses; tests pass a fake. */
 export interface ClipCutter {
-  cut(token: string, walkthrough: Walkthrough | null): Promise<readonly QuestionTranscript[]>;
+  /** One entry per question of the challenge (`questionCount`); none without a walkthrough. */
+  cut(token: string, walkthrough: Walkthrough | null, questionCount: number): Promise<readonly QuestionTranscript[]>;
 }
 
 interface CutContext {
@@ -107,8 +108,7 @@ async function takeState(ctx: CutContext, take: number): Promise<TakeState> {
   }
 }
 
-async function cutAll(ctx: CutContext, walkthrough: Walkthrough): Promise<readonly QuestionTranscript[]> {
-  const slots = answerSlots(walkthrough);
+async function cutAll(ctx: CutContext, slots: readonly AnswerSlot[]): Promise<readonly QuestionTranscript[]> {
   const states = await Promise.all(takesWithAnswers(slots).map((take) => takeState(ctx, take)));
   const byTake = new Map(states.map((state) => [state.take, state]));
   // One answer after the other: each cut already keeps the CPU busy with video encoding.
@@ -119,14 +119,14 @@ async function cutAll(ctx: CutContext, walkthrough: Walkthrough): Promise<readon
 }
 
 /** True when there is a recording to cut from: some answer started, and retention has not deleted it. */
-function needsRecording(walkthrough: Walkthrough): boolean {
-  return walkthrough.recordingDeletedAt === null && takesWithAnswers(answerSlots(walkthrough)).length > 0;
+function needsRecording(walkthrough: Walkthrough, slots: readonly AnswerSlot[]): boolean {
+  return walkthrough.recordingDeletedAt === null && takesWithAnswers(slots).length > 0;
 }
 
 /** The answers when no video can be cut: never answered, or failed because the recording is gone. */
-function withoutRecording(walkthrough: Walkthrough): readonly QuestionTranscript[] {
+function withoutRecording(walkthrough: Walkthrough, slots: readonly AnswerSlot[]): readonly QuestionTranscript[] {
   const reason = walkthrough.recordingDeletedAt === null ? RECORDING_MISSING : RECORDING_DELETED;
-  return answerSlots(walkthrough).map((slot) => (slot.kind === "not_answered" ? notAnswered(slot.question) : failed(slot.window, reason)));
+  return slots.map((slot) => (slot.kind === "not_answered" ? notAnswered(slot.question) : failed(slot.window, reason)));
 }
 
 export interface HostedClipCutterDeps {
@@ -136,10 +136,10 @@ export interface HostedClipCutterDeps {
   readonly openHost: () => Promise<OpenedHost>;
 }
 
-async function cutOn(deps: HostedClipCutterDeps, host: MediaHost, token: string, walkthrough: Walkthrough): Promise<readonly QuestionTranscript[]> {
+async function cutOn(deps: HostedClipCutterDeps, host: MediaHost, token: string, slots: readonly AnswerSlot[]): Promise<readonly QuestionTranscript[]> {
   const workDir = await host.makeWorkDir();
   try {
-    return await cutAll({ recordings: deps.recordings, media: deps.media, host, token, workDir }, walkthrough);
+    return await cutAll({ recordings: deps.recordings, media: deps.media, host, token, workDir }, slots);
   } finally {
     await host.removeWorkDir(workDir);
   }
@@ -147,12 +147,13 @@ async function cutOn(deps: HostedClipCutterDeps, host: MediaHost, token: string,
 
 export function createHostedClipCutter(deps: HostedClipCutterDeps): ClipCutter {
   return {
-    async cut(token, walkthrough) {
+    async cut(token, walkthrough, questionCount) {
       if (walkthrough === null) return [];
-      if (!needsRecording(walkthrough)) return withoutRecording(walkthrough);
+      const slots = answerSlots(walkthrough, questionCount);
+      if (!needsRecording(walkthrough, slots)) return withoutRecording(walkthrough, slots);
       const opened = await deps.openHost();
       try {
-        return await cutOn(deps, opened.host, token, walkthrough);
+        return await cutOn(deps, opened.host, token, slots);
       } finally {
         await opened.close();
       }

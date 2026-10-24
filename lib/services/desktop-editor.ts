@@ -1,4 +1,4 @@
-import { REPO_DIR } from "../../workspace/config.ts";
+import { repoDirOf } from "../../workspace/config.ts";
 import { SANDBOX_USER } from "../../workspace/ssh/config.ts";
 import { hasStatus, type Invite } from "../invite/schema.ts";
 import { endsAtMs } from "../invite/timer.ts";
@@ -48,9 +48,9 @@ export async function connectDesktopEditor(deps: Deps, token: string, publicKey:
   if (startedAt === null) throw new UserFacingError(USER_MESSAGES.enterFailed);
   return {
     user: SANDBOX_USER,
-    remoteDir: REPO_DIR,
+    remoteDir: repoDirOf(entered.challengeId),
     bridgeUrl: workspace.ssh.bridgeUrl,
     hostKey: workspace.ssh.hostKey,
-    endsAt: new Date(endsAtMs(startedAt, deps.timeLimitMs)).toISOString(),
+    endsAt: new Date(endsAtMs(startedAt, deps.timeLimitMsOf(entered.challengeId))).toISOString(),
   };
 }

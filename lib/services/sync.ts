@@ -10,7 +10,7 @@ import { submitAssessment } from "./submit.ts";
 const OPEN_STATUSES: readonly InviteStatus[] = ["active", "resetting", "submitting"];
 
 function isDue(invite: Invite, deps: Deps): boolean {
-  return hasStatus(invite, "active") && isTimeUp(invite.state.startedAt, deps.now(), deps.timeLimitMs);
+  return hasStatus(invite, "active") && isTimeUp(invite.state.startedAt, deps.now(), deps.timeLimitMsOf(invite.challengeId));
 }
 
 /** The safety stop: a workspace nobody entered goes back to the start and its sandbox is stopped. */

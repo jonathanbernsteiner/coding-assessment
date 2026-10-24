@@ -1,4 +1,3 @@
-import { QUESTION_COUNT } from "../walkthrough/questions.ts";
 import type { AskedQuestion, EndReason, Walkthrough } from "../walkthrough/schema.ts";
 
 /** One stretch of an answer in the recording, from its stored offsets. */
@@ -31,13 +30,13 @@ const isAnswerVisit = (visit: AskedQuestion): visit is AskedQuestion & { readonl
   visit.answerStartedAtMs !== null;
 
 /**
- * One slot per question, in order. An answer is every time the question was on screen with its
- * answer time running; a question that was only read, or never shown, is not answered.
- * No walkthrough means no slots at all.
+ * One slot per question of the challenge, in order. An answer is every time the question was on
+ * screen with its answer time running; a question that was only read, or never shown, is not
+ * answered. No walkthrough means no slots at all.
  */
-export function answerSlots(walkthrough: Walkthrough | null): readonly AnswerSlot[] {
+export function answerSlots(walkthrough: Walkthrough | null, questionCount: number): readonly AnswerSlot[] {
   if (walkthrough === null) return [];
-  return Array.from({ length: QUESTION_COUNT }, (_, index): AnswerSlot => {
+  return Array.from({ length: questionCount }, (_, index): AnswerSlot => {
     const visits = walkthrough.questions.filter((visit) => visit.index === index).filter(isAnswerVisit);
     const [first, ...rest] = visits;
     if (first === undefined) return { kind: "not_answered", question: index + 1 };

@@ -1,12 +1,12 @@
 import { z } from "zod";
-import { QUESTION_COUNT } from "./questions.ts";
+import { MAX_QUESTIONS } from "../challenges/schema.ts";
 
 /** The two recordings of every take: screen with microphone audio, and the camera on its own. */
 export const RECORDING_TRACKS = ["screen", "camera"] as const;
 export type RecordingTrack = (typeof RECORDING_TRACKS)[number];
 
 /**
- * A question leaves the screen by Next (or Finish walkthrough), by running out of time, by
+ * A question leaves the screen by Next (or Finish recording), by running out of time, by
  * Previous, or by a reload or crash mid answer.
  */
 export const END_REASONS = ["next", "time_up", "previous", "interrupted"] as const;
@@ -28,7 +28,8 @@ const mimeTypeSchema = z
 /** Milliseconds since the take's recording started: where to cut the video. */
 const offsetSchema = z.number().int().nonnegative().max(MAX_OFFSET_MS);
 const takeNumberSchema = z.number().int().positive();
-const questionIndexSchema = z.number().int().nonnegative().max(QUESTION_COUNT - 1);
+/** Bounded by the most any challenge may ask; the challenge's own count is checked in progress.ts. */
+const questionIndexSchema = z.number().int().nonnegative().max(MAX_QUESTIONS - 1);
 
 const takeSchema = z.object({
   number: takeNumberSchema,

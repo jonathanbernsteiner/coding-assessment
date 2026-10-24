@@ -1,3 +1,4 @@
+import { challengeOf } from "../challenges/registry.ts";
 import { hasStatus, type Invite } from "../invite/schema.ts";
 import { isTimeUp } from "../invite/timer.ts";
 import { beginReset, completeReset, failReset } from "../invite/transitions.ts";
@@ -12,7 +13,7 @@ import { USER_MESSAGES } from "./errors.ts";
  */
 export async function resetWorkspace(deps: Deps, token: string): Promise<Invite> {
   const invite = await requireInvite(deps, token);
-  if (!hasStatus(invite, "active") || isTimeUp(invite.state.startedAt, deps.now(), deps.timeLimitMs)) {
+  if (!hasStatus(invite, "active") || isTimeUp(invite.state.startedAt, deps.now(), deps.timeLimitMsOf(invite.challengeId))) {
     return invite;
   }
   const resetting = await claim(deps, invite, beginReset(invite, deps.now()));
@@ -21,7 +22,7 @@ export async function resetWorkspace(deps: Deps, token: string): Promise<Invite>
   const { previous } = resetting.state;
   if (previous !== null) await stopQuietly(deps, previous.sandboxId, "a reset");
 
-  const created = await attempt(() => deps.workspaces.create());
+  const created = await attempt(() => deps.workspaces.create(challengeOf(invite.challengeId)));
   if (!created.ok) {
     logError(`Reset workspace for invite ${tokenHint(token)}`, created.error);
     return (await commit(deps, resetting, failReset(resetting, USER_MESSAGES.resetFailed))).invite;

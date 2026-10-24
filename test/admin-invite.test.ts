@@ -7,7 +7,7 @@ import { MailSendError } from "../lib/mail/mailer.ts";
 import { createTestContext, type TestContext } from "./helpers.ts";
 import { adminDepsOf, createMemoryMailer, ORIGIN } from "./mail-helpers.ts";
 
-const ADA = { name: "Ada Lovelace", email: "ada@example.com" };
+const ADA = { name: "Ada Lovelace", email: "ada@example.com", challengeId: "library-loans" };
 
 describe("Invite Candidate", () => {
   let ctx: TestContext;
@@ -30,7 +30,7 @@ describe("Invite Candidate", () => {
     ctx = await createTestContext();
     const deps = adminDepsOf(ctx, createMemoryMailer().mailer);
     const first = await inviteCandidate(deps, ADA, ORIGIN);
-    const again = inviteCandidate(deps, { name: "Ada L.", email: "ada@example.com" }, ORIGIN);
+    const again = inviteCandidate(deps, { name: "Ada L.", email: "ada@example.com", challengeId: "library-loans" }, ORIGIN);
     await expect(again).rejects.toThrow("Candidate with email ada@example.com has already been invited to this assessment");
     await removeCandidate(deps, first.invite.token);
     const second = await inviteCandidate(deps, ADA, ORIGIN);

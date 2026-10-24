@@ -1,4 +1,5 @@
-import { SANDBOX_TIMEOUT_MS } from "../../workspace/config.ts";
+import { sandboxTimeoutMsOf } from "../../workspace/config.ts";
+import { challengeOf } from "../challenges/registry.ts";
 import { hasStatus, type Invite } from "../invite/schema.ts";
 import { failEnter, startClock } from "../invite/transitions.ts";
 import { logError } from "../log.ts";
@@ -18,7 +19,7 @@ export async function enterWorkspace(deps: Deps, token: string): Promise<Invite>
   const { workspace } = invite.state;
   if (workspace === null) return invite;
 
-  const until = new Date(deps.now().getTime() + SANDBOX_TIMEOUT_MS);
+  const until = new Date(deps.now().getTime() + sandboxTimeoutMsOf(challengeOf(invite.challengeId)));
   const keptAlive = await attempt(() => deps.workspaces.keepAlive(workspace.sandboxId, until));
   if (!keptAlive.ok) {
     logError(`Keep workspace alive for invite ${tokenHint(token)}`, keptAlive.error);

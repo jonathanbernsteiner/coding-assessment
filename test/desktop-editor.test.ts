@@ -4,7 +4,7 @@ import { MINUTE_MS } from "../lib/invite/timer.ts";
 import { bootWorkspace, connectDesktopEditor, enterWorkspace, submitAssessment, USER_MESSAGES, UserFacingError } from "../lib/services/index.ts";
 import { isEd25519PublicKey, registerKeyBodySchema } from "../lib/ssh/public-key.ts";
 import { generateSshKeyPair } from "../cli/src/keys.ts";
-import { REPO_DIR } from "../workspace/config.ts";
+import { repoDirOf } from "../workspace/config.ts";
 import { WorkspaceGoneError } from "../lib/workspace-gateway.ts";
 import { createTestContext, fakeSsh, START, type TestContext, TIME_LIMIT_MS } from "./helpers.ts";
 
@@ -24,7 +24,7 @@ describe("connecting a desktop editor", () => {
     expect(ctx.fake.authorized).toEqual([{ sandboxId: "sbx-1", publicKey: KEY }]);
     expect(connection).toEqual({
       user: "ubuntu",
-      remoteDir: REPO_DIR,
+      remoteDir: repoDirOf("library-loans"),
       ...fakeSsh("sbx-1"),
       endsAt: new Date(START.getTime() + 3 * MINUTE_MS + TIME_LIMIT_MS).toISOString(),
     });

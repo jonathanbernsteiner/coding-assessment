@@ -1,5 +1,6 @@
 /** The company forms, validated at the boundary with the messages the dialogs show. */
 import { z } from "zod";
+import { DEFAULT_CHALLENGE_ID, isKnownChallenge } from "../challenges/registry.ts";
 import { inviteSchema, MAX_EXTENSION_DAYS, MAX_EXTENSION_REASON_LENGTH, MIN_EXTENSION_DAYS } from "../invite/schema.ts";
 
 const DEFAULT_MAX_NAME_LENGTH = 200;
@@ -8,11 +9,13 @@ const NAME_MESSAGE = "Enter the candidate's name.";
 const EMAIL_MESSAGE = "Enter a valid email address.";
 const DAYS_MESSAGE = `Extra days must be ${MIN_EXTENSION_DAYS} to ${MAX_EXTENSION_DAYS}.`;
 const REASON_MESSAGE = "Give a reason for the extension.";
+const CHALLENGE_MESSAGE = "Choose an assessment from the list.";
 
-/** Invite Candidate: the email is stored trimmed and lower case, like every invite's. */
+/** Invite Candidate: the email is stored trimmed and lower case, like every invite's. No challenge means the default. */
 export const inviteFormSchema = z.object({
   name: z.string(NAME_MESSAGE).trim().min(1, NAME_MESSAGE).max(MAX_NAME_LENGTH, "That name is too long."),
   email: z.string(EMAIL_MESSAGE).trim().toLowerCase().pipe(z.email(EMAIL_MESSAGE)),
+  challengeId: z.string(CHALLENGE_MESSAGE).refine(isKnownChallenge, CHALLENGE_MESSAGE).default(DEFAULT_CHALLENGE_ID),
 });
 export type InviteForm = z.infer<typeof inviteFormSchema>;
 

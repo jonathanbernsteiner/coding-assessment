@@ -1,6 +1,5 @@
 const SECOND_MS = 1_000;
 
-export const INVITE_VALID_DAYS = 7;
 export const DEADLINE_TIME_ZONE = "America/Los_Angeles";
 /** Wall clock time of the deadline on its day, in DEADLINE_TIME_ZONE: 11:59 PM. */
 const DEADLINE_WALL_CLOCK = { hour: 23, minute: 59, second: 59 } as const;
@@ -49,11 +48,11 @@ function zoneOffsetMs(date: Date): number {
 }
 
 /**
- * The invite deadline: 11:59 PM Pacific time on the day that is INVITE_VALID_DAYS after `now`
- * (that day as seen in Pacific time). Handles the PDT/PST switch.
+ * The invite deadline: 11:59 PM Pacific time on the day that is `days` after `now` (that day as
+ * seen in Pacific time; the challenge's deadlineDays). Handles the PDT/PST switch.
  */
-export function inviteDeadline(now: Date): Date {
-  return deadlineOnDay(addDays(pacificDayOf(now), INVITE_VALID_DAYS));
+export function inviteDeadline(now: Date, days: number): Date {
+  return deadlineOnDay(addDays(pacificDayOf(now), days));
 }
 
 /** A calendar day in Pacific time; month is 1 to 12. */

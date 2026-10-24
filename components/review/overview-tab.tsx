@@ -1,4 +1,5 @@
 import Link from "next/link";
+import type { ChallengeQuestion } from "../../lib/challenges/schema.ts";
 import type { TranscriptRecord } from "../../lib/transcription/record.ts";
 import { MarkdownView } from "../markdown-view.tsx";
 import { answerMeta } from "./video-tab.tsx";
@@ -7,6 +8,8 @@ interface OverviewTabProps {
   readonly reviewId: string;
   readonly notes: string | null;
   readonly record: TranscriptRecord | null;
+  /** The invite's challenge's questions, for each answer's allowed time. */
+  readonly questions: readonly ChallengeQuestion[];
 }
 
 function Notes({ notes }: { readonly notes: string | null }) {
@@ -15,7 +18,7 @@ function Notes({ notes }: { readonly notes: string | null }) {
 }
 
 /** NOTES.md first, then a line per video answer leading to its clip. */
-export function OverviewTab({ reviewId, notes, record }: OverviewTabProps) {
+export function OverviewTab({ reviewId, notes, record, questions }: OverviewTabProps) {
   return (
     <div className="overview">
       <section className="card">
@@ -29,7 +32,7 @@ export function OverviewTab({ reviewId, notes, record }: OverviewTabProps) {
             {record.questions.map((answer) => (
               <li key={answer.question}>
                 <Link href={`/r/${reviewId}?tab=video#q${answer.question}`}>Question {answer.question}</Link>
-                <span className="muted"> {answerMeta(answer)}</span>
+                <span className="muted"> {answerMeta(answer, questions[answer.question - 1])}</span>
               </li>
             ))}
           </ol>

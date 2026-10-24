@@ -1,3 +1,4 @@
+import { challengeOf } from "../challenges/registry.ts";
 import { addDays, deadlineOnDay, formatDeadline, inviteDeadline, pacificDayOf } from "../invite/deadline.ts";
 import { type Invite, MAX_EXTENSION_DAYS, MIN_EXTENSION_DAYS } from "../invite/schema.ts";
 
@@ -9,7 +10,8 @@ export const DEFAULT_EXTENSION_DAYS = 3;
  */
 export function extendedDeadline(invite: Invite, days: number, now: Date): Date {
   const isAhead = Date.parse(invite.deadline) > now.getTime();
-  const from = isAhead ? pacificDayOf(inviteDeadline(new Date(invite.createdAt))) : pacificDayOf(now);
+  const ownDeadline = inviteDeadline(new Date(invite.createdAt), challengeOf(invite.challengeId).deadlineDays);
+  const from = isAhead ? pacificDayOf(ownDeadline) : pacificDayOf(now);
   return deadlineOnDay(addDays(from, days));
 }
 
