@@ -13,16 +13,15 @@ export const dynamic = "force-dynamic";
 
 interface RolePageProps {
   readonly params: Promise<{ roleId: string }>;
-  readonly searchParams: Promise<{ candidate?: string | string[] }>;
 }
 
-/** One role: its candidates by stage, search and Filter, Invite, the card menus and Candidate details (?candidate=). */
-export default async function RolePage({ params, searchParams }: RolePageProps) {
+/** One role: its candidates by stage, search and Filter, Invite, Bulk upload, the card menus with their dialogs, and Awaiting invite. */
+export default async function RolePage({ params }: RolePageProps) {
   const role = findRole((await params).roleId);
   if (role === null) notFound();
   const path = rolePath(role.id);
   await requireReviewer(path);
-  const [{ board, details, isMailReady }, challenges] = await Promise.all([rolePageData(role, (await searchParams).candidate), reviewerStores().challenges.list()]);
+  const [{ board, isMailReady }, challenges] = await Promise.all([rolePageData(role), reviewerStores().challenges.list()]);
   const challengeIds = new Set(roleChallengeOptions(role, challenges).map((option) => option.value));
   return (
     <RoleBoard
@@ -34,7 +33,6 @@ export default async function RolePage({ params, searchParams }: RolePageProps) 
       submissionsHref={SUBMISSIONS_PATH}
       challenges={choicesOf(challenges).filter((choice) => challengeIds.has(choice.id))}
       filterChallenges={roleChallengeOptions(role, challenges)}
-      details={details}
     />
   );
 }
