@@ -1,7 +1,7 @@
 import type { NextConfig } from "next";
 
-/** Every starter file. The trace glob skips dot folders (.github) and dot files unless a pattern names them. */
-const STARTER_FILES = ["./challenges/*/starter/**/*", "./challenges/*/starter/**/.*", "./challenges/*/starter/**/.*/**/*"];
+/** Every starter file. Turbopack's trace leaves out dot folders (.github) even when a pattern names them. */
+const STARTER_FILES = ["./challenges/*/starter/**/*"];
 
 const nextConfig: NextConfig = {
   // The sandbox SDK talks to the Vercel API from Node; load it as is instead of bundling it.
