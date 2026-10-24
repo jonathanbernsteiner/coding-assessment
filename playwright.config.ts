@@ -39,6 +39,8 @@ export default defineConfig({
     timeout: 2 * MINUTE_MS,
     env: {
       DATA_DIR: process.env.E2E_DATA_DIR,
+      // Never send real email from a test, whatever .env.local holds (an empty value wins over it).
+      RESEND_API_KEY: "",
       // Every walkthrough clock shortened; explore stays long enough to click Start recording now.
       WALKTHROUGH_BREATHER_SECONDS: "2",
       WALKTHROUGH_EXPLORE_SECONDS: "30",

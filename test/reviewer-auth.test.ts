@@ -42,6 +42,8 @@ describe("reviewer password guard", () => {
   it("only sends reviewers on to reviewer pages after login", () => {
     expect(safeNextPath(`/r/${REVIEW_ID}`)).toBe(`/r/${REVIEW_ID}`);
     expect(safeNextPath("/r")).toBe("/r");
+    expect(safeNextPath("/r/invites")).toBe("/r/invites");
+    expect(safeNextPath("/r/invites/x")).toBe("/r");
     for (const unsafe of ["//evil.example", "https://evil.example/r", "/r/../c/x", "/c/abc", undefined, 42]) {
       expect(safeNextPath(unsafe)).toBe("/r");
     }

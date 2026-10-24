@@ -22,10 +22,10 @@ export function tokenHint(token: string): string {
   return token.slice(0, TOKEN_HINT_LENGTH);
 }
 
-/** Loads an invite and settles a crashed boot, reset or submit first. Null for an unknown token. */
+/** Loads an invite and settles a crashed boot, reset or submit first. Null for an unknown token or a removed candidate. */
 export async function findInvite(deps: Deps, token: string): Promise<Invite | null> {
   const invite = await deps.invites.findByToken(token);
-  if (invite === null) return null;
+  if (invite === null || invite.removedAt !== null) return null;
   const settled = settleStale(invite, deps.now());
   if (settled === null) return invite;
   return (await deps.invites.save(settled, invite.version)) ? settled : deps.invites.findByToken(token);

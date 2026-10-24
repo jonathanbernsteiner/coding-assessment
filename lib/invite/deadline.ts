@@ -1,4 +1,3 @@
-const DAY_MS = 86_400_000;
 const SECOND_MS = 1_000;
 
 export const INVITE_VALID_DAYS = 7;
@@ -54,12 +53,35 @@ function zoneOffsetMs(date: Date): number {
  * (that day as seen in Pacific time). Handles the PDT/PST switch.
  */
 export function inviteDeadline(now: Date): Date {
-  const target = zonedParts(new Date(now.getTime() + INVITE_VALID_DAYS * DAY_MS));
+  return deadlineOnDay(addDays(pacificDayOf(now), INVITE_VALID_DAYS));
+}
+
+/** A calendar day in Pacific time; month is 1 to 12. */
+export interface PacificDay {
+  readonly year: number;
+  readonly month: number;
+  readonly day: number;
+}
+
+/** 11:59 PM Pacific time on that day, across the PDT/PST switch. */
+export function deadlineOnDay(target: PacificDay): Date {
   const { hour, minute, second } = DEADLINE_WALL_CLOCK;
   const wallClockAsUtc = Date.UTC(target.year, target.month - 1, target.day, hour, minute, second);
   // Guess with the offset at the wall clock reading, then correct once with the offset at the guess.
   const guess = wallClockAsUtc - zoneOffsetMs(new Date(wallClockAsUtc));
   return new Date(wallClockAsUtc - zoneOffsetMs(new Date(guess)));
+}
+
+/** The Pacific calendar day of an instant. */
+export function pacificDayOf(at: Date): PacificDay {
+  const { year, month, day } = zonedParts(at);
+  return { year, month, day };
+}
+
+/** The calendar day `days` after `from` (month and year roll over). */
+export function addDays(from: PacificDay, days: number): PacificDay {
+  const shifted = new Date(Date.UTC(from.year, from.month - 1, from.day + days));
+  return { year: shifted.getUTCFullYear(), month: shifted.getUTCMonth() + 1, day: shifted.getUTCDate() };
 }
 
 const dateFormatter = new Intl.DateTimeFormat("en-US", {
@@ -71,7 +93,12 @@ const dateFormatter = new Intl.DateTimeFormat("en-US", {
 
 /** "Oct 30, 2026 at 11:59 PM PT" */
 export function formatDeadline(deadline: Date): string {
-  return `${dateFormatter.format(deadline)} at ${DEADLINE_TIME_LABEL}`;
+  return `${formatDeadlineDay(deadline)} at ${DEADLINE_TIME_LABEL}`;
+}
+
+/** "Oct 30, 2026": the deadline's day in Pacific time. */
+export function formatDeadlineDay(deadline: Date): string {
+  return dateFormatter.format(deadline);
 }
 
 export function isPastDeadline(deadlineIso: string, now: Date): boolean {

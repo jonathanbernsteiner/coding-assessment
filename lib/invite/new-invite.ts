@@ -16,6 +16,9 @@ export function buildInvite(input: NewInviteInput, now: Date, token: string = ne
     deadline: inviteDeadline(now).toISOString(),
     version: 0,
     state: { status: "invited", lastError: null },
+    emailedAt: null,
+    extension: null,
+    removedAt: null,
   };
 }
 

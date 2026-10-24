@@ -69,6 +69,17 @@ export function createJsonFileInviteRepository(dataDir: string): InviteRepositor
     }
   }
 
+  async function readAll(): Promise<readonly Invite[]> {
+    const names = await readdir(folder).catch((error: unknown) => {
+      if (hasErrorCode(error, "ENOENT")) return [];
+      throw error;
+    });
+    const invites = await Promise.all(
+      names.filter((name) => name.endsWith(JSON_EXTENSION)).map((name) => readForListing(join(folder, name))),
+    );
+    return invites.filter((invite): invite is Invite => invite !== null);
+  }
+
   return {
     findByToken: async (token) => read(pathOf(token)),
 
@@ -93,15 +104,10 @@ export function createJsonFileInviteRepository(dataDir: string): InviteRepositor
     },
 
     async listByStatus(statuses) {
-      const names = await readdir(folder).catch((error: unknown) => {
-        if (hasErrorCode(error, "ENOENT")) return [];
-        throw error;
-      });
-      const invites = await Promise.all(
-        names.filter((name) => name.endsWith(JSON_EXTENSION)).map((name) => readForListing(join(folder, name))),
-      );
       const wanted: readonly InviteStatus[] = statuses;
-      return invites.filter((invite): invite is Invite => invite !== null && wanted.includes(invite.state.status));
+      return (await readAll()).filter((invite) => wanted.includes(invite.state.status));
     },
+
+    listByEmail: async (email) => (await readAll()).filter((invite) => invite.email === email),
   };
 }

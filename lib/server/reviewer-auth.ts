@@ -13,8 +13,8 @@ export const LOGIN_PATH = "/r/login";
 const SECONDS_PER_DAY = 86_400;
 export const REVIEWER_COOKIE_MAX_AGE_SECONDS = REVIEWER_SESSION_DAYS * SECONDS_PER_DAY;
 const SESSION_LABEL = "coding-assessment reviewer session v1";
-/** Login may only send a reviewer on to the submissions list or one review, never off the site. */
-const NEXT_PATH_PATTERN = /^\/r(?:\/[0-9a-f]{24})?$/;
+/** Login may only send a reviewer on to the submissions list, the invite page or one review, never off the site. */
+const NEXT_PATH_PATTERN = /^\/r(?:\/[0-9a-f]{24}|\/invites)?$/;
 
 export function sessionToken(password: string): string {
   return createHmac("sha256", password).update(SESSION_LABEL).digest("hex");

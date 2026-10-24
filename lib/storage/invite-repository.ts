@@ -1,9 +1,6 @@
 import type { Invite, InviteStatus } from "../invite/schema.ts";
 
-/**
- * Where invites live. The JSON file store serves local dev; an Upstash Redis store
- * implements the same four methods later (see stores.ts).
- */
+/** Where invites live: JSON files for local dev, Postgres when hosted (see stores.ts). */
 export interface InviteRepository {
   findByToken(token: string): Promise<Invite | null>;
   /** Stores a new invite. Throws InviteExistsError when the token is taken. */
@@ -15,6 +12,8 @@ export interface InviteRepository {
    */
   save(next: Invite, expectedVersion: number): Promise<boolean>;
   listByStatus(statuses: readonly InviteStatus[]): Promise<readonly Invite[]>;
+  /** Every invite stored for this email, exactly as stored (emails are saved trimmed and lower case). */
+  listByEmail(email: string): Promise<readonly Invite[]>;
 }
 
 export class InviteExistsError extends Error {

@@ -31,17 +31,17 @@ function parseForListing(row: unknown): Invite | null {
 export function createSupabaseInviteRepository(client: SupabaseClient, options: SupabaseOptions): InviteRepository {
   const table = tableName(options, "invites");
 
-  async function listPage(statuses: readonly string[], from: number): Promise<readonly Invite[]> {
-    const { data, error } = await client
-      .from(table)
-      .select("data")
-      .in("status", [...statuses])
-      .order("token")
-      .range(from, from + PAGE_SIZE - 1);
-    if (error !== null) throw supabaseError(`List invites by status ${statuses.join(", ")}`, error);
+  /** One filter, paged through: by status, or by the email inside the invite's data. */
+  type Filter = { readonly status: readonly string[] } | { readonly email: string };
+
+  async function listPage(filter: Filter, from: number): Promise<readonly Invite[]> {
+    const query = client.from(table).select("data");
+    const filtered = "status" in filter ? query.in("status", [...filter.status]) : query.eq("data->>email", filter.email);
+    const { data, error } = await filtered.order("token").range(from, from + PAGE_SIZE - 1);
+    if (error !== null) throw supabaseError("status" in filter ? `List invites by status ${filter.status.join(", ")}` : "List invites by email", error);
     const page = data.map(parseForListing).filter((invite): invite is Invite => invite !== null);
     if (data.length < PAGE_SIZE) return page;
-    return [...page, ...(await listPage(statuses, from + PAGE_SIZE))];
+    return [...page, ...(await listPage(filter, from + PAGE_SIZE))];
   }
 
   return {
@@ -70,6 +70,8 @@ export function createSupabaseInviteRepository(client: SupabaseClient, options: 
       return data.length === 1;
     },
 
-    listByStatus: (statuses) => (statuses.length === 0 ? Promise.resolve([]) : listPage(statuses, 0)),
+    listByStatus: (statuses) => (statuses.length === 0 ? Promise.resolve([]) : listPage({ status: statuses }, 0)),
+
+    listByEmail: (email) => listPage({ email }, 0),
   };
 }

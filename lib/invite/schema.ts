@@ -92,6 +92,17 @@ const stateSchema = z.discriminatedUnion("status", [
   }),
 ]);
 
+export const MAX_EXTENSION_REASON_LENGTH = 500;
+export const MIN_EXTENSION_DAYS = 1;
+export const MAX_EXTENSION_DAYS = 30;
+
+const extensionSchema = z.object({
+  days: z.number().int().min(MIN_EXTENSION_DAYS).max(MAX_EXTENSION_DAYS),
+  reason: z.string().trim().min(1).max(MAX_EXTENSION_REASON_LENGTH),
+  at: isoDate,
+});
+export type DeadlineExtension = z.infer<typeof extensionSchema>;
+
 export const inviteSchema = z.object({
   token: inviteTokenSchema,
   name: z.string().trim().min(1).max(MAX_NAME_LENGTH),
@@ -101,9 +112,18 @@ export const inviteSchema = z.object({
   /** Raised by one on every saved change; saves compare it to detect a concurrent change. */
   version: z.number().int().nonnegative(),
   state: stateSchema,
+  /** When the invite email last went out; null when it was never emailed (copied link, pnpm invite). */
+  emailedAt: isoDate.nullable().default(null),
+  /** The current deadline extension; null when never extended. Older files lack it. */
+  extension: extensionSchema.nullable().default(null),
+  /** Set by "Remove candidate" (only before the start): a soft delete. The link stops working; the record stays. */
+  removedAt: isoDate.nullable().default(null),
 });
 
-export const newInviteInputSchema = inviteSchema.pick({ name: true, email: true });
+/** Emails are stored trimmed and lower case, so the duplicate check and the dashboard match them exactly. */
+export const inviteEmailSchema = z.string().trim().toLowerCase().pipe(z.email());
+
+export const newInviteInputSchema = z.object({ name: inviteSchema.shape.name, email: inviteEmailSchema });
 export type NewInviteInput = z.infer<typeof newInviteInputSchema>;
 
 export type Invite = z.infer<typeof inviteSchema>;

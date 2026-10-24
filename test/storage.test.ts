@@ -66,6 +66,24 @@ describe("JSON file invite repository", () => {
     expect(await stores.invites.listByStatus(["invited"])).toHaveLength(1);
   });
 
+  it("lists the invites of one email, exactly as stored", async () => {
+    const [first, second] = [newInvite(), newInvite()];
+    const other = buildInvite({ name: "Grace", email: "grace@example.com" }, START);
+    await Promise.all([first, second, other].map((invite) => stores.invites.create(invite)));
+    const found = await stores.invites.listByEmail("ada@example.com");
+    expect(found.map((invite) => invite.token).sort()).toEqual([first.token, second.token].sort());
+    expect(await stores.invites.listByEmail("nobody@example.com")).toEqual([]);
+  });
+
+  it("reads invite files written before the company side existed, with its fields empty", async () => {
+    const invite = newInvite();
+    const { emailedAt, extension, removedAt, ...older } = invite;
+    expect([emailedAt, extension, removedAt]).toEqual([null, null, null]);
+    await mkdir(join(dataDir, "invites"), { recursive: true });
+    await writeFile(join(dataDir, "invites", `${invite.token}.json`), JSON.stringify(older));
+    expect(await stores.invites.findByToken(invite.token)).toEqual(invite);
+  });
+
   it("lists nothing before the first invite exists", async () => {
     expect(await stores.invites.listByStatus(["active"])).toEqual([]);
   });
