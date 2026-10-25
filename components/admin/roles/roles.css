@@ -3,6 +3,8 @@
 .roles-page .ui-table th:last-child, .roles-page .ui-table td:last-child { width: 56px; }
 
 .role-settings { display: grid; max-width: 672px; }
+.role-settings-page { max-width: 704px; width: 100%; margin: 0 auto; }
+.role-settings-page .role-settings { max-width: none; }
 .role-settings-head { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
 .role-settings form { display: grid; }
 .role-settings .dx-settings-heading { padding: 24px 0; }

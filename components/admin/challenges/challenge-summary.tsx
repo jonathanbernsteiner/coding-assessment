@@ -1,8 +1,8 @@
-import Link from "next/link";
 import type { ReactNode } from "react";
 import type { ChallengeCard } from "../../../lib/challenges/catalog.ts";
 import type { SnapshotChip } from "../../../lib/challenges/snapshot-view.ts";
-import { ChallengesIcon } from "../ui/icons.tsx";
+import { EntityChip } from "../ui/entity-chip.tsx";
+import { ChallengesIcon, RolesIcon } from "../ui/icons.tsx";
 import { StatusChips } from "./challenge-card.tsx";
 import { SnapshotStatus } from "./snapshot-status.tsx";
 import { CHALLENGE_TEXT } from "./texts.ts";
@@ -52,7 +52,9 @@ export function ChallengeSummary({ view, challengeId }: { readonly view: Challen
           </span>
         </Stat>
         <Stat label={TEXT.role} sub={card.team === "" ? null : card.team}>
-          <Link className="dx-stat-value dx-link" href={card.roleHref}>{card.role}</Link>
+          <span className="dx-stat-value">
+            <EntityChip icon={<RolesIcon />} href={card.roleHref} title={card.role}>{card.role}</EntityChip>
+          </span>
         </Stat>
         <Stat label={TEXT.timeLimit} sub={TEXT.timeLimitSub}>
           <Number>{card.timeLimit}</Number>
@@ -72,7 +74,7 @@ export function ChallengeSummary({ view, challengeId }: { readonly view: Challen
           </span>
         </Stat>
         <Stat label={TEXT.created}>
-          <span className="dx-stat-value">{card.createdOn}</span>
+          <Number>{card.createdOn}</Number>
         </Stat>
       </dl>
     </section>
