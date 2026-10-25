@@ -56,7 +56,7 @@ export function NoteBox({ reviewId, own, me }: NoteBoxProps) {
         <label className="review-note-who" htmlFor={id}>{NOTE_TEXT.yourNote}</label>
         {own === null ? null : <time className="review-note-when" dateTime={own.at}>{own.when}</time>}
       </div>
-      {own?.earlierVerdict == null ? null : <p className="review-note-verdict">{NOTE_TEXT.earlierVerdict(own.earlierVerdict)}</p>}
+      {own === null || own.earlierVerdict === null ? null : <p className="review-note-verdict">{NOTE_TEXT.earlierVerdict(own.earlierVerdict)}</p>}
       <textarea
         ref={box}
         id={id}
