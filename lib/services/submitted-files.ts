@@ -18,13 +18,14 @@ const reasonOf = (error: unknown): string => (error instanceof UnreadableArchive
 
 /**
  * Reads the stored tarball for the record page's viewer and the review's Code tab. A stored blob that
- * is no archive (seen on Production: "incorrect header check") is a warning with its shape, never a crash.
+ * is no archive ("incorrect header check") is a warning with its shape, never a crash.
  */
 export async function loadSubmittedRepo(deps: Pick<Deps, "artifacts">, invite: InviteIn<"submitted">): Promise<SubmittedRepo> {
   const key = invite.state.submission?.tarball.key;
   if (key === undefined) return { kind: "none" };
   const unreadable = (reason: string, error: unknown): SubmittedRepo => {
-    logWarning(`Read submitted files of invite ${tokenHint(invite.token)}: ${reason}`, error);
+    // The reason already says what an unreadable archive is; only an unexpected error adds its message.
+    logWarning(`Read submitted files of invite ${tokenHint(invite.token)}: ${reason}`, error instanceof UnreadableArchiveError ? null : error);
     return { kind: "unreadable", reason };
   };
   let tarball: Buffer | null;
