@@ -7,6 +7,7 @@
  *   history  the shell history the terminals append after each command (with times), when it is on
  * Pure: strings only.
  */
+import { TARBALL_EXCLUDES } from "../../workspace/config.ts";
 import { COMMIT_LOG_FORMAT } from "../review/commit-log.ts";
 
 export const CAPTURE_MARKER = "@@assess-capture";
@@ -17,6 +18,8 @@ export type SectionState = (typeof SECTION_STATES)[number];
 
 /** Files listed at most: an untracked node_modules must not flood the read. */
 export const MAX_EDITED_FILES = 500;
+/** Rebuildable folders (a venv, Python's bytecode caches) are no edits: the submission leaves them out too. */
+const NOT_EDITS = `(^|/)(${TARBALL_EXCLUDES.map((name) => name.replaceAll(".", "\\.")).join("|")})(/|$)`;
 /** History lines read at most (a time line and a command line per command). */
 export const MAX_HISTORY_LINES = 4_000;
 
@@ -64,7 +67,7 @@ fi
 if [ -n "$root" ] && cd "$repo"; then
   ${marker("edits", "ok")}
   { git -c core.quotepath=off diff --name-only "$root" -- ; git -c core.quotepath=off ls-files --others --exclude-standard; } 2>/dev/null \\
-    | sort -u | head -n ${MAX_EDITED_FILES} | tr '\\n' '\\0' | xargs -0 -r stat --printf='%Y\\t%n\\n' 2>/dev/null
+    | grep -Ev '${NOT_EDITS}' | sort -u | head -n ${MAX_EDITED_FILES} | tr '\\n' '\\0' | xargs -0 -r stat --printf='%Y\\t%n\\n' 2>/dev/null
 else
   ${marker("edits", "error")}
 fi

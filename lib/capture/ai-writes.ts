@@ -20,7 +20,8 @@ const WRITE_TOOLS: ReadonlySet<string> = new Set([
   "str_replace_based_edit_tool",
   "replace",
 ]);
-const PATCH_FILE = /\*\*\* (?:Add|Update|Delete) File: ([^\n]+)/g;
+/** The file a patch names, up to the line's end: a real newline, or an escaped one when the patch sits inside a quoted call ("exec" in Codex 0.16x). */
+const PATCH_FILE = /\*\*\* (?:Add|Update|Delete) File: (.+?)(?=\\n|\n|"|$)/gm;
 const PATCH_START = "*** Begin Patch";
 /** toolCallInput (lib/ai-prompts/parse/common.ts) writes "file_path: <path> · ...". */
 const PATH_FIELD = /(?:^|· )(?:file_path|path): ([^·\n]+?)(?:\s+·|$)/;
