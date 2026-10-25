@@ -14,6 +14,8 @@ const nextConfig: NextConfig = {
   // Booting a challenge without its WORKSPACE_SNAPSHOT_ID_<ID> copies challenges/<id>/starter into the sandbox at runtime.
   // The Challenges page shows the starter files of each challenge.
   outputFileTracingIncludes: { "/c/[token]": STARTER_FILES, "/r/challenges/[id]": STARTER_FILES },
+  // proxy.ts fronts /r, which caps request bodies at 10 MB by default: the local upload route takes a 50 MB zip.
+  experimental: { proxyClientMaxBodySize: "60mb" },
 };
 
 export default nextConfig;

@@ -14,5 +14,7 @@ export async function GET(request: Request): Promise<Response> {
   const config = loadConfig();
   const stores = createStores(config.storage);
   const snapshots = config.storage.backend === "local" ? createFakeSnapshotGateway().gateway : createSandboxSnapshotGateway();
+  // One line per run, so the hosted logs show the cron fires even when nothing is pending.
+  console.info(`[snapshots] run started, ${config.storage.backend} storage`);
   return runCronJob(request, config, "Snapshot job", () => runSnapshotJob({ challenges: stores.challenges, snapshots, starter: createStarterSource(stores.artifacts), now: () => new Date() }));
 }
