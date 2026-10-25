@@ -13,7 +13,7 @@ export async function requireListedInvite(deps: Pick<AdminDeps, "invites">, toke
 }
 
 /** The company's own fields change; the candidate's state is left exactly as read. */
-export const withVersion = (invite: Invite, fields: Partial<Pick<Invite, "deadline" | "extension" | "emailedAt" | "removedAt" | "withdrawn" | "name" | "email" | "feedback">>): Invite => ({
+export const withVersion = (invite: Invite, fields: Partial<Pick<Invite, "deadline" | "extension" | "emailedAt" | "removedAt" | "withdrawn" | "name" | "email">>): Invite => ({
   ...invite,
   ...fields,
   version: invite.version + 1,
