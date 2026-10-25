@@ -45,6 +45,9 @@ describe("break-glass password guard", () => {
     for (const page of ["/r/settings/individual", "/r/settings/organisation", "/r/settings/emails", "/r/settings/emails/password_reset", "/r/settings/team", "/r/assessments", "/r/assessments/new", "/r/assessments/library-loans", "/r/roles/backend-engineer/settings"]) {
       expect(safeNextPath(page), page).toBe(page);
     }
+    expect(safeNextPath(`/r/${REVIEW_ID}/download`)).toBe(`/r/${REVIEW_ID}`);
+    expect(safeNextPath(`/r/${REVIEW_ID}/media/q1-screen.mp4`)).toBe(`/r/${REVIEW_ID}`);
+    expect(loginPath(`/r/${REVIEW_ID}/download`)).toBe(`/r/login?next=%2Fr%2F${REVIEW_ID}`);
     for (const bad of ["/r/settings/evil", "/r/settings/emails/../x", "/r/assessments/a/b", "//r/settings/team"]) expect(safeNextPath(bad), bad).toBe("/r");
     expect(safeNextPath("/r/submissions/x")).toBe("/r");
     expect(safeNextPath("/r/settings/team")).toBe("/r/settings/team");

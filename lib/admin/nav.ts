@@ -5,6 +5,7 @@ import { SUBMISSIONS_PATH } from "../submissions/params.ts";
 import { INVITES_PATH } from "./board.ts";
 import { DASHBOARD_PATH } from "./dashboard.ts";
 import { SETUP_PATH } from "../team/paths.ts";
+import { EMAIL_CHANGE_PATH } from "../team/auth-paths.ts";
 import type { NavItem } from "./sidebar.ts";
 
 export const ADMIN_NAV: readonly NavItem[] = [
@@ -16,5 +17,5 @@ export const ADMIN_NAV: readonly NavItem[] = [
 ];
 
 /** Shown without the sidebar: the login and the setup-link page (lib/team/paths.ts). */
-export const BARE_ADMIN_PATHS: readonly string[] = [LOGIN_PATH, SETUP_PATH];
+export const BARE_ADMIN_PATHS: readonly string[] = [LOGIN_PATH, SETUP_PATH, EMAIL_CHANGE_PATH];
 
