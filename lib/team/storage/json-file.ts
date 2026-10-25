@@ -115,6 +115,7 @@ function jsonLinks({ read, modify, replace }: FileAccess): LinkStore {
         const used = { ...link, usedAt: now.toISOString() };
         return { next: { ...file, links: file.links.map((candidate) => (candidate === link ? used : candidate)) }, result: used };
       }),
+    removeOpenOf: (memberId) => replace((file) => ({ ...file, links: file.links.filter((link) => link.memberId !== memberId || link.usedAt !== null) })),
     latestOf: async (memberId) => (await read()).links.filter((link) => link.memberId === memberId && link.usedAt === null).toSorted((a, b) => b.createdAt.localeCompare(a.createdAt))[0] ?? null,
   };
 }

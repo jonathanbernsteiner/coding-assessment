@@ -1,4 +1,7 @@
-export const CLIENT_NAME = "coding-challenge";
+/** Names and limits of the coding-assessment client. No dependencies: it also runs as an SSH ProxyCommand. */
+export const CLIENT_NAME = "coding-assessment";
+/** The client's former name: SSH config blocks it wrote still carry it and are still ours to remove. */
+export const LEGACY_CLIENT_NAME = "coding-challenge";
 export const CLIENT_VERSION = "0.1.0";
 /** The hosted app; --server points the client at another one (a Preview, localhost). */
 export const DEFAULT_SERVER = "https://coding-assessment.example.com";
@@ -7,7 +10,7 @@ export const IDES = ["vscode", "cursor", "ssh"] as const;
 export type Ide = (typeof IDES)[number];
 export const DEFAULT_IDE: Ide = "vscode";
 
-/** forward: the challenge's FastAPI app listens on uvicorn's default port. */
+/** forward: the assessment's FastAPI app listens on uvicorn's default port. */
 export const DEFAULT_FORWARD_PORT = 8000;
 export const MIN_FORWARD_PORT = 1024;
 export const MAX_PORT = 65_535;
@@ -16,6 +19,7 @@ export const MAX_PORT = 65_535;
 export const MIN_NODE_MAJOR = 22;
 
 export const INVITE_TOKEN_PATTERN = /^[0-9a-f]{64}$/;
+/** One SSH alias per invite: "assess-" and the start of the token. */
 export const ALIAS_PREFIX = "assess-";
 export const ALIAS_TOKEN_CHARS = 8;
 export const ALIAS_PATTERN = /^assess-[0-9a-f]{8}$/;

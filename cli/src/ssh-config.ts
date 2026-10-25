@@ -1,4 +1,4 @@
-import { CLIENT_NAME, SERVER_ALIVE_COUNT_MAX, SERVER_ALIVE_INTERVAL_SECONDS } from "./constants.ts";
+import { CLIENT_NAME, LEGACY_CLIENT_NAME, SERVER_ALIVE_COUNT_MAX, SERVER_ALIVE_INTERVAL_SECONDS } from "./constants.ts";
 
 /** Everything one alias's block needs. Paths are absolute. */
 export interface HostEntry {
@@ -13,7 +13,10 @@ export interface HostEntry {
 
 const BEGIN = `# >>> ${CLIENT_NAME}`;
 const END = `# <<< ${CLIENT_NAME}`;
-const BEGIN_LINE = new RegExp(`^# >>> ${CLIENT_NAME} (\\S+) expires (\\S+)\\s*$`);
+/** Blocks are written under the current name; ones the client wrote under its old name are read and removed too. */
+const OUR_NAMES = `(?:${CLIENT_NAME}|${LEGACY_CLIENT_NAME})`;
+const BEGIN_LINE = new RegExp(`^# >>> ${OUR_NAMES} (\\S+) expires (\\S+)\\s*$`);
+const END_LINE = (alias: string) => new RegExp(`^# <<< ${OUR_NAMES} ${alias}$`);
 
 /** ssh_config expands %-tokens in paths and the ProxyCommand: a literal % must be doubled. */
 const escapePercent = (value: string) => value.replaceAll("%", "%%");
@@ -59,7 +62,7 @@ export function removeBlock(text: string, alias: string): string {
   const lines = linesOf(text);
   const start = lines.findIndex((line) => BEGIN_LINE.exec(line)?.[1] === alias);
   if (start === -1) return text;
-  const endOffset = lines.slice(start).findIndex((line) => line.trim() === `${END} ${alias}`);
+  const endOffset = lines.slice(start).findIndex((line) => END_LINE(alias).test(line.trim()));
   if (endOffset === -1) throw new Error(`The ${CLIENT_NAME} block for ${alias} in your SSH config has no end marker; please remove it by hand.`);
   return joinLines([...lines.slice(0, start), ...lines.slice(start + endOffset + 1)], lineEnding(text));
 }

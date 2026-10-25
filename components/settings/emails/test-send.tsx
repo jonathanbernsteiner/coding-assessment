@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { sendTestEmailAction } from "../../../app/r/settings/emails/actions.ts";
-import type { SenderSettings } from "../../../lib/mail/email-settings-schema.ts";
+import type { EmailSettings } from "../../../lib/mail/email-settings.ts";
 import type { EmailTemplate, EmailType } from "../../../lib/mail/email-types.ts";
 import type { TestEmailOutcome } from "../../../lib/mail/test-email.ts";
 import { Button } from "../../admin/ui/button.tsx";
@@ -13,9 +13,9 @@ import { EMAILS_TEXT } from "./texts.ts";
 interface TestSendProps {
   readonly type: EmailType;
   readonly label: string;
-  /** The template as on screen; a test sends what the owner sees. */
+  /** The template as on screen. */
   readonly draft: EmailTemplate;
-  readonly sender: SenderSettings;
+  readonly sender: Pick<EmailSettings, "senderName" | "replyTo">;
   readonly senderAddress: string | null;
   /** While the draft has problems or someone cannot send. */
   readonly isDisabled: boolean;

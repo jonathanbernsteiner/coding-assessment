@@ -122,6 +122,7 @@ function supabaseLinks(client: SupabaseClient, table: string): LinkStore {
       const [row, ...others] = rowsOf("Use setup link", await query);
       return row !== undefined && others.length === 0 ? linkOf(row) : null;
     },
+    removeOpenOf: async (memberId) => failIf("Drop open setup links", (await client.from(table).delete().eq("member_id", memberId).is("used_at", null)).error),
     async latestOf(memberId) {
       const row = rowOf("Read open setup link", await client.from(table).select("*").eq("member_id", memberId).is("used_at", null).order("created_at", { ascending: false }).limit(1).maybeSingle());
       return row === null ? null : linkOf(row);

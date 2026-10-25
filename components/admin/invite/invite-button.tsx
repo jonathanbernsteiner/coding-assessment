@@ -15,14 +15,16 @@ export interface InviteButtonProps {
   readonly initialChallengeId?: string;
   /** Null (default) when inviting works; otherwise the button is off and this says why on hover. */
   readonly blockedReason?: string | null;
+  /** "primary" (default); "secondary" where the page's one primary is another action. */
+  readonly variant?: "primary" | "secondary";
 }
 
 /** The primary Invite button with a user-plus icon; it opens the one Invite dialog. */
-export function InviteButton({ isMailReady, challenges, initialChallengeId, blockedReason = null }: InviteButtonProps) {
+export function InviteButton({ isMailReady, challenges, initialChallengeId, blockedReason = null, variant = "primary" }: InviteButtonProps) {
   const [isOpen, setOpen] = useState(false);
   return (
     <>
-      <Button variant="primary" size="sm" icon={<UserPlusIcon />} disabled={blockedReason !== null} title={blockedReason ?? undefined} onClick={() => setOpen(true)}>
+      <Button variant={variant} size="sm" icon={<UserPlusIcon />} disabled={blockedReason !== null} title={blockedReason ?? undefined} onClick={() => setOpen(true)}>
         {INVITE_TEXT.invite}
       </Button>
       {isOpen ? <InviteDialog isMailReady={isMailReady} challenges={challenges} initialChallengeId={initialChallengeId} onClose={() => setOpen(false)} /> : null}

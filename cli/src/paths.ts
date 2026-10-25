@@ -5,6 +5,7 @@ import { ALIAS_PREFIX, ALIAS_TOKEN_CHARS } from "./constants.ts";
 
 /** Where the client keeps its files and which SSH config it edits. */
 export interface ClientPaths {
+  /** ~/.coding-assessment: keys, known_hosts and connection details per alias, plus a copy of the client. */
   readonly stateDir: string;
   readonly sshConfig: string;
   /** True when CODING_ASSESSMENT_SSH_CONFIG points away from ~/.ssh/config (tests): ssh then needs -F. */
@@ -24,7 +25,7 @@ export function clientPaths(
   env: Readonly<Record<string, string | undefined>> = process.env,
   overrides: { readonly home: string | null; readonly sshConfig: string | null } = { home: null, sshConfig: null },
 ): ClientPaths {
-  const stateDir = overrides.home ?? (env.CODING_ASSESSMENT_HOME || join(homedir(), ".coding-challenge"));
+  const stateDir = overrides.home ?? (env.CODING_ASSESSMENT_HOME || join(homedir(), ".coding-assessment"));
   const sshConfig = overrides.sshConfig ?? (env.CODING_ASSESSMENT_SSH_CONFIG || defaultSshConfig());
   return { stateDir, sshConfig, isCustomSshConfig: sshConfig !== defaultSshConfig(), clientDir: join(stateDir, "client") };
 }

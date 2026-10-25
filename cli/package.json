@@ -1,11 +1,11 @@
 {
-  "name": "coding-challenge",
+  "name": "coding-assessment",
   "version": "0.1.0",
   "description": "Connect VS Code, Cursor or a terminal to your hosted Coding Assessment assessment workspace over SSH.",
   "license": "UNLICENSED",
   "type": "module",
   "bin": {
-    "coding-challenge": "dist/main.js"
+    "coding-assessment": "dist/main.js"
   },
   "files": [
     "dist"

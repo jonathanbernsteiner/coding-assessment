@@ -3,7 +3,7 @@
 import { type FormEvent, useState, useTransition } from "react";
 import { saveOrganisationAction } from "../../../app/r/settings/organisation/actions.ts";
 import { MAX_COMPANY_NAME_LENGTH, type OrganisationField, organisationFieldProblems, type OrganisationSettings, RETENTION_MONTH_CHOICES, retentionLabel } from "../../../lib/settings/organisation.ts";
-import { ConfigRow, SettingsCard } from "../../admin/settings/settings-rows.tsx";
+import { ConfigRow, ReadOnlyValue, SettingsCard } from "../../admin/settings/settings-rows.tsx";
 import { Button } from "../../admin/ui/button.tsx";
 import { Input, Select } from "../../admin/ui/field.tsx";
 import { CalmLine, type SaveStatus, StatusLine } from "../status-lines.tsx";
@@ -54,17 +54,21 @@ export function OrganisationForm({ saved, canEdit }: OrganisationFormProps) {
       <fieldset className="settings-fieldset" disabled={!canEdit || isPending}>
         <h2 className="dx-settings-heading">{TEXT.company}</h2>
         <SettingsCard>
-          <ConfigRow label={TEXT.companyName} hint={TEXT.companyNameHint} error={errorOf(problems.companyName)}>
-            <Input aria-label={TEXT.companyName} name="companyName" value={values.companyName} maxLength={MAX_COMPANY_NAME_LENGTH} onChange={(event) => change({ companyName: event.target.value })} />
+          <ConfigRow label={TEXT.companyName} hint={TEXT.companyNameHint} error={canEdit ? errorOf(problems.companyName) : undefined}>
+            {canEdit ? <Input aria-label={TEXT.companyName} name="companyName" value={values.companyName} maxLength={MAX_COMPANY_NAME_LENGTH} onChange={(event) => change({ companyName: event.target.value })} /> : <ReadOnlyValue label={TEXT.companyName} value={values.companyName} />}
           </ConfigRow>
-          <ConfigRow label={TEXT.contactEmail} hint={TEXT.contactEmailHint} error={errorOf(problems.contactEmail)}>
-            <Input aria-label={TEXT.contactEmail} name="contactEmail" type="email" value={values.contactEmail} onChange={(event) => change({ contactEmail: event.target.value })} />
+          <ConfigRow label={TEXT.contactEmail} hint={TEXT.contactEmailHint} error={canEdit ? errorOf(problems.contactEmail) : undefined}>
+            {canEdit ? <Input aria-label={TEXT.contactEmail} name="contactEmail" type="email" value={values.contactEmail} onChange={(event) => change({ contactEmail: event.target.value })} /> : <ReadOnlyValue label={TEXT.contactEmail} value={values.contactEmail} />}
           </ConfigRow>
         </SettingsCard>
         <h2 className="dx-settings-heading">{TEXT.retention}</h2>
         <SettingsCard>
           <ConfigRow label={TEXT.keepRecordings} hint={TEXT.keepRecordingsHint}>
-            <Select aria-label={TEXT.keepRecordings} name="retentionMonths" value={values.retentionMonths === null ? KEEP : String(values.retentionMonths)} options={RETENTION_OPTIONS} onChange={(event) => change({ retentionMonths: retentionOf(event.target.value) as OrganisationSettings["retentionMonths"] })} />
+            {canEdit ? (
+              <Select aria-label={TEXT.keepRecordings} name="retentionMonths" value={values.retentionMonths === null ? KEEP : String(values.retentionMonths)} options={RETENTION_OPTIONS} onChange={(event) => change({ retentionMonths: retentionOf(event.target.value) as OrganisationSettings["retentionMonths"] })} />
+            ) : (
+              <ReadOnlyValue label={TEXT.keepRecordings} value={retentionLabel(values.retentionMonths)} />
+            )}
           </ConfigRow>
         </SettingsCard>
         {canEdit ? (

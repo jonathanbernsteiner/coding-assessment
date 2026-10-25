@@ -30,8 +30,14 @@ export const verdictSchema = z.object({
 /** One reviewer's note on one submission (the stored row keeps its old name). */
 export type Verdict = z.infer<typeof verdictSchema>;
 
-/** The note box on the review page, checked at the boundary with the messages it shows. */
 export const noteFormSchema = z.object({
-  note: z.string(NOTE_EMPTY_MESSAGE).trim().min(1, NOTE_EMPTY_MESSAGE).max(MAX_NOTE_LENGTH, NOTE_TOO_LONG_MESSAGE),
+  note: z.string(NOTE_EMPTY_MESSAGE).trim().max(MAX_NOTE_LENGTH, NOTE_TOO_LONG_MESSAGE),
 });
+
+/**
+ * A note that still counts: it has text, or it is a verdict from before Oct 25 (its Yes or No). A note
+ * its author emptied is deleted: the row stays (the history keeps it; the hosted role cannot delete rows)
+ * but no list, avatar or panel shows it.
+ */
+export const isKeptNote = (note: Pick<Verdict, "note" | "decision">): boolean => note.note !== "" || note.decision !== undefined;
 export type NoteForm = z.infer<typeof noteFormSchema>;

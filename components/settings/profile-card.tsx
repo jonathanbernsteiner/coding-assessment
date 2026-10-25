@@ -81,7 +81,7 @@ export function ProfileCard({ profile, isLocked }: ProfileCardProps) {
           <ConfigRow label={TEXT.displayName} hint={TEXT.displayNameHint} error={problem ?? undefined}>
             <span className="profile-avatar" aria-hidden="true">{displayNameOf({ name: joinName(values), displayName: values.displayName })}</span>
             <Input
-              className="ui-input--short profile-display-name"
+              className="profile-display-name"
               aria-label={TEXT.displayName}
               name="displayName"
               value={shownDisplayName(values)}

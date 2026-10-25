@@ -33,6 +33,8 @@ export interface LinkStore {
   consume(tokenHash: string, now: Date): Promise<StoredLink | null>;
   /** The member's unused link, the newest one; null when none is open (the pending invitations' sent date). */
   latestOf(memberId: string): Promise<StoredLink | null>;
+  /** Drops the member's unused links: none of them works any more. */
+  removeOpenOf(memberId: string): Promise<void>;
 }
 
 /** Failed logins per key (an email or an address, both hashed), for the rate limit; also password reset requests, under keys of their own. */

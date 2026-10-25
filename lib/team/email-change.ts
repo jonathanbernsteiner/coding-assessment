@@ -11,10 +11,10 @@ import type { Actor, TeamMember } from "./schema.ts";
 import { startSession } from "./session.ts";
 import { hashToken, isSecretToken, newSecretToken } from "./tokens.ts";
 import { endLogins } from "./two-factor.ts";
+import { EMAIL_CHANGE_PATH } from "./auth-paths.ts";
 
 const HOUR_MS = 3_600_000;
 export const EMAIL_CHANGE_LINK_MS = EMAIL_CHANGE_LINK_HOURS * HOUR_MS;
-export const EMAIL_CHANGE_PATH = "/r/email";
 const CONFIRM_BUTTON = "Confirm new email";
 
 /** What the frame of the emails needs from Settings > Emails and Organisation: the company and the footer. */
