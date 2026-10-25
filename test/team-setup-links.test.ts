@@ -35,7 +35,7 @@ describe("setup links", () => {
     const { member, token } = await pendingMemberWithLink();
     const done = await completeSetup(ctx.deps, token, NEW_PASSWORD);
     expect(done?.member).toMatchObject({ id: member.id, lastLoginAt: ctx.clock.now().toISOString() });
-    expect(await actorOf(ctx.deps, done?.cookie)).toMatchObject({ kind: "member", member: { id: member.id } });
+    expect(await actorOf(ctx.deps, done?.login.kind === "session" ? done.login.cookie : undefined)).toMatchObject({ kind: "member", member: { id: member.id } });
     expect((await logIn(ctx.deps, { email: "casey@example.org", password: NEW_PASSWORD, address: ADDRESS })).ok).toBe(true);
 
     expect(await openLink(ctx.deps, token)).toBeNull();

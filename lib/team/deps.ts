@@ -8,4 +8,6 @@ export interface TeamDeps {
   readonly breakGlassPassword: string | undefined;
   /** The cost of new password hashes; checks read the cost stored with each hash. */
   readonly passwordParams: ScryptParams;
+  /** SETTINGS_ENCRYPTION_KEY, which seals two-factor keys; without it two-factor cannot be turned on. */
+  readonly secretKey?: Buffer;
 }

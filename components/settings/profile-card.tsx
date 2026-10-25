@@ -34,6 +34,9 @@ export function ProfileCard({ profile, role, isLocked }: ProfileCardProps) {
   const [isPending, startSave] = useTransition();
   const name = joinName(saved);
   const isDirty = values.firstName !== saved.firstName || values.lastName !== saved.lastName || values.email !== saved.email;
+  // A new login email needs the current password (lib/team/profile.ts): whoever holds the email can reset the password.
+  const isNewEmail = values.email.trim().toLowerCase() !== saved.email;
+  const [currentPassword, setCurrentPassword] = useState("");
 
   const change = (next: Partial<ProfileValues>) => {
     setValues((current) => ({ ...current, ...next }));
@@ -42,9 +45,10 @@ export function ProfileCard({ profile, role, isLocked }: ProfileCardProps) {
   const save = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     startSave(async () => {
-      const result = await saveProfileAction(values);
+      const result = await saveProfileAction(isNewEmail ? { ...values, currentPassword } : values);
       if (!result.ok) return setStatus({ isOk: false, message: result.message });
-      setSaved(values);
+      setSaved({ ...values, email: result.email });
+      setCurrentPassword("");
       setStatus({ isOk: true, message: TEXT.profileSaved });
     });
   };
@@ -70,6 +74,11 @@ export function ProfileCard({ profile, role, isLocked }: ProfileCardProps) {
           <Field label={TEXT.contactEmail} hint={TEXT.contactEmailHint}>
             <Input name="email" type="email" value={values.email} autoComplete="email" onChange={(event) => change({ email: event.target.value })} />
           </Field>
+          {isNewEmail && !isLocked ? (
+            <Field label={TEXT.currentPassword} hint={TEXT.emailPasswordHint}>
+              <Input name="currentPassword" type="password" value={currentPassword} autoComplete="current-password" onChange={(event) => setCurrentPassword(event.target.value)} />
+            </Field>
+          ) : null}
         </fieldset>
         <div className="profile-actions">
           <StatusLine status={status} />

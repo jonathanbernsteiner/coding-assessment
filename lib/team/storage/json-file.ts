@@ -3,8 +3,9 @@ import { dirname, join } from "node:path";
 import { z } from "zod";
 import { withFileLock } from "../../storage/file-lock.ts";
 import { hasErrorCode } from "../../storage/fs-errors.ts";
-import { storedLinkSchema, storedSessionSchema, teamMemberSchema } from "../schema.ts";
+import { storedLinkSchema, storedLoginChallengeSchema, storedRecoveryCodeSchema, storedSessionSchema, storedTwoFactorSchema, teamMemberSchema } from "../schema.ts";
 import { type AttemptStore, type LinkStore, MemberExistsError, type MemberStore, type SessionStore, type TeamStore } from "../store.ts";
+import { jsonChallenges, jsonTwoFactor } from "./json-file-two-factor.ts";
 
 const TEAM_FILE = "team.json";
 const JSON_INDENT = 2;
@@ -15,13 +16,16 @@ const teamFileSchema = z.object({
   sessions: z.array(storedSessionSchema),
   links: z.array(storedLinkSchema),
   attempts: z.array(attemptSchema),
+  twoFactor: z.array(storedTwoFactorSchema).default([]),
+  recoveryCodes: z.array(storedRecoveryCodeSchema).default([]),
+  challenges: z.array(storedLoginChallengeSchema).default([]),
 });
-type TeamFile = z.infer<typeof teamFileSchema>;
+export type TeamFile = z.infer<typeof teamFileSchema>;
 type Change<T> = (file: TeamFile) => { readonly next: TeamFile; readonly result: T };
 
-const EMPTY: TeamFile = { members: [], sessions: [], links: [], attempts: [] };
+const EMPTY: TeamFile = { members: [], sessions: [], links: [], attempts: [], twoFactor: [], recoveryCodes: [], challenges: [] };
 
-interface FileAccess {
+export interface FileAccess {
   read(): Promise<TeamFile>;
   /** Reads, applies `change` and writes its result in place, all under the lock. */
   modify<T>(change: Change<T>): Promise<T>;
@@ -74,6 +78,9 @@ function jsonMembers({ read, modify, replace }: FileAccess): MemberStore {
           members: file.members.filter((member) => member.id !== id),
           sessions: file.sessions.filter(({ memberId }) => memberId !== id),
           links: file.links.filter(({ memberId }) => memberId !== id),
+          twoFactor: file.twoFactor.filter(({ memberId }) => memberId !== id),
+          recoveryCodes: file.recoveryCodes.filter(({ memberId }) => memberId !== id),
+          challenges: file.challenges.filter(({ memberId }) => memberId !== id),
         },
         result: exists(file, id),
       })),
@@ -123,5 +130,5 @@ function jsonAttempts({ read, replace }: FileAccess): AttemptStore {
 /** Local dev and test store: the whole team in `<dataDir>/team.json`; every change holds a lock file. */
 export function createJsonFileTeamStore(dataDir: string): TeamStore {
   const access = fileAccess(join(dataDir, TEAM_FILE));
-  return { members: jsonMembers(access), sessions: jsonSessions(access), links: jsonLinks(access), attempts: jsonAttempts(access) };
+  return { members: jsonMembers(access), sessions: jsonSessions(access), links: jsonLinks(access), attempts: jsonAttempts(access), twoFactor: jsonTwoFactor(access), challenges: jsonChallenges(access) };
 }

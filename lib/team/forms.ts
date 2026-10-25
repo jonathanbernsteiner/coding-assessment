@@ -43,6 +43,8 @@ export const profileFormSchema = z.object({
   firstName: z.string(FIRST_NAME_MESSAGE).trim().min(1, FIRST_NAME_MESSAGE).max(MAX_MEMBER_NAME_LENGTH, "That name is too long."),
   lastName: z.string("Enter your last name.").trim().max(MAX_MEMBER_NAME_LENGTH, "That name is too long."),
   email: z.string(EMAIL_MESSAGE).trim().toLowerCase().max(MAX_EMAIL_LENGTH, EMAIL_MESSAGE).pipe(z.email(EMAIL_MESSAGE)),
+  /** Only needed when the email changes (lib/team/profile.ts). */
+  currentPassword: z.string().max(MAX_PASSWORD_LENGTH).optional(),
 });
 export type ProfileForm = z.infer<typeof profileFormSchema>;
 
@@ -57,7 +59,17 @@ export interface FormState {
   readonly error: string | null;
   /** Where the form sends the browser after a successful login; the action answers instead of redirecting mid-stream. */
   readonly redirectTo?: string;
+  /** The password matched and two-factor is on: the form asks for the code next. */
+  readonly step?: "code";
+  /** A line that is not an error (Forgot password's answer). */
+  readonly notice?: string;
 }
+
+/** The code step of a login: 6 digits from the app, or a recovery code; anything else fails as a wrong code. */
+export const loginCodeFormSchema = z.object({ code: z.string().trim().min(1).max(32) });
+
+/** Forgot password: only the email. A malformed one gets the same answer as an unknown one. */
+export const forgotPasswordFormSchema = z.object({ email: z.string().trim().toLowerCase().max(MAX_EMAIL_LENGTH).pipe(z.email(EMAIL_MESSAGE)) });
 
 /** The first problem of a failed parse, as the form shows it. */
 export function firstIssue(error: z.ZodError): string {

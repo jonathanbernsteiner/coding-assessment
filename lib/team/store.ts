@@ -1,5 +1,5 @@
 /** Where the team lives: local JSON for dev and tests, Postgres when hosted (supabase/migrations). */
-import type { MemberChanges, StoredLink, StoredSession, TeamMember } from "./schema.ts";
+import type { MemberChanges, StoredLink, StoredLoginChallenge, StoredSession, StoredTwoFactor, TeamMember } from "./schema.ts";
 
 export interface MemberStore {
   /** Oldest first. */
@@ -35,7 +35,7 @@ export interface LinkStore {
   latestOf(memberId: string): Promise<StoredLink | null>;
 }
 
-/** Failed logins per key (an email or an address, both hashed), for the rate limit. */
+/** Failed logins per key (an email or an address, both hashed), for the rate limit; also password reset requests, under keys of their own. */
 export interface AttemptStore {
   record(keyHash: string, at: Date): Promise<void>;
   countSince(keyHash: string, since: Date): Promise<number>;
@@ -43,11 +43,42 @@ export interface AttemptStore {
   removeBefore(cutoff: Date): Promise<void>;
 }
 
+/** Two-factor apps and recovery codes (lib/team/two-factor.ts). Removing a member removes theirs. */
+export interface TwoFactorStore {
+  find(memberId: string): Promise<StoredTwoFactor | null>;
+  /** Starts enrolment, replacing an unfinished one. False when two-factor is already on. */
+  begin(record: StoredTwoFactor): Promise<boolean>;
+  /** Turns an unfinished enrolment on with these recovery codes (SHA-256). False when there was none. */
+  enable(memberId: string, at: Date, codeHashes: readonly string[]): Promise<boolean>;
+  /** Accepts a code's step once, in one atomic step: false when this step or a later one was used already. */
+  useStep(memberId: string, step: number): Promise<boolean>;
+  /** Two-factor off: the record and the recovery codes go. */
+  remove(memberId: string): Promise<void>;
+  /** The members who have two-factor on (the Team page). */
+  listEnabled(): Promise<readonly string[]>;
+  replaceRecoveryCodes(memberId: string, codeHashes: readonly string[]): Promise<void>;
+  /** Uses one of the member's unused codes, atomically. False when there is no such unused code. */
+  useRecoveryCode(memberId: string, codeHash: string, at: Date): Promise<boolean>;
+  countRecoveryCodes(memberId: string): Promise<number>;
+}
+
+/** Logins waiting for the two-factor code; short lived. */
+export interface LoginChallengeStore {
+  insert(challenge: StoredLoginChallenge): Promise<void>;
+  find(tokenHash: string): Promise<StoredLoginChallenge | null>;
+  /** Removes it and hands it back if it was there and unexpired, in one atomic step. */
+  consume(tokenHash: string, now: Date): Promise<StoredLoginChallenge | null>;
+  removeAllOf(memberId: string): Promise<void>;
+  removeExpired(now: Date): Promise<void>;
+}
+
 export interface TeamStore {
   readonly members: MemberStore;
   readonly sessions: SessionStore;
   readonly links: LinkStore;
   readonly attempts: AttemptStore;
+  readonly twoFactor: TwoFactorStore;
+  readonly challenges: LoginChallengeStore;
 }
 
 export class MemberExistsError extends Error {

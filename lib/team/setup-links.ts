@@ -1,15 +1,20 @@
 /**
- * One-time links to set a password: for a new teammate ("setup") and for a reset. Valid 48 hours,
- * used once, and only the newest link of a member works. Setting the password ends the member's
- * other logins and logs them in.
+ * One-time links to set a password: for a new teammate ("setup") and for a reset. Valid 48 hours
+ * (2 when asked for on the login page), used once, and only the newest link of a member works.
+ * Setting the password ends every login of the member, then logs them in (with two-factor on,
+ * only after the code).
  */
 import type { TeamDeps } from "./deps.ts";
 import { hashPassword } from "./password.ts";
+import { weakPasswordProblem } from "./password-strength.ts";
+import { TeamError } from "./errors.ts";
 import { SETUP_PATH } from "./paths.ts";
 import { SETUP_LINK_HOURS } from "./policy.ts";
 import type { LinkPurpose, TeamMember } from "./schema.ts";
+import { startLoginChallenge } from "./login.ts";
 import { startSession } from "./session.ts";
 import { hashToken, isSecretToken, newSecretToken } from "./tokens.ts";
+import { endLogins, hasTwoFactor } from "./two-factor.ts";
 
 const HOUR_MS = 3_600_000;
 const SETUP_LINK_MS = SETUP_LINK_HOURS * HOUR_MS;
@@ -22,10 +27,11 @@ export interface IssuedLink {
 
 export const setupUrl = (origin: string, token: string): string => `${origin}${SETUP_PATH}/${token}`;
 
-export async function issueLink(deps: TeamDeps, member: TeamMember, purpose: LinkPurpose, origin: string): Promise<IssuedLink> {
+/** `lifetimeMs`: SETUP_LINK_HOURS for the links an owner hands out; shorter for one asked for on the login page. */
+export async function issueLink(deps: TeamDeps, member: TeamMember, purpose: LinkPurpose, origin: string, lifetimeMs: number = SETUP_LINK_MS): Promise<IssuedLink> {
   const token = newSecretToken();
   const now = deps.now();
-  const expiresAt = new Date(now.getTime() + SETUP_LINK_MS).toISOString();
+  const expiresAt = new Date(now.getTime() + lifetimeMs).toISOString();
   await deps.store.links.replace({ tokenHash: hashToken(token), memberId: member.id, purpose, createdAt: now.toISOString(), expiresAt, usedAt: null });
   return { url: setupUrl(origin, token), purpose, expiresAt };
 }
@@ -46,21 +52,33 @@ export async function openLink(deps: TeamDeps, token: string): Promise<OpenLink 
 
 export interface CompletedSetup {
   readonly member: TeamMember;
-  /** The new login's cookie value. */
-  readonly cookie: string;
+  /**
+   * session: the new login's cookie value. code: two-factor is on, so a reset link alone never
+   * logs anyone in; the challenge token opens the code step of the login.
+   */
+  readonly login: { readonly kind: "session"; readonly cookie: string } | { readonly kind: "code"; readonly challenge: string };
 }
 
 /**
  * Uses the link and sets the password. The link is checked before hashing (hashing costs real
- * memory) and used up atomically after, so two tabs cannot both use it. Null when it no longer works.
+ * memory) and used up atomically after, so two tabs cannot both use it. Every login of the member
+ * ends, the half done ones too. Null when the link no longer works; a TeamError for a password
+ * that is too easy to guess (lib/team/password-strength.ts), with the link still unused.
  */
 export async function completeSetup(deps: TeamDeps, token: string, password: string): Promise<CompletedSetup | null> {
-  if ((await openLink(deps, token)) === null) return null;
+  const open = await openLink(deps, token);
+  if (open === null) return null;
+  const weak = weakPasswordProblem(password, open.member);
+  if (weak !== null) throw new TeamError(weak);
   const passwordHash = await hashPassword(password, deps.passwordParams);
   const link = await deps.store.links.consume(hashToken(token), deps.now());
   if (link === null) return null;
-  await deps.store.sessions.removeAllOf(link.memberId);
-  if (!(await deps.store.members.update(link.memberId, { passwordHash, lastLoginAt: deps.now().toISOString() }))) return null;
+  await endLogins(deps, link.memberId);
+  if (!(await deps.store.members.update(link.memberId, { passwordHash }))) return null;
   const member = await deps.store.members.findById(link.memberId);
-  return member === null ? null : { member, cookie: await startSession(deps, member) };
+  if (member === null) return null;
+  if (await hasTwoFactor(deps, member.id)) return { member, login: { kind: "code", challenge: await startLoginChallenge(deps, member) } };
+  const lastLoginAt = deps.now().toISOString();
+  await deps.store.members.update(member.id, { lastLoginAt });
+  return { member: { ...member, lastLoginAt }, login: { kind: "session", cookie: await startSession(deps, member) } };
 }

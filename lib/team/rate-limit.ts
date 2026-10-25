@@ -4,7 +4,7 @@
  * the window has moved on. Keys are stored hashed, so the table holds no emails or addresses.
  */
 import type { TeamDeps } from "./deps.ts";
-import { LOGIN_WINDOW_MINUTES, MAX_FAILURES_PER_ACCOUNT, MAX_FAILURES_PER_ADDRESS } from "./policy.ts";
+import { LOGIN_WINDOW_MINUTES, MAX_FAILURES_PER_ACCOUNT, MAX_FAILURES_PER_ADDRESS, MAX_RESET_REQUESTS_PER_ADDRESS, MAX_RESET_REQUESTS_PER_EMAIL } from "./policy.ts";
 import { hashToken } from "./tokens.ts";
 
 const MINUTE_MS = 60_000;
@@ -39,4 +39,25 @@ export async function recordFailure(deps: TeamDeps, keys: LoginKeys): Promise<vo
 /** A successful login wipes the account's failures; the address keeps its count. */
 export async function clearAccountFailures(deps: TeamDeps, email: string | null): Promise<void> {
   await deps.store.attempts.clear(accountKey(email));
+}
+
+/** Forgot password requests, under keys of their own: a reset never counts as a failed login, nor the other way round. */
+const resetEmailKey = (email: string) => hashToken(`reset-email:${email}`);
+const resetAddressKey = (address: string) => hashToken(`reset-address:${address}`);
+
+export interface ResetKeys {
+  readonly email: string;
+  readonly address: string;
+}
+
+export async function isResetLimited(deps: TeamDeps, keys: ResetKeys): Promise<boolean> {
+  const since = windowStart(deps);
+  const [email, address] = await Promise.all([deps.store.attempts.countSince(resetEmailKey(keys.email), since), deps.store.attempts.countSince(resetAddressKey(keys.address), since)]);
+  return email >= MAX_RESET_REQUESTS_PER_EMAIL || address >= MAX_RESET_REQUESTS_PER_ADDRESS;
+}
+
+export async function recordResetRequest(deps: TeamDeps, keys: ResetKeys): Promise<void> {
+  const now = deps.now();
+  await Promise.all([deps.store.attempts.record(resetEmailKey(keys.email), now), deps.store.attempts.record(resetAddressKey(keys.address), now)]);
+  await deps.store.attempts.removeBefore(windowStart(deps));
 }

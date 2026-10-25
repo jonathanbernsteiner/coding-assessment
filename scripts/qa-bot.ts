@@ -30,16 +30,21 @@ async function botMember(deps: TeamDeps): Promise<TeamMember> {
   return existing;
 }
 
-/** True when the bot is on the team as a reviewer and `password` is its password. */
+/** True when the bot is on the team as a reviewer, `password` is its password, and it logs in without a two-factor code. */
 export async function isBotPassword(deps: TeamDeps, password: string): Promise<boolean> {
   const member = await deps.store.members.findByEmail(QA_BOT.email);
   if (member === null || member.role !== QA_BOT.role || member.passwordHash === null) return false;
+  if ((await deps.store.twoFactor.find(member.id)) !== null) return false;
   return verifyPassword(password, member.passwordHash);
 }
 
-/** Adds the bot if needed and sets `password` through a one-time link. Returns the member with its new hash. */
+/**
+ * Adds the bot if needed and sets `password` through a one-time link. Returns the member with its new
+ * hash. The bot never has two-factor: the automated runs cannot type a code, so any is removed first.
+ */
 export async function setUpBot(deps: TeamDeps, password: string, origin: string): Promise<TeamMember> {
   const member = await botMember(deps);
+  await deps.store.twoFactor.remove(member.id);
   const link = await issueLink(deps, member, hasPassword(member) ? "reset" : "setup", origin);
   const done = await completeSetup(deps, tokenOfSetupUrl(link.url), password);
   if (done === null) throw new Error("The QA bot's setup link stopped working before it was used");

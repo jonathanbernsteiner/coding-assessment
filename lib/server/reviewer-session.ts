@@ -5,7 +5,7 @@ import { cache } from "react";
 import { z } from "zod";
 import { canManageTeam, type Actor } from "../team/schema.ts";
 import { actorOf } from "../team/session.ts";
-import { loginPath, REVIEWER_COOKIE, REVIEWER_COOKIE_MAX_AGE_SECONDS, REVIEWER_COOKIE_PATH, REVIEWER_HOME } from "./reviewer-auth.ts";
+import { LOGIN_CODE_COOKIE, LOGIN_CODE_COOKIE_MAX_AGE_SECONDS, LOGIN_PATH, loginPath, REVIEWER_COOKIE, REVIEWER_COOKIE_MAX_AGE_SECONDS, REVIEWER_COOKIE_PATH, REVIEWER_HOME } from "./reviewer-auth.ts";
 import { teamDeps } from "./team-context.ts";
 
 /** Who this request belongs to, looked up once per render. Null without a valid login. */
@@ -35,14 +35,30 @@ export async function actorOfRequest(request: NextRequest): Promise<Actor | null
   return actorOf(teamDeps(), request.cookies.get(REVIEWER_COOKIE)?.value);
 }
 
+/** Secure everywhere but next dev on http://localhost. */
+const isSecureCookie = () => process.env.NODE_ENV === "production";
+
 export async function setSessionCookie(value: string): Promise<void> {
   (await cookies()).set(REVIEWER_COOKIE, value, {
     httpOnly: true,
-    secure: process.env.NODE_ENV === "production",
+    secure: isSecureCookie(),
     sameSite: "lax",
     path: REVIEWER_COOKIE_PATH,
     maxAge: REVIEWER_COOKIE_MAX_AGE_SECONDS,
   });
+}
+
+/** The two-factor step's cookie: only the login page ever gets it back, and only from our own pages. */
+export async function setLoginCodeCookie(challenge: string): Promise<void> {
+  (await cookies()).set(LOGIN_CODE_COOKIE, challenge, { httpOnly: true, secure: isSecureCookie(), sameSite: "strict", path: LOGIN_PATH, maxAge: LOGIN_CODE_COOKIE_MAX_AGE_SECONDS });
+}
+
+export async function loginCodeCookieValue(): Promise<string | undefined> {
+  return (await cookies()).get(LOGIN_CODE_COOKIE)?.value;
+}
+
+export async function clearLoginCodeCookie(): Promise<void> {
+  (await cookies()).delete({ name: LOGIN_CODE_COOKIE, path: LOGIN_PATH });
 }
 
 export async function sessionCookieValue(): Promise<string | undefined> {
