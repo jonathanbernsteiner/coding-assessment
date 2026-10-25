@@ -40,6 +40,8 @@ export const ARTIFACT_NAMES = {
   tarball: "repo.tar.gz",
   /** `git log --numstat` of the session (lib/review/commit-log.ts), stored since Oct 25; older submissions lack it. */
   commitLog: "commits.txt",
+  /** The AI tools' session files (lib/ai-prompts), packed by workspace/ai-sessions.ts. */
+  aiSessions: "ai-sessions.tar.gz",
 } as const;
 
 /** Where a submission file sits: the key put() hands back for it. */

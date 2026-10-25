@@ -41,6 +41,8 @@ const submissionSchema = z.object({
   notes: artifactRefSchema.nullable(),
   gitLog: artifactRefSchema,
   tarball: artifactRefSchema,
+  /** The AI tools' session files; null when none existed or packing failed. Older files lack it. */
+  aiSessions: artifactRefSchema.nullable().default(null),
 });
 export type Submission = z.infer<typeof submissionSchema>;
 

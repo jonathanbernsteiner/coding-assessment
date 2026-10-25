@@ -1,8 +1,9 @@
-import { hasStatus, type Invite, type InviteIn, type Submission, type SubmitReason } from "../invite/schema.ts";
+import { buildAiPromptsRecord } from "../ai-prompts/record.ts";
+import { type ArtifactRef, hasStatus, type Invite, type InviteIn, type Submission, type SubmitReason } from "../invite/schema.ts";
 import { beginSubmit, completeSubmit, revertSubmit, type SubmitOutcome } from "../invite/transitions.ts";
 import { errorMessage, logError, logWarning } from "../log.ts";
 import { ARTIFACT_NAMES } from "../storage/artifact-store.ts";
-import { WorkspaceGoneError } from "../workspace-gateway.ts";
+import { type CollectedWork, WorkspaceGoneError } from "../workspace-gateway.ts";
 import { sandboxTimeoutMsOf } from "../../workspace/config.ts";
 import { attempt, type Commit, claim, commit, requireInvite, stopQuietly, tokenHint } from "./common.ts";
 import type { Deps } from "./deps.ts";
@@ -10,17 +11,42 @@ import { USER_MESSAGES } from "./errors.ts";
 
 export const NO_WORKSPACE_ERROR = "No workspace was running at submit (the last reset failed)";
 
-async function collectAndStore(deps: Deps, invite: Invite, sandboxId: string): Promise<Submission> {
-  const { token } = invite;
-  const work = await deps.workspaces.collect(sandboxId, await deps.challenges.get(invite.challengeId));
-  // The commit log has no field on the submission: the review reads it under its fixed key (artifactKeyOf), older submissions have none.
-  const [notes, gitLog, tarball] = await Promise.all([
+/**
+ * The AI conversations as one record, always stored (empty when no tool was used), so the review
+ * page can tell "no prompts" from "not collected". Storing it must never cost the submit: a failure
+ * (the hosted table not applied yet) is logged and the submission goes on.
+ */
+async function storeAiPrompts(deps: Deps, token: string, archive: Buffer | null): Promise<void> {
+  const stored = await attempt(() => deps.aiPrompts.save(buildAiPromptsRecord(token, archive, deps.now())));
+  if (!stored.ok) logError(`Store AI prompts of invite ${tokenHint(token)}`, stored.error);
+}
+
+/** The raw session archive, kept beside the record; best effort like the record itself. */
+async function storeAiSessionsArchive(deps: Deps, token: string, archive: Buffer | null): Promise<ArtifactRef | null> {
+  if (archive === null) return null;
+  const stored = await attempt(() => deps.artifacts.put(token, ARTIFACT_NAMES.aiSessions, archive));
+  if (stored.ok) return stored.value;
+  logError(`Store the AI sessions archive of invite ${tokenHint(token)}`, stored.error);
+  return null;
+}
+
+async function storeArtifacts(deps: Deps, token: string, work: CollectedWork): Promise<Submission> {
+  const [notes, gitLog, tarball, aiSessions] = await Promise.all([
     work.notes === null ? null : deps.artifacts.put(token, ARTIFACT_NAMES.notes, Buffer.from(work.notes, "utf8")),
     deps.artifacts.put(token, ARTIFACT_NAMES.gitLog, Buffer.from(work.gitLog, "utf8")),
     deps.artifacts.put(token, ARTIFACT_NAMES.tarball, work.tarball),
+    storeAiSessionsArchive(deps, token, work.aiSessions),
+    // The commit log has no field on the submission: the review reads it under its fixed key (artifactKeyOf); older submissions have none.
     work.commitLog === undefined || work.commitLog.trim() === "" ? null : deps.artifacts.put(token, ARTIFACT_NAMES.commitLog, Buffer.from(work.commitLog, "utf8")),
   ]);
-  return { notes, gitLog, tarball };
+  return { notes, gitLog, tarball, aiSessions };
+}
+
+async function collectAndStore(deps: Deps, invite: Invite, sandboxId: string): Promise<Submission> {
+  const { token } = invite;
+  const work = await deps.workspaces.collect(sandboxId, await deps.challenges.get(invite.challengeId));
+  const [submission] = await Promise.all([storeArtifacts(deps, token, work), storeAiPrompts(deps, token, work.aiSessions)]);
+  return submission;
 }
 
 /** Saves the submit; the one call whose save lands tells the team. */
@@ -64,7 +90,7 @@ async function isSandboxLifetimeOver(deps: Deps, submitting: InviteIn<"submittin
 }
 
 /**
- * Collects NOTES.md, the git log and a repo tarball, stores them and stops the sandbox.
+ * Collects NOTES.md, the git log, a repo tarball and the AI tools' sessions, stores them and stops the sandbox.
  * Runs once per invite: a second submit while one runs, or after it finished, changes nothing.
  */
 export async function submitAssessment(deps: Deps, token: string, reason: SubmitReason): Promise<Invite> {

@@ -22,6 +22,7 @@ const ARTIFACT_TYPES: Readonly<Record<ArtifactName, string>> = {
   [ARTIFACT_NAMES.gitLog]: "text/plain; charset=utf-8",
   [ARTIFACT_NAMES.tarball]: "application/gzip",
   [ARTIFACT_NAMES.commitLog]: "text/plain; charset=utf-8",
+  [ARTIFACT_NAMES.aiSessions]: "application/gzip",
 };
 
 /** "starters/<id>/" from "starters/<id>/starter.zip". */

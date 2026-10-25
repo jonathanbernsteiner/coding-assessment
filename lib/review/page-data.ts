@@ -1,3 +1,4 @@
+import type { AiPromptsRecord } from "../ai-prompts/schema.ts";
 import { starterFilesOf } from "../challenges/starter-files.ts";
 import type { Challenge } from "../challenges/schema.ts";
 import { createStarterSource } from "../challenges/starter-source.ts";
@@ -16,6 +17,7 @@ import type { TranscriptRecord } from "../transcription/record.ts";
 import type { Verdict } from "../verdicts/schema.ts";
 import { parseCommitLog, type SessionCommit } from "./commit-log.ts";
 import { type ListContext, type ReviewWalk, reviewWalk } from "./list-context.ts";
+import type { ReviewList } from "./tabs.ts";
 import { type AnswerCount, commitCount, filesTouched, walkthroughAnswers } from "./overview-stats.ts";
 import { reviewIdFor } from "./identity.ts";
 
@@ -44,6 +46,8 @@ export interface ReviewWork {
   /** Null when the git log is missing or unreadable. */
   readonly commits: number | null;
   readonly filesTouched: number | null;
+  /** The AI conversations collected at submit (the AI Prompts tab, its number and the Session rows); null when none were collected. */
+  readonly aiPrompts: AiPromptsRecord | null;
 }
 
 const earliestBoot = (events: readonly InviteEvent[]) =>
@@ -53,7 +57,7 @@ const earliestBoot = (events: readonly InviteEvent[]) =>
     .toSorted()[0] ?? null;
 
 /** The head: quick reads only, so the name, status and panel show before the repo is opened. */
-export async function loadReviewHead(stores: Stores, invite: Invite, context: ListContext, hrefOf: (reviewId: string, from: string) => string, now: Date): Promise<ReviewHead> {
+export async function loadReviewHead(stores: Stores, invite: Invite, context: ListContext, hrefOf: (reviewId: string, list: ReviewList) => string, now: Date): Promise<ReviewHead> {
   const [record, notes, events, challenge, decisions, rows] = await Promise.all([
     stores.transcripts.get(invite.token),
     stores.verdicts.listByToken(invite.token),
@@ -101,7 +105,7 @@ const filesOf = (repo: SubmittedRepo): readonly SubmittedFile[] | null => (repo.
 
 /** The work: every tab reads the repo, so the summary's "Files touched" reads the same on all of them. */
 export async function loadReviewWork(stores: Stores, invite: Invite, challenge: Challenge): Promise<ReviewWork> {
-  const [texts, repo, commitLog] = await Promise.all([submittedTexts(stores, invite), reviewRepo(stores, invite), commitLogOf(stores, invite)]);
+  const [texts, repo, commitLog, aiPrompts] = await Promise.all([submittedTexts(stores, invite), reviewRepo(stores, invite), commitLogOf(stores, invite), stores.aiPrompts.get(invite.token)]);
   const files = filesOf(repo);
   const starter = files === null ? [] : await starterOrNone(stores, challenge);
   return {
@@ -111,5 +115,6 @@ export async function loadReviewWork(stores: Stores, invite: Invite, challenge: 
     repo,
     commits: commitLog?.length ?? commitCount(texts.gitLog),
     filesTouched: hasStatus(invite, "submitted") ? filesTouched(files, starter) : null,
+    aiPrompts,
   };
 }

@@ -1,5 +1,6 @@
 import type { Challenge } from "../challenges/schema.ts";
 import type { ChallengeCatalog } from "../challenges/store.ts";
+import type { AiPromptsRepository } from "../ai-prompts/repository.ts";
 import type { TeamTrigger } from "../notifications/events.ts";
 import type { ArtifactStore } from "../storage/artifact-store.ts";
 import type { InviteRepository } from "../storage/invite-repository.ts";
@@ -15,6 +16,7 @@ export interface Deps {
   readonly media: MediaStore;
   /** The challenge settings as stored (seeded from challenges/<id>/challenge.json). */
   readonly challenges: ChallengeCatalog;
+  readonly aiPrompts: AiPromptsRepository;
   readonly workspaces: WorkspaceGateway;
   readonly now: () => Date;
   /** The assessment clock of a challenge (its own limit, or the shorter one env sets). */
