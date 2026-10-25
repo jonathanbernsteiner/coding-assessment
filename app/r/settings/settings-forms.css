@@ -35,3 +35,6 @@
 .settings-content .dx-fixed-value { display: inline-flex; align-items: center; gap: 8px; height: 40px; padding: 0 12px; min-width: 176px; max-width: 100%; border: 1px solid var(--color-border); border-radius: 2px; background: var(--color-surface-subtle); color: var(--color-text-muted); font-size: 14px; }
 .settings-content .dx-fixed-value > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .settings-content .dx-fixed-value svg { width: 14px; height: 14px; flex: none; color: var(--color-text-subtle); }
+
+.dx-readonly-value { font-size: 14px; line-height: 20px; color: var(--color-text); max-width: 320px; overflow-wrap: anywhere; text-align: right; }
+.settings-readonly-text { margin: 0; padding: 10px 12px; border: 1px solid var(--color-border); border-radius: 2px; background: var(--color-surface-subtle); font-size: 14px; line-height: 22px; white-space: pre-wrap; overflow-wrap: anywhere; }

@@ -17,7 +17,7 @@ export function PlaceholderChips({ placeholders, onInsert }: PlaceholderChipsPro
     <div className="emails-chips" role="group" aria-label={TEXT.placeholders}>
       <span className="emails-chips-label">
         {TEXT.placeholders}
-        <span className="settings-note"> {TEXT.placeholdersHint}</span>
+        <span className="settings-note">{TEXT.placeholdersHint}</span>
       </span>
       <ul>
         {placeholders.map((placeholder) => (

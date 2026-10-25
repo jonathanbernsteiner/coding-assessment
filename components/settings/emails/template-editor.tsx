@@ -10,6 +10,7 @@ import { renderTypedEmail } from "../../../lib/mail/typed-email.ts";
 import { Button } from "../../admin/ui/button.tsx";
 import { Card } from "../../admin/ui/card.tsx";
 import { Field, Input } from "../../admin/ui/field.tsx";
+import { ReadOnlyTemplate } from "./read-only-template.tsx";
 import { type SaveStatus, StatusLine } from "../status-lines.tsx";
 import { EmailPreview } from "./email-preview.tsx";
 import { GrowTextarea } from "./grow-textarea.tsx";
@@ -97,10 +98,11 @@ export function TemplateEditor({ type, info, settings, defaults, sample, sampleN
           <h1 className="dx-settings-title">{info.label}</h1>
           <p className="settings-intro">{info.when}</p>
         </div>
-        <TestSend type={type} label={info.label} draft={values} sender={settings} senderAddress={senderAddress} isDisabled={!canEdit || hasProblems || isPending} />
+        {canEdit ? <TestSend type={type} label={info.label} draft={values} sender={settings} senderAddress={senderAddress} isDisabled={hasProblems || isPending} /> : null}
       </div>
       <div className="emails-split">
-        <form className="emails-editor" onSubmit={save} noValidate aria-label={TEXT.editorLabel(info.label)}>
+        {canEdit ? null : <ReadOnlyTemplate template={values} />}
+        {canEdit ? <form className="emails-editor" onSubmit={save} noValidate aria-label={TEXT.editorLabel(info.label)}>
           <fieldset className="settings-fieldset" disabled={!canEdit}>
             <Field label={TEXT.subject} error={errorOf(problems.subject)}>
               <Input ref={subjectRef} name="subject" value={values.subject} maxLength={EMAIL_LIMITS.subject} onFocus={() => (focusedRef.current = "subject")} onChange={(event) => change({ subject: event.target.value })} />
@@ -118,7 +120,7 @@ export function TemplateEditor({ type, info, settings, defaults, sample, sampleN
               <Button type="submit" variant="primary" isBusy={isPending} disabled={hasProblems || !isDirty}>{isPending ? EMAILS_TEXT.saving : EMAILS_TEXT.save}</Button>
             </div>
           </fieldset>
-        </form>
+        </form> : null}
         <Card title={TEXT.preview} className="emails-preview-card" label={TEXT.previewTitle(info.label)}>
           <EmailPreview email={email} sender={settings} senderAddress={senderAddress} title={TEXT.previewTitle(info.label)} note={TEXT.previewNote(sampleName)} />
         </Card>

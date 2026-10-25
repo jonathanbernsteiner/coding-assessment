@@ -23,7 +23,7 @@ export default async function EmailsSettingsPage() {
       <h1 className="dx-settings-title">{EMAILS_TEXT.title}</h1>
       <p className="settings-intro">{EMAILS_TEXT.intro}</p>
       <StatusBanner status={mail} />
-      <SenderCard saved={{ senderName: settings.senderName, replyTo: settings.replyTo, footer: settings.footer }} senderAddress={senderAddressOfStatus(mail)} canEdit={canEdit} />
+      <SenderCard saved={{ senderName: settings.senderName, footer: settings.footer }} replyTo={settings.replyTo} senderAddress={senderAddressOfStatus(mail)} canEdit={canEdit} />
       <TemplateList saved={settings.templates} defaults={DEFAULT_TEMPLATES} hrefOf={emailEditorPath} />
       <p className="settings-note emails-footnote">
         {EMAILS_TEXT.teamNotices} <Link className="ui-link" href={settingsPath("notifications")}>{EMAILS_TEXT.teamNoticesLink}</Link>.
