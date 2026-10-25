@@ -11,8 +11,8 @@ export { breakGlassCookie as sessionToken } from "../team/break-glass.ts";
 export const REVIEWER_COOKIE = "reviewer_session";
 export const REVIEWER_COOKIE_PATH = "/r";
 export const REVIEWER_HOME = "/r";
-export const LOGIN_PATH = "/r/login";
-export const FORGOT_PASSWORD_PATH = "/r/login/forgot";
+export { FORGOT_PASSWORD_PATH, LOGIN_PATH } from "../team/auth-paths.ts";
+import { LOGIN_PATH } from "../team/auth-paths.ts";
 /** The two-factor step of a login: the challenge token, only sent back to the login page, for LOGIN_CODE_MINUTES. */
 export const LOGIN_CODE_COOKIE = "reviewer_login_code";
 export const LOGIN_CODE_COOKIE_MAX_AGE_SECONDS = 5 * 60;

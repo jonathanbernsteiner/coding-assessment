@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { useActionState, useEffect, useState } from "react";
 import { logInAction } from "../../app/r/login/actions.ts";
 import type { FormState } from "../../lib/team/forms.ts";
-import { FORGOT_PASSWORD_PATH } from "../../lib/server/reviewer-auth.ts";
+import { FORGOT_PASSWORD_PATH } from "../../lib/team/auth-paths.ts";
 import { Button } from "../admin/ui/button.tsx";
 import { Field, Input } from "../admin/ui/field.tsx";
 import { LoginCodeForm } from "./login-code-form.tsx";

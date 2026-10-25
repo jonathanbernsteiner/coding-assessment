@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useActionState } from "react";
 import { requestResetAction } from "../../app/r/login/forgot/actions.ts";
 import type { FormState } from "../../lib/team/forms.ts";
-import { LOGIN_PATH } from "../../lib/server/reviewer-auth.ts";
+import { LOGIN_PATH } from "../../lib/team/auth-paths.ts";
 import { Button } from "../admin/ui/button.tsx";
 import { Field, Input } from "../admin/ui/field.tsx";
 import { FORGOT_TEXT } from "./security-texts.ts";
