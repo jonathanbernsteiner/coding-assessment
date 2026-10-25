@@ -57,10 +57,11 @@ export function TwoFactorSetup({ onEnabled, onCancel }: TwoFactorSetupProps) {
 
   const confirm = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    const code = new FormData(event.currentTarget).get("code");
+    const data = new FormData(event.currentTarget);
+    const code = data.get("code");
     startWork(async () => {
       setError(null);
-      const result = await confirmTwoFactorAction(typeof code === "string" ? code.replace(/\s/g, "") : "");
+      const result = await confirmTwoFactorAction(typeof code === "string" ? code.replace(/\s/g, "") : "", data.get("password"));
       if (result.ok) onEnabled(result.recoveryCodes);
       else setError(result.message);
     });
@@ -76,6 +77,9 @@ export function TwoFactorSetup({ onEnabled, onCancel }: TwoFactorSetupProps) {
           <SetupKey setupKey={enrolment.setupKey} />
         </div>
       )}
+      <Field label={TEXT.password}>
+        <Input name="password" type="password" autoComplete="current-password" required disabled={enrolment === null} />
+      </Field>
       <Field label={TEXT.code}>
         <Input name="code" autoComplete="one-time-code" inputMode="numeric" pattern="[0-9 ]{6,7}" maxLength={7} required disabled={enrolment === null} />
       </Field>

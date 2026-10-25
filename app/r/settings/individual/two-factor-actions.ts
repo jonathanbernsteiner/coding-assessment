@@ -28,12 +28,14 @@ export async function beginTwoFactorAction(): Promise<EnrolmentResult> {
   });
 }
 
-/** Turn on: the first code from the app; answers the recovery codes, once. This login goes on, every other ends. */
-export async function confirmTwoFactorAction(rawCode: unknown): Promise<CodesResult> {
+/** Turn on: the current password and the first code from the app; answers the recovery codes, once. This login goes on, every other ends. */
+export async function confirmTwoFactorAction(rawCode: unknown, rawPassword: unknown): Promise<CodesResult> {
+  const password = passwordSchema.safeParse(rawPassword);
+  if (!password.success) return failure(TEAM_MESSAGES.wrongPassword);
   const code = codeSchema.safeParse(rawCode);
   if (!code.success) return failure(TEAM_MESSAGES.enrolCode);
   return guardedTeam("Turn two-factor on", async (deps, actor) => {
-    const { recoveryCodes, cookie } = await confirmEnrolment(deps, actor, code.data, await clientAddress());
+    const { recoveryCodes, cookie } = await confirmEnrolment(deps, actor, code.data, password.data, await clientAddress());
     await setSessionCookie(cookie);
     return { ok: true, recoveryCodes } as const;
   });

@@ -5,18 +5,19 @@ import { openSecret, sealSecret, SecretUnreadableError } from "../settings/secre
 import type { TeamDeps } from "./deps.ts";
 import { TEAM_MESSAGES, TeamError } from "./errors.ts";
 import { RECOVERY_CODE_COUNT } from "./policy.ts";
-import { isRateLimited, recordFailure } from "./rate-limit.ts";
+import { recordFailure } from "./rate-limit.ts";
 import { confirmPassword } from "./reauth.ts";
 import { type Actor, canManageTeam, type TeamMember } from "./schema.ts";
 import { startSession } from "./session.ts";
 import { hashToken } from "./tokens.ts";
-import { matchingStep, otpauthUri, newTotpSecret, TOTP_CODE_PATTERN } from "./totp.ts";
+import { base32Encode, matchingStep, newTotpSecret, otpauthUri, TOTP_CODE_PATTERN } from "./totp.ts";
 
 /** What the app lists the entry under. */
 export const TWO_FACTOR_ISSUER = `${COMPANY} reviews`;
-const RECOVERY_CODE_BYTES = 5;
-/** "a1b2c-3d4e5": ten hex digits in two groups. */
-const RECOVERY_CODE_PATTERN = /^[0-9a-f]{5}-?[0-9a-f]{5}$/;
+const RECOVERY_CODE_BYTES = 10;
+const RECOVERY_GROUP = 4;
+/** "k7qm-3xwa-p2rt-9bzc": 80 bits in base32, four groups, so even a leaked hash cannot be guessed back. */
+const RECOVERY_CODE_PATTERN = /^[a-z2-7]{4}(-?[a-z2-7]{4}){3}$/;
 
 const sealPurpose = (memberId: string) => `team-totp:${memberId}`;
 
@@ -30,13 +31,10 @@ function requireKey(deps: TeamDeps): Buffer {
   return deps.secretKey;
 }
 
-const newRecoveryCode = () => {
-  const hex = randomBytes(RECOVERY_CODE_BYTES).toString("hex");
-  return `${hex.slice(0, 5)}-${hex.slice(5)}`;
-};
-/** Stored and compared without the dash and in lower case, as people type them. */
+const newRecoveryCode = () => base32Encode(randomBytes(RECOVERY_CODE_BYTES)).toLowerCase().match(new RegExp(`.{${RECOVERY_GROUP}}`, "g"))?.join("-") ?? "";
+/** Stored and compared without dashes and in lower case, as people type them. */
 const normalCode = (code: string) => code.trim().toLowerCase().replace(/\s+/g, "");
-const recoveryHash = (code: string) => hashToken(`recovery:${normalCode(code).replace("-", "")}`);
+const recoveryHash = (code: string) => hashToken(`recovery:${normalCode(code).replaceAll("-", "")}`);
 
 export interface TwoFactorStatus {
   readonly isOn: boolean;
@@ -77,12 +75,16 @@ export interface ConfirmedEnrolment {
   readonly cookie: string;
 }
 
-/** Step 2: the first code from the app turns two-factor on, hands out the recovery codes and ends the other logins. */
-export async function confirmEnrolment(deps: TeamDeps, actor: Actor, code: string, address: string): Promise<ConfirmedEnrolment> {
+/**
+ * Step 2: the current password and the first code from the app turn two-factor on, hand out the
+ * recovery codes and end the other logins. The password, so a borrowed session cannot lock the
+ * owner of the account out with an app of its own.
+ */
+export async function confirmEnrolment(deps: TeamDeps, actor: Actor, code: string, password: string, address: string): Promise<ConfirmedEnrolment> {
   const member = ownMember(actor);
   const key = requireKey(deps);
   const keys = { email: member.email, address };
-  if (await isRateLimited(deps, keys)) throw new TeamError(TEAM_MESSAGES.rateLimited);
+  await confirmPassword(deps, member, password, address);
   const record = await deps.store.twoFactor.find(member.id);
   if (record === null || record.enabledAt !== null) throw new TeamError(TEAM_MESSAGES.twoFactorNotStarted);
   const step = matchingStep(openSecret(record.sealedSecret, key, sealPurpose(member.id)), normalCode(code), deps.now());

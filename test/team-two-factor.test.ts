@@ -31,7 +31,7 @@ describe("two-factor", () => {
   /** Turns two-factor on for the reviewer: the key and the recovery codes. */
   async function enrolReviewer(): Promise<{ readonly secret: string; readonly codes: readonly string[] }> {
     const { secret } = await beginEnrolment(ctx.deps, asMember(reviewer));
-    const { recoveryCodes } = await confirmEnrolment(ctx.deps, asMember(reviewer), codeNow(secret), ADDRESS);
+    const { recoveryCodes } = await confirmEnrolment(ctx.deps, asMember(reviewer), codeNow(secret), REVIEWER.password, ADDRESS);
     ctx.clock.advance(STEP_MS);
     return { secret, codes: recoveryCodes };
   }
@@ -47,10 +47,13 @@ describe("two-factor", () => {
     expect(uri).toContain(`secret=${secret}`);
     expect(uri).toContain(encodeURIComponent(REVIEWER.email));
     expect((await twoFactorStatus(ctx.deps, reviewer.id)).isOn).toBe(false);
-    await expect(confirmEnrolment(ctx.deps, asMember(reviewer), "000000", ADDRESS)).rejects.toThrow(TEAM_MESSAGES.enrolCode);
+    await expect(confirmEnrolment(ctx.deps, asMember(reviewer), "000000", REVIEWER.password, ADDRESS)).rejects.toThrow(TEAM_MESSAGES.enrolCode);
+    await expect(confirmEnrolment(ctx.deps, asMember(reviewer), codeNow(secret), "a borrowed session's guess", ADDRESS)).rejects.toThrow(TEAM_MESSAGES.wrongPassword);
+    expect((await twoFactorStatus(ctx.deps, reviewer.id)).isOn).toBe(false);
     const other = await logIn(ctx.deps, { email: REVIEWER.email, password: REVIEWER.password, address: ADDRESS });
-    const done = await confirmEnrolment(ctx.deps, asMember(reviewer), codeNow(secret), ADDRESS);
+    const done = await confirmEnrolment(ctx.deps, asMember(reviewer), codeNow(secret), REVIEWER.password, ADDRESS);
     expect(done.recoveryCodes).toHaveLength(RECOVERY_CODE_COUNT);
+    for (const code of done.recoveryCodes) expect(code).toMatch(/^[a-z2-7]{4}-[a-z2-7]{4}-[a-z2-7]{4}-[a-z2-7]{4}$/);
     expect(new Set(done.recoveryCodes).size).toBe(RECOVERY_CODE_COUNT);
     expect(await twoFactorStatus(ctx.deps, reviewer.id)).toEqual({ isOn: true, recoveryCodesLeft: RECOVERY_CODE_COUNT, isAvailable: true });
     expect(await actorOf(ctx.deps, other.ok ? other.cookie : undefined)).toBeNull();
@@ -111,7 +114,7 @@ describe("two-factor", () => {
     const keyless = { ...ctx.deps, secretKey: undefined };
     const [first = "", second = ""] = codes;
     const login = async (code: string) => logInWithCode(keyless, { challenge: await challengeOf(REVIEWER.email, REVIEWER.password), code, address: ADDRESS });
-    expect(await login(first.toUpperCase().replace("-", " "))).toMatchObject({ ok: true, factor: "recovery-code" });
+    expect(await login(first.toUpperCase().replaceAll("-", " "))).toMatchObject({ ok: true, factor: "recovery-code" });
     expect(await login(first)).toEqual({ ok: false, reason: "wrong-code" });
     expect(await login(codeNow(secret))).toEqual({ ok: false, reason: "wrong-code" });
     expect(await login(second)).toMatchObject({ ok: true });
@@ -121,7 +124,7 @@ describe("two-factor", () => {
   it("does not let another member's recovery code in", async () => {
     const { codes } = await enrolReviewer();
     const { secret } = await beginEnrolment(ctx.deps, asMember);
-    await confirmEnrolment(ctx.deps, asMember, codeNow(secret), ADDRESS);
+    await confirmEnrolment(ctx.deps, asMember, codeNow(secret), OWNER.password, ADDRESS);
     ctx.clock.advance(STEP_MS);
     expect(await logInWithCode(ctx.deps, { challenge: await challengeOf(OWNER.email, OWNER.password), code: codes[0] ?? "", address: ADDRESS })).toEqual({ ok: false, reason: "wrong-code" });
   });
@@ -184,7 +187,7 @@ describe("two-factor over a day", () => {
   it("stops taking codes after ten wrong ones in a day, also across 15 minute windows, until a day has passed", async () => {
     const reviewer = await addActiveMember(ctx.deps, REVIEWER);
     const { secret } = await beginEnrolment(ctx.deps, asMember(reviewer));
-    await confirmEnrolment(ctx.deps, asMember(reviewer), totpCode(secret, stepAt(ctx.clock.now())), ADDRESS);
+    await confirmEnrolment(ctx.deps, asMember(reviewer), totpCode(secret, stepAt(ctx.clock.now())), REVIEWER.password, ADDRESS);
     const challenge = async () => {
       const outcome = await logIn(ctx.deps, { email: REVIEWER.email, password: REVIEWER.password, address: ADDRESS });
       return !outcome.ok && outcome.reason === "code-needed" ? outcome.challenge : "";
