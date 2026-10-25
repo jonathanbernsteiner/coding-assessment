@@ -16,14 +16,14 @@ interface ChangeRoleDialogProps {
 
 const ROLE_OPTIONS = TEAM_ROLES.map((role) => ({ value: role, label: ROLE_LABELS[role] }));
 
-/** Change role: the custom Select Owner / Reviewer, Cancel and Save. The team always keeps an owner (lib/team/members.ts). */
+/** Change role: the custom Select Owner / Reviewer, Cancel and Save, which stays off until another role is picked (P3-14). The team always keeps an owner (lib/team/members.ts). */
 export function ChangeRoleDialog({ member, onDone, onClose }: ChangeRoleDialogProps) {
   const [error, setError] = useState<string | null>(null);
+  const [role, setRole] = useState<string>(member.role);
   const [isPending, startChange] = useTransition();
 
   const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    const role = new FormData(event.currentTarget).get("role");
     startChange(async () => {
       setError(null);
       const result = await changeRoleAction(member.id, role);
@@ -36,12 +36,12 @@ export function ChangeRoleDialog({ member, onDone, onClose }: ChangeRoleDialogPr
     <Dialog title={TEAM_TEXT.changeRoleTitle(member.name)} description={TEAM_TEXT.roleHint} onClose={onClose} size="sm">
       <form className="team-form" onSubmit={submit}>
         <Field label={TEAM_TEXT.role}>
-          <Select name="role" aria-label={TEAM_TEXT.role} defaultValue={member.role} options={ROLE_OPTIONS} />
+          <Select name="role" aria-label={TEAM_TEXT.role} value={role} options={ROLE_OPTIONS} onChange={(event) => setRole(event.target.value)} />
         </Field>
         {error === null ? null : <p className="error" role="alert">{error}</p>}
         <DialogFooter>
           <Button variant="ghost" onClick={onClose}>{TEAM_TEXT.cancel}</Button>
-          <Button type="submit" variant="primary" isBusy={isPending}>{isPending ? TEAM_TEXT.saving : TEAM_TEXT.saveRole}</Button>
+          <Button type="submit" variant="primary" isBusy={isPending} disabled={role === member.role}>{isPending ? TEAM_TEXT.saving : TEAM_TEXT.saveRole}</Button>
         </DialogFooter>
       </form>
     </Dialog>

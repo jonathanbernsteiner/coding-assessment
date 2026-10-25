@@ -7,6 +7,7 @@ import { ConfigRow, ReadOnlyValue, SettingsCard } from "../../admin/settings/set
 import { Button } from "../../admin/ui/button.tsx";
 import { Input, Select } from "../../admin/ui/field.tsx";
 import { CalmLine, type SaveStatus, StatusLine } from "../status-lines.tsx";
+import { useUnsavedGuard } from "../use-unsaved-guard.ts";
 import { SETTINGS_TEXT } from "../texts.ts";
 
 interface OrganisationFormProps {
@@ -32,6 +33,7 @@ export function OrganisationForm({ saved, canEdit }: OrganisationFormProps) {
   const [isPending, startSave] = useTransition();
   const problems = organisationFieldProblems(values);
   const isDirty = !isSame(values, stored);
+  useUnsavedGuard(canEdit && isDirty, TEXT.leave);
 
   const change = (next: Partial<OrganisationSettings>) => {
     setValues((current) => ({ ...current, ...next }));
