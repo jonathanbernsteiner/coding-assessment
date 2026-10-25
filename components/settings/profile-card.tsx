@@ -6,7 +6,7 @@ import { initialsOf } from "../admin/shell/sidebar-user.tsx";
 import { Button } from "../admin/ui/button.tsx";
 import { Card } from "../admin/ui/card.tsx";
 import { Field, Input } from "../admin/ui/field.tsx";
-import { joinName } from "../../lib/team/profile.ts";
+import { joinName } from "../../lib/team/names.ts";
 import { MAX_MEMBER_NAME_LENGTH } from "../../lib/team/schema.ts";
 import { CalmLine, type SaveStatus, StatusLine } from "./status-lines.tsx";
 import { SETTINGS_TEXT } from "./texts.ts";

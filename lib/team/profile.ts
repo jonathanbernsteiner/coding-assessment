@@ -9,20 +9,9 @@ import { hashPassword, verifyPassword } from "./password.ts";
 import type { Actor, TeamMember } from "./schema.ts";
 import { startSession } from "./session.ts";
 import { MemberExistsError } from "./store.ts";
+import { joinName, type SplitName, splitName } from "./names.ts";
 
-export interface SplitName {
-  readonly firstName: string;
-  readonly lastName: string;
-}
-
-/** "Max von Berg" → "Max von" and "Berg": the last word is the last name, the rest the first. */
-export function splitName(name: string): SplitName {
-  const words = name.trim().split(/\s+/).filter((word) => word !== "");
-  if (words.length <= 1) return { firstName: words[0] ?? "", lastName: "" };
-  return { firstName: words.slice(0, -1).join(" "), lastName: words[words.length - 1] ?? "" };
-}
-
-export const joinName = ({ firstName, lastName }: SplitName): string => `${firstName} ${lastName}`.trim();
+export { joinName, type SplitName, splitName };
 
 /** The logged-in member, or the message that the shared login has no profile to change. */
 function ownMember(actor: Actor): TeamMember {
