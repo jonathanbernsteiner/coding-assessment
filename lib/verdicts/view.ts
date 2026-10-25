@@ -1,14 +1,14 @@
 /** The reviewers' notes as the review page's Feedback panel lists them. Pure. */
 import type { Actor } from "../history/actor.ts";
 import { formatShortDateTime } from "../submissions/format.ts";
-import { initialsOf } from "../submissions/reviewers.ts";
+import { initialsOf } from "../team/display-name.ts";
 import { canEdit } from "./rules.ts";
 import { VERDICT_LABELS, type Verdict } from "./schema.ts";
 
 export interface NoteView {
   readonly reviewerId: string;
   readonly name: string;
-  /** What the round avatar shows: "AL" for Ada Lovelace. */
+  /** What the round avatar shows: the member's display name ("JB"), else the initials of the name. */
   readonly initials: string;
   readonly text: string;
   /** When it was written or last changed: "Oct 23, 2:45 PM PDT". */
@@ -23,12 +23,12 @@ export interface NoteView {
 
 const newestFirst = (a: Verdict, b: Verdict) => Date.parse(b.updatedAt) - Date.parse(a.updatedAt);
 
-/** Every note, newest first; old verdict rows show as notes with their Yes or No beside them. */
-export function noteViews(notes: readonly Verdict[], reviewer: Actor | null): readonly NoteView[] {
+/** Every note, newest first; old verdict rows show as notes with their Yes or No beside them. `displayNames` by member id (lib/team/display-name.ts displayNamesById). */
+export function noteViews(notes: readonly Verdict[], reviewer: Actor | null, displayNames: ReadonlyMap<string, string> = new Map()): readonly NoteView[] {
   return notes.toSorted(newestFirst).map((note) => ({
     reviewerId: note.reviewer.id,
     name: note.reviewer.name,
-    initials: initialsOf(note.reviewer.name),
+    initials: displayNames.get(note.reviewer.id) ?? initialsOf(note.reviewer.name),
     text: note.note,
     when: formatShortDateTime(note.updatedAt),
     at: note.updatedAt,

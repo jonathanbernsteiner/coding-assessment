@@ -9,6 +9,9 @@ import { hasStatus, type Invite } from "../invite/schema.ts";
 import { logError } from "../log.ts";
 import { reviewRepo, submittedTexts } from "../server/review-page.ts";
 import { loadSubmissionRows } from "../server/submissions-page.ts";
+import { teamDeps } from "../server/team-context.ts";
+import { displayNamesById } from "../team/display-name.ts";
+import { listTeam } from "../team/members.ts";
 import type { SubmittedRepo } from "../services/submitted-files.ts";
 import { ARTIFACT_NAMES, artifactKeyOf } from "../storage/artifact-store.ts";
 import type { Stores } from "../storage/stores.ts";
@@ -33,6 +36,8 @@ export interface ReviewHead {
   readonly bootedAt: string | null;
   /** Null until the walkthrough started. */
   readonly answers: AnswerCount | null;
+  /** Each team member's avatar text by id (lib/team/display-name.ts): the notes' avatars. */
+  readonly displayNames: ReadonlyMap<string, string>;
 }
 
 export interface ReviewWork {
@@ -58,13 +63,14 @@ const earliestBoot = (events: readonly InviteEvent[]) =>
 
 /** The head: quick reads only, so the name, status and panel show before the repo is opened. */
 export async function loadReviewHead(stores: Stores, invite: Invite, context: ListContext, hrefOf: (reviewId: string, list: ReviewList) => string, now: Date): Promise<ReviewHead> {
-  const [record, notes, events, challenge, decisions, rows] = await Promise.all([
+  const [record, notes, events, challenge, decisions, rows, team] = await Promise.all([
     stores.transcripts.get(invite.token),
     stores.verdicts.listByToken(invite.token),
     stores.events.listByToken(invite.token),
     stores.challenges.get(invite.challengeId),
     decisionsByToken(stores.decisions),
     loadSubmissionRows(now),
+    listTeam(teamDeps()),
   ]);
   const hasWalkthrough = hasStatus(invite, "submitted") && invite.state.walkthrough !== null;
   return {
@@ -76,6 +82,7 @@ export async function loadReviewHead(stores: Stores, invite: Invite, context: Li
     walk: reviewWalk(rows, context, reviewIdFor(invite.token), now, hrefOf),
     bootedAt: earliestBoot(events),
     answers: hasWalkthrough ? walkthroughAnswers(invite, challenge.questions.length) : null,
+    displayNames: displayNamesById(team),
   };
 }
 
