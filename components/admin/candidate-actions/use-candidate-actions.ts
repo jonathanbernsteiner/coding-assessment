@@ -36,7 +36,8 @@ export function useCandidateActions(card: CandidateCard) {
         return;
       }
       const result = await resendAction(card.token);
-      setToast(result.ok ? { title: ACTIONS_TEXT.resend.sent, detail: ACTIONS_TEXT.resend.resent(card.email) } : { title: result.message, tone: "danger" });
+      const detail = card.emailedAt === null ? ACTIONS_TEXT.resend.sentFirst(card.email) : ACTIONS_TEXT.resend.resent(card.email);
+      setToast(result.ok ? { title: ACTIONS_TEXT.resend.sent, detail } : { title: result.message, tone: "danger" });
       if (result.ok) router.refresh();
     });
 

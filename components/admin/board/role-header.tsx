@@ -7,7 +7,7 @@ import { ROLE_TEXT } from "../roles/texts.ts";
 import { Button, ButtonLink } from "../ui/button.tsx";
 import { Chip } from "../ui/chip.tsx";
 import { SettingsIcon } from "../ui/icons.tsx";
-import { MapPinIcon, UserPlusIcon } from "./board-icons.tsx";
+import { ClockIcon, MapPinIcon, UserPlusIcon, UsersIcon } from "./board-icons.tsx";
 
 export interface RoleHeaderView {
   readonly title: string;
@@ -55,15 +55,14 @@ export function RoleHeader({ role, rolesHref, settingsHref, onInvite, onBulkUplo
   );
 }
 
-/** The role's facts as chips: each location with a pin, employment type, team. */
 export function RoleChips({ role }: { readonly role: RoleHeaderView }) {
   return (
     <span className="role-chips">
       {role.locations.map((place) => (
-        <Chip key={place} icon={<MapPinIcon />}>{place}</Chip>
+        <Chip key={place} icon={<MapPinIcon />} title={ROLE_TEXT.location}>{place}</Chip>
       ))}
-      <Chip>{role.employmentType}</Chip>
-      <Chip>{role.team}</Chip>
+      <Chip icon={<ClockIcon />} title={ROLE_TEXT.employmentType}>{role.employmentType}</Chip>
+      <Chip icon={<UsersIcon />} title={ROLE_TEXT.team}>{role.team}</Chip>
     </span>
   );
 }

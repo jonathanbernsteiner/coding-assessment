@@ -6,7 +6,6 @@ import type { Board } from "../../../lib/admin/board.ts";
 import { boardFilterOf, type FilterOption, type FilterSelection, filterColumns, filterGroupsOf } from "../../../lib/admin/board-filter.ts";
 import { settingsPathOf } from "../../../lib/challenges/roles.ts";
 import type { ChallengeChoice } from "../../../lib/challenges/schema.ts";
-import { DEFAULT_QUERY, submissionsHref } from "../../../lib/submissions/params.ts";
 import { AwaitingInvite } from "../candidate-actions/awaiting-invite.tsx";
 import { BulkUploadDialog } from "../candidate-actions/bulk-upload-dialog.tsx";
 import { pendingCandidatesOf, RemindAllDialog } from "../candidate-actions/remind-all-dialog.tsx";
@@ -69,7 +68,7 @@ export function RoleBoard({ role, rolesHref, rolePath, board, isMailReady, chall
             <BoardColumn
               key={column.status}
               column={column}
-              viewAllHref={column.status === "not_started" ? null : submissionsHref({ ...DEFAULT_QUERY, tile: column.status })}
+              viewAllHref={column.viewAllHref}
               onRemindAll={column.status === "not_started" && isMailReady && pending.length > 0 ? () => setOpen("remind") : null}
             />
           ))}
