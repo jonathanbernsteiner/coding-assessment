@@ -1,0 +1,31 @@
+/* Forgot password, the login's code step and two-factor (Security card, its dialogs). Values from app/tokens.css. */
+
+/* A quiet text link under the login form, white on the blue page */
+.team-auth-link {
+  justify-self: center; background: none; border: 0; padding: 0; font: inherit; font-size: var(--text-sm);
+  color: var(--color-text-muted); text-decoration: underline; text-underline-offset: 2px; cursor: pointer;
+}
+.admin-bare .team-auth-link { color: rgb(255 255 255 / 0.85); }
+.team-auth-link:hover { color: inherit; }
+.team-auth-link:disabled { opacity: 0.6; cursor: default; }
+
+/* The two-factor row of the Security card: the label, then its state on the right */
+.security-row-state { margin-left: auto; color: var(--color-text-muted); font-size: var(--text-sm); }
+.security-row-note { color: var(--color-text-muted); font-size: var(--text-xs); margin: 0; padding: 0 var(--space-1); }
+
+/* Enrolment: the QR code beside the setup key */
+.two-factor-setup { display: grid; grid-template-columns: auto 1fr; gap: var(--space-4); align-items: center; }
+.two-factor-qr { width: 168px; height: 168px; border: 1px solid var(--color-border); border-radius: var(--radius-xs); background: #fff; }
+.two-factor-key { display: grid; gap: var(--space-2); min-width: 0; }
+.two-factor-key code { font-family: var(--font-geist-mono), monospace; font-size: var(--text-sm); overflow-wrap: anywhere; letter-spacing: 0.04em; }
+.two-factor-codes {
+  list-style: none; margin: 0; padding: var(--space-3); display: grid; grid-template-columns: repeat(2, 1fr); gap: var(--space-2) var(--space-4);
+  border: 1px solid var(--color-border); border-radius: var(--radius-xs); background: var(--color-surface-subtle);
+  font-family: var(--font-geist-mono), monospace; font-size: var(--text-sm);
+}
+@media (max-width: 480px) {
+  .two-factor-setup { grid-template-columns: 1fr; justify-items: center; }
+}
+
+/* Settings > Team: the small 2FA mark beside a name */
+.team-two-factor { color: var(--color-success); font-size: var(--text-3xs); font-weight: var(--weight-semibold); letter-spacing: 0.04em; }

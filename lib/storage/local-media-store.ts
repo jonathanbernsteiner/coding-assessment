@@ -57,7 +57,5 @@ export function createLocalMediaStore(dataDir: string): MediaStore {
       await rm(join(root, token), { recursive: true, force: true });
     },
 
-    // The reviewer route streams local files with byte ranges itself.
-    playbackUrl: async () => null,
   };
 }

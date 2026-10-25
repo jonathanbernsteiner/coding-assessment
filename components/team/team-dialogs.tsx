@@ -1,11 +1,12 @@
 "use client";
 
-import { removeMemberAction, revokeInvitationAction } from "../../app/r/settings/team/actions.ts";
+import { removeMemberAction, resetTwoFactorAction, revokeInvitationAction } from "../../app/r/settings/team/actions.ts";
 import { ChangeRoleDialog } from "./change-role-dialog.tsx";
 import { ConfirmDialog } from "./confirm-dialog.tsx";
 import { InviteDialog } from "./invite-dialog.tsx";
 import { LinkDialog, type ShownLink } from "./link-dialog.tsx";
 import type { TeamRowData } from "./team-rows.tsx";
+import { TWO_FACTOR_TEXT } from "./security-texts.ts";
 import { TEAM_TEXT } from "./texts.ts";
 
 type Person = { readonly id: string; readonly name: string };
@@ -15,6 +16,7 @@ export type OpenDialog =
   | { readonly kind: "link"; readonly link: ShownLink }
   | { readonly kind: "role"; readonly member: TeamRowData }
   | { readonly kind: "remove"; readonly member: Person }
+  | { readonly kind: "two-factor"; readonly member: Person }
   | { readonly kind: "revoke"; readonly invitation: Person }
   | null;
 
@@ -45,6 +47,9 @@ export function TeamDialogs({ open, isMailReady, onOpen, onNotice }: TeamDialogs
   }
   if (open.kind === "link") return <LinkDialog link={open.link} isMailReady={isMailReady} onClose={close} />;
   if (open.kind === "role") return <ChangeRoleDialog member={open.member} onDone={done} onClose={close} />;
+  if (open.kind === "two-factor") {
+    return <ConfirmDialog title={TWO_FACTOR_TEXT.resetTitle(open.member.name)} text={TWO_FACTOR_TEXT.resetText} action={TWO_FACTOR_TEXT.reset} run={() => resetTwoFactorAction(open.member.id)} onDone={done} onClose={close} />;
+  }
   if (open.kind === "remove") {
     return <ConfirmDialog title={TEAM_TEXT.removeTitle(open.member.name)} text={TEAM_TEXT.removeText} action={TEAM_TEXT.remove} run={() => removeMemberAction(open.member.id)} onDone={done} onClose={close} />;
   }

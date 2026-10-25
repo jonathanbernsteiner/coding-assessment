@@ -117,6 +117,5 @@ export function createSupabaseMediaStore(bucket: Bucket): MediaStore {
     read: async (key) => bucket.get(pathOf(key)),
     stream: async (key, range) => bucket.readRange(pathOf(key), range),
     deleteAll: async (token) => bucket.removeAll(`${MEDIA}/${checkedToken(token)}/`),
-    playbackUrl: async (key, expiresInSeconds) => bucket.signedUrl(pathOf(key), expiresInSeconds),
   };
 }

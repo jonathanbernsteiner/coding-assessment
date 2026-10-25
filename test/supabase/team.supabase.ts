@@ -107,7 +107,7 @@ describe("team flows on Supabase", () => {
     const done = await completeSetup(deps, token, "a supabase passphrase");
     expect(done?.member).toMatchObject({ id: added.id, role: "reviewer" });
     expect(await completeSetup(deps, token, "a second passphrase")).toBeNull();
-    expect(await actorOf(deps, done?.cookie)).toMatchObject({ kind: "member", member: { id: added.id } });
+    expect(await actorOf(deps, done?.login.kind === "session" ? done.login.cookie : undefined)).toMatchObject({ kind: "member", member: { id: added.id } });
 
     expect(await logIn(deps, { email, password: "wrong", address: "203.0.113.9" })).toEqual({ ok: false, reason: "failed" });
     const login = await logIn(deps, { email, password: "a supabase passphrase", address: "203.0.113.9" });

@@ -1,10 +1,13 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { z } from "zod";
 import { createServiceClient, isUniqueViolation, supabaseError, type SupabaseOptions } from "../../storage/supabase/client.ts";
+import { failIf, rowOf, rowsOf } from "./supabase-rows.ts";
+import { supabaseChallenges, supabaseEmailChanges, supabaseTwoFactor } from "./supabase-two-factor.ts";
 import { type MemberChanges, storedLinkSchema, storedSessionSchema, teamMemberSchema, type TeamMember } from "../schema.ts";
 import { type AttemptStore, type LinkStore, MemberExistsError, type MemberStore, type SessionStore, type TeamStore } from "../store.ts";
 
-export const TEAM_TABLES = ["team_members", "team_sessions", "team_links", "team_login_failures"] as const;
+/** Referenced tables first. The last four came with two-factor (supabase/migrations/20261026030000_team_login_security.sql). */
+export const TEAM_TABLES = ["team_members", "team_sessions", "team_links", "team_login_failures", "team_two_factor", "team_recovery_codes", "team_login_challenges", "team_email_changes"] as const;
 type TeamTable = (typeof TEAM_TABLES)[number];
 
 /** Postgres hands back timestamptz as `2026-10-23T19:36:00.123+00:00`; the schemas want ISO with Z. */
@@ -51,25 +54,6 @@ function memberChangesRow(changes: MemberChanges): Record<string, string | null>
   };
 }
 
-type SupabaseFailure = { readonly message: string } | null;
-
-/** Throws with the step on a Supabase error. */
-function failIf(step: string, error: SupabaseFailure): void {
-  if (error !== null) throw supabaseError(step, error);
-}
-
-/** The rows a select (or a write with .select()) returned. */
-function rowsOf<T>(step: string, { data, error }: { readonly data: T[] | null; readonly error: SupabaseFailure }): T[] {
-  failIf(step, error);
-  if (data === null) throw new Error(`${step}: no rows came back`);
-  return data;
-}
-
-/** The one row a .maybeSingle() read returned, or null. */
-function rowOf<T>(step: string, { data, error }: { readonly data: T | null; readonly error: SupabaseFailure }): T | null {
-  failIf(step, error);
-  return data;
-}
 
 function supabaseMembers(client: SupabaseClient, table: string): MemberStore {
   const findBy = async (column: "id" | "email", value: string) => {
@@ -168,5 +152,8 @@ export function createSupabaseTeamStore(options: SupabaseOptions): TeamStore {
     sessions: supabaseSessions(client, name("team_sessions"), name("team_members")),
     links: supabaseLinks(client, name("team_links")),
     attempts: supabaseAttempts(client, name("team_login_failures")),
+    twoFactor: supabaseTwoFactor(client, name("team_two_factor"), name("team_recovery_codes")),
+    challenges: supabaseChallenges(client, name("team_login_challenges")),
+    emailChanges: supabaseEmailChanges(client, name("team_email_changes")),
   };
 }

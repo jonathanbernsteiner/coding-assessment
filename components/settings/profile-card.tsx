@@ -10,6 +10,7 @@ import { ConfigRow, SettingsCard } from "../admin/settings/settings-rows.tsx";
 import { Button } from "../admin/ui/button.tsx";
 import { Input } from "../admin/ui/field.tsx";
 import { CalmLine, type SaveStatus, StatusLine } from "./status-lines.tsx";
+import { EMAIL_CHANGE_TEXT } from "../team/security-texts.ts";
 import { SETTINGS_TEXT } from "./texts.ts";
 
 export interface ProfileValues {
@@ -31,6 +32,9 @@ const FIELDS = ["displayName", "firstName", "lastName", "email"] as const;
 
 const isSame = (a: ProfileValues, b: ProfileValues) => FIELDS.every((field) => a[field] === b[field]);
 
+/** After Save: the new email waits for its link, or changed at once (the other logins ended), or only the rest changed. */
+const savedLine = (pendingEmail: string | null, isNewEmail: boolean) => (pendingEmail !== null ? EMAIL_CHANGE_TEXT.pending(pendingEmail) : isNewEmail ? EMAIL_CHANGE_TEXT.changed : TEXT.profileSaved);
+
 /** What the display name box shows: the chosen one, or the initials of the name as typed so far (prefilled, it follows the name). */
 const shownDisplayName = (values: ProfileValues) => values.displayName ?? initialsOf(joinName(values));
 
@@ -47,6 +51,9 @@ export function ProfileCard({ profile, isLocked }: ProfileCardProps) {
   const [isPending, startSave] = useTransition();
   const problem = displayNameProblem(values);
   const isDirty = !isSame(values, saved);
+  // A new login email needs the current password (lib/team/email-change.ts): whoever holds the email can reset the password.
+  const isNewEmail = values.email.trim().toLowerCase() !== saved.email;
+  const [currentPassword, setCurrentPassword] = useState("");
 
   const change = (next: Partial<ProfileValues>) => {
     setValues((current) => ({ ...current, ...next }));
@@ -55,12 +62,13 @@ export function ProfileCard({ profile, isLocked }: ProfileCardProps) {
   const save = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     startSave(async () => {
-      const result = await saveProfileAction({ ...values, displayName: shownDisplayName(values) });
+      const result = await saveProfileAction({ ...values, displayName: shownDisplayName(values), ...(isNewEmail ? { currentPassword } : {}) });
       if (!result.ok) return setStatus({ isOk: false, message: result.message });
-      const next = { ...values, displayName: result.displayName };
+      const next = { ...values, displayName: result.displayName, email: result.email };
       setSaved(next);
       setValues(next);
-      setStatus({ isOk: true, message: TEXT.profileSaved });
+      setCurrentPassword("");
+      setStatus({ isOk: true, message: savedLine(result.pendingEmail, isNewEmail) });
     });
   };
 
@@ -91,6 +99,11 @@ export function ProfileCard({ profile, isLocked }: ProfileCardProps) {
           <ConfigRow label={TEXT.contactEmail} hint={TEXT.contactEmailHint}>
             <Input aria-label={TEXT.contactEmail} name="email" type="email" value={values.email} autoComplete="email" onChange={(event) => change({ email: event.target.value })} />
           </ConfigRow>
+          {isNewEmail && !isLocked ? (
+            <ConfigRow label={TEXT.currentPassword} hint={TEXT.emailPasswordHint}>
+              <Input aria-label={TEXT.currentPassword} name="currentPassword" type="password" value={currentPassword} autoComplete="current-password" onChange={(event) => setCurrentPassword(event.target.value)} />
+            </ConfigRow>
+          ) : null}
         </SettingsCard>
         {isLocked ? null : (
           <div className="dx-settings-actions">

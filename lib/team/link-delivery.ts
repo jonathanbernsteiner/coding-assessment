@@ -1,7 +1,6 @@
 /**
- * How a setup or reset link reaches the teammate. With email set up (RESEND_API_KEY and
- * INVITE_FROM) a sender built on lib/mail's Mailer emails the link and answers "email"; otherwise,
- * or when sending fails, the owner gets the link to copy and send privately ("copy").
+ * How a setup or reset link reaches the teammate. With email set up (RESEND_API_KEY and INVITE_FROM) a
+ * sender built on lib/mail's Mailer emails the link and answers "email"
  */
 import { logError } from "../log.ts";
 import type { Mailer, MailMessage } from "../mail/mailer.ts";
@@ -27,7 +26,7 @@ export function emailLinkSender(mailer: Mailer, email: LinkEmail): LinkSender {
       await mailer.send(email(member, link));
       return { method: "email", to: member.email, expiresAt: link.expiresAt };
     } catch (error: unknown) {
-      logError(`Email the ${link.purpose} link to ${member.email}`, error);
+      logError(`Email the ${link.purpose} link to member ${member.id}`, error);
       return { method: "copy", url: link.url, expiresAt: link.expiresAt, problem: TEAM_MESSAGES.mailFailed };
     }
   };

@@ -49,9 +49,4 @@ export interface MediaStore {
   stream(key: string, range: ByteRange): Promise<ReadableStream<Uint8Array> | null>;
   /** Removes every media file of an invite. Safe when there is none. */
   deleteAll(token: string): Promise<void>;
-  /**
-   * A short-lived URL a browser can play the file from directly. Null when this store has no
-   * such URLs (the local folder): the caller streams the bytes itself.
-   */
-  playbackUrl(key: string, expiresInSeconds: number): Promise<string | null>;
 }

@@ -1,4 +1,5 @@
 import type { NextConfig } from "next";
+import { securityHeaders } from "./lib/server/security-headers.ts";
 
 /** Every starter file. Turbopack's trace leaves out dot folders (.github) even when a pattern names them. */
 const STARTER_FILES = ["./challenges/*/starter/**/*"];
@@ -19,7 +20,13 @@ const nextConfig: NextConfig = {
   redirects: async () => [
     { source: "/r/challenges", destination: "/r/assessments", permanent: true },
     { source: "/r/challenges/:path*", destination: "/r/assessments/:path*", permanent: true },
+    { source: "/r", destination: "/r/submissions", permanent: false },
   ],
+  // CSP, HSTS, framing, referrer, permissions and robots headers on every response (lib/server/security-headers.ts).
+  async headers() {
+    const options = { isDev: process.env.NODE_ENV === "development", isPreview: process.env.VERCEL_ENV === "preview", supabaseUrl: process.env.SUPABASE_URL };
+    return [{ source: "/:path*", headers: [...securityHeaders(options)] }];
+  },
 };
 
 export default nextConfig;

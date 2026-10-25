@@ -58,6 +58,33 @@ export const storedLinkSchema = z.object({
 });
 export type StoredLink = z.infer<typeof storedLinkSchema>;
 
+const sha256Hex = z.string().regex(/^[0-9a-f]{64}$/);
+
+/** A member's two-factor app (lib/team/two-factor.ts). One per member; none means two-factor is off. */
+export const storedTwoFactorSchema = z.object({
+  memberId: memberIdSchema,
+  /** The TOTP key, sealed with SETTINGS_ENCRYPTION_KEY (lib/settings/secret-box.ts): the database alone cannot make codes. */
+  sealedSecret: z.string().min(1),
+  /** Null while enrolment waits for the first code from the app. */
+  enabledAt: isoDate.nullable(),
+  /** The newest 30 second step a code was accepted for, so one code never works twice. */
+  lastStep: z.number().int().nonnegative().nullable(),
+  createdAt: isoDate,
+});
+export type StoredTwoFactor = z.infer<typeof storedTwoFactorSchema>;
+
+/** One recovery code, stored as its SHA-256 only; used once. */
+export const storedRecoveryCodeSchema = z.object({ codeHash: sha256Hex, memberId: memberIdSchema, usedAt: isoDate.nullable() });
+export type StoredRecoveryCode = z.infer<typeof storedRecoveryCodeSchema>;
+
+/** A login half done: the password matched, the code from the app is still to come. The cookie holds the token. */
+export const storedLoginChallengeSchema = z.object({ tokenHash: sha256Hex, memberId: memberIdSchema, createdAt: isoDate, expiresAt: isoDate });
+export type StoredLoginChallenge = z.infer<typeof storedLoginChallengeSchema>;
+
+/** A login email change waiting for the new address to confirm it (lib/team/email-change.ts). The link holds the token. */
+export const storedEmailChangeSchema = z.object({ tokenHash: sha256Hex, memberId: memberIdSchema, newEmail: memberEmailSchema, createdAt: isoDate, expiresAt: isoDate });
+export type StoredEmailChange = z.infer<typeof storedEmailChangeSchema>;
+
 /** Who is behind a request: a team member, or the shared REVIEWER_PASSWORD while no owner can log in yet. */
 export type Actor =
   | { readonly kind: "member"; readonly member: TeamMember }

@@ -1,11 +1,15 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useActionState, useEffect } from "react";
+import { useActionState, useEffect, useState } from "react";
 import { logInAction } from "../../app/r/login/actions.ts";
 import type { FormState } from "../../lib/team/forms.ts";
+import { FORGOT_PASSWORD_PATH } from "../../lib/team/auth-paths.ts";
 import { Button } from "../admin/ui/button.tsx";
 import { Field, Input } from "../admin/ui/field.tsx";
+import { LoginCodeForm } from "./login-code-form.tsx";
+import { FORGOT_TEXT } from "./security-texts.ts";
 import { TEAM_TEXT } from "./texts.ts";
 
 interface LoginFormProps {
@@ -13,18 +17,25 @@ interface LoginFormProps {
   readonly next: string;
   /** Email may stay empty for the shared password while no owner has one. */
   readonly isBreakGlassOpen: boolean;
+  /** A two-factor login is under way (its cookie is live): open on the code step. */
+  readonly isCodeStep: boolean;
 }
 
 const INITIAL: FormState = { error: null };
 
-/** Email and password; the server answers one message for every wrong combination. */
-export function LoginForm({ next, isBreakGlassOpen }: LoginFormProps) {
+/** Email and password, then the two-factor code when it is on; the server answers one message for every wrong combination. */
+export function LoginForm({ next, isBreakGlassOpen, isCodeStep }: LoginFormProps) {
   const [state, action, isPending] = useActionState(logInAction, INITIAL);
+  const [isAskingCode, setAskingCode] = useState(isCodeStep);
   const router = useRouter();
-  const { redirectTo } = state;
+  const { redirectTo, step } = state;
   useEffect(() => {
     if (redirectTo !== undefined) router.replace(redirectTo);
   }, [redirectTo, router]);
+  useEffect(() => {
+    if (step === "code") setAskingCode(true);
+  }, [step]);
+  if (isAskingCode) return <LoginCodeForm next={next} onStartOver={() => setAskingCode(false)} />;
   return (
     <form className="ui-card team-auth-card" action={action}>
       <h1 className="team-auth-title">{TEAM_TEXT.loginTitle}</h1>
@@ -38,6 +49,7 @@ export function LoginForm({ next, isBreakGlassOpen }: LoginFormProps) {
       {isBreakGlassOpen ? <p className="team-hint">{TEAM_TEXT.breakGlass}</p> : null}
       {state.error === null ? null : <p className="error" role="alert">{state.error}</p>}
       <Button type="submit" variant="primary" isBusy={isPending}>{isPending ? TEAM_TEXT.loggingIn : TEAM_TEXT.logIn}</Button>
+      <Link className="team-auth-link" href={FORGOT_PASSWORD_PATH}>{FORGOT_TEXT.link}</Link>
     </form>
   );
 }
