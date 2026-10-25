@@ -8,7 +8,7 @@ export function newInviteToken(): string {
 }
 
 /** A fresh invite: not started, deadline the challenge's deadlineDays out at 11:59 PM PT. */
-export function buildInvite(input: NewInviteInput, challenge: Pick<Challenge, "deadlineDays">, now: Date, token: string = newInviteToken()): Invite {
+export function buildInvite(input: NewInviteInput, challenge: Pick<Challenge, "deadlineDays"> & Partial<Pick<Challenge, "desktopEditors">>, now: Date, token: string = newInviteToken()): Invite {
   return {
     token,
     challengeId: input.challengeId,
@@ -26,6 +26,7 @@ export function buildInvite(input: NewInviteInput, challenge: Pick<Challenge, "d
     section: null,
     withdrawn: null,
     feedback: null,
+    desktopEditors: challenge.desktopEditors ?? true,
   };
 }
 

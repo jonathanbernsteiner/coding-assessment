@@ -1,3 +1,8 @@
+/**
+ * "Add candidates from a file": the sheet's rows become invites with status
+ * `uploaded`, listed under "Awaiting invite" on the board and emailed only by "Invite all" (or the
+ * row's Invite), which makes them Invited with the deadline counted from that moment.
+ */
 import type { AdminDeps } from "../../admin/deps.ts";
 import { ADMIN_MESSAGES, AdminError } from "../../admin/errors.ts";
 import type { UploadForm } from "../../admin/forms.ts";
@@ -64,7 +69,7 @@ async function inviteOne(deps: AdminDeps, token: string, origin: string): Promis
     if (!hasStatus(invite, "uploaded")) throw new AdminError(ADMIN_MESSAGES.notUploaded);
     const now = deps.now();
     const deadline = inviteDeadline(now, challenge.deadlineDays).toISOString();
-    return { ...invite, version: invite.version + 1, createdAt: now.toISOString(), deadline, state: { status: "invited", lastError: null } };
+    return { ...invite, version: invite.version + 1, createdAt: now.toISOString(), deadline, desktopEditors: challenge.desktopEditors, state: { status: "invited", lastError: null } };
   });
   if (deps.mailer === null) return false;
   return (await sendInvitation({ ...deps, mailer: deps.mailer }, after, candidateLink(origin, token))).isEmailed;

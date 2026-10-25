@@ -196,6 +196,7 @@ export const inviteSchema = z.object({
   section: z.string().trim().max(MAX_SECTION_LENGTH).nullable().default(null),
   /** Set by "Mark as withdrawn"; null while the candidate is on the board. */
   withdrawn: withdrawnSchema.nullable().default(null),
+  desktopEditors: z.boolean().default(true),
   /** The last generated candidate feedback; null until "Generate feedback" ran. */
   feedback: feedbackSchema.nullable().default(null),
 });

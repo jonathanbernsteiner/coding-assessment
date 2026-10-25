@@ -6,6 +6,7 @@ import { isEd25519PublicKey, registerKeyBodySchema } from "../lib/ssh/public-key
 import { generateSshKeyPair } from "../cli/src/keys.ts";
 import { repoDirOf } from "../workspace/config.ts";
 import { WorkspaceGoneError } from "../lib/workspace-gateway.ts";
+import { createInvite } from "../lib/services/create-invite.ts";
 import { createTestContext, fakeSsh, START, type TestContext, TIME_LIMIT_MS } from "./helpers.ts";
 
 let ctx: TestContext;
@@ -103,5 +104,16 @@ describe("Setup › Desktop editors off", () => {
     expect(ctx.fake.authorized).toEqual([]);
     const stored = await ctx.deps.invites.findByToken(invite.token);
     expect(stored?.state.status === "active" ? stored.state.startedAt : "not active").toBeNull();
+  });
+
+  it("applies to invites made after the switch only: a candidate invited before keeps the desktop editors", async () => {
+    ctx = await createTestContext();
+    const before = await ctx.newInvite();
+    const current = await ctx.deps.challenges.get("library-loans");
+    await ctx.deps.challenges.save({ ...current, desktopEditors: false, version: current.version + 1 }, current.version);
+    await bootWorkspace(ctx.deps, before.token);
+    await expect(connectDesktopEditor(ctx.deps, before.token, KEY)).resolves.toMatchObject({ user: "ubuntu" });
+    const after = await createInvite(ctx.deps, { name: "Grace Hopper", email: "grace@example.com" });
+    expect(after.desktopEditors).toBe(false);
   });
 });
