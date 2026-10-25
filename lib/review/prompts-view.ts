@@ -1,21 +1,16 @@
 /**
- * What the review page's AI Prompts tab and its summary tile show, computed from an AiPromptsRecord:
- * the tool tabs with their prompt counts, the session tabs, the conversation as turns. Watching only:
- * nothing here grades. Pure.
+ * What the review page's AI Prompts tab and its summary tile show around the conversation, computed
+ * from an AiPromptsRecord: the tool tabs with the candidate's prompt counts, the session tabs, the
+ * tab's links, the tile. The conversation itself is prompts-turns.ts. Watching only: nothing here grades. Pure.
  */
-import { AI_TOOL_LABELS, AI_TOOLS, type AiMessage, type AiPromptsRecord, type AiSession, type AiTool, type AiToolCall, countPrompts, promptsPerTool } from "../ai-prompts/schema.ts";
-import { formatClock, formatShortDateTime } from "../submissions/format.ts";
+import { AI_TOOL_LABELS, AI_TOOLS, type AiPromptsRecord, type AiSession, type AiTool } from "../ai-prompts/schema.ts";
+import { formatShortDateTime } from "../submissions/format.ts";
+import { candidatePromptCount, candidatePromptsPerTool } from "./prompts-count.ts";
 import { NOT_YET, type SessionStat } from "./session-stats.ts";
 import { reviewPath } from "./tabs.ts";
 
 export const AI_PROMPTS_STAT_LABEL = "AI prompts";
-/** A text longer than this many lines is cut on the page until "Show more". */
-export const MAX_VISIBLE_LINES = 6;
-/** Characters that fill about one line of a reply: a text this long times MAX_VISIBLE_LINES is cut too. */
-const CHARS_PER_LINE = 90;
 const SEPARATOR = " · ";
-/** The reply parts one turn joins: separate API messages read as paragraphs. */
-const PART_SEPARATOR = "\n\n";
 
 export type SessionPick = "all" | number;
 
@@ -32,17 +27,6 @@ export interface SessionTab {
   readonly href: string;
 }
 
-/** A piece of a turn in the order the tool logged it: prose, or the tool calls between two pieces of prose. */
-export type TurnPart = { readonly kind: "text"; readonly text: string } | { readonly kind: "tools"; readonly calls: readonly AiToolCall[] };
-
-/** One step of a conversation: the candidate's prompt, or everything the tool answered until the next prompt. */
-export interface Turn {
-  readonly role: "user" | "assistant";
-  readonly at: string | null;
-  readonly parts: readonly TurnPart[];
-}
-
-export const toolCallsText = (calls: number) => `${calls} ${calls === 1 ? "tool call" : "tool calls"}`;
 export const sessionLabel = (index: number) => `Session ${index + 1}`;
 
 /** The tool of `?tool=`, null for none or one we do not record. */
@@ -50,9 +34,9 @@ export function aiToolOf(raw: unknown): AiTool | null {
   return AI_TOOLS.find((tool) => tool === raw) ?? null;
 }
 
-/** One tab per tool that was used, in AI_TOOLS order. */
+/** One tab per tool the candidate prompted, in AI_TOOLS order, counting the candidate's own prompts only. */
 export function toolTabsOf(record: Pick<AiPromptsRecord, "sessions">): readonly ToolTab[] {
-  return promptsPerTool(record).map(({ tool, prompts }) => ({ tool, label: AI_TOOL_LABELS[tool], prompts }));
+  return candidatePromptsPerTool(record).map(({ tool, prompts }) => ({ tool, label: AI_TOOL_LABELS[tool], prompts }));
 }
 
 /** The tool whose conversation opens: the one asked for when it was used, else the first used; null when none was. */
@@ -71,9 +55,11 @@ export function sessionPickOf(raw: unknown, sessions: number): SessionPick {
   return number >= 1 && number <= sessions ? number - 1 : "all";
 }
 
-export function promptsPath(reviewId: string, tool: AiTool, session: SessionPick = "all"): string {
+/** The tab at a tool, a session and, after "Load more", the number of prompts shown. */
+export function promptsPath(reviewId: string, tool: AiTool, session: SessionPick = "all", shown: number | null = null): string {
   const base = `${reviewPath(reviewId, "prompts")}&tool=${tool}`;
-  return session === "all" ? base : `${base}&session=${session + 1}`;
+  const withSession = session === "all" ? base : `${base}&session=${session + 1}`;
+  return shown === null ? withSession : `${withSession}&shown=${shown}`;
 }
 
 /** "All", "Session 1", "Session 2": only when the tool has more than one session (one would say nothing). */
@@ -83,54 +69,14 @@ export function sessionTabsOf(reviewId: string, tool: AiTool, sessions: number):
   return [{ id: "all", label: "All", href: promptsPath(reviewId, tool) }, ...each];
 }
 
-function partsOf(message: AiMessage): readonly TurnPart[] {
-  const text: readonly TurnPart[] = message.text.trim() === "" ? [] : [{ kind: "text", text: message.text }];
-  const tools: readonly TurnPart[] = message.toolCalls.length === 0 ? [] : [{ kind: "tools", calls: message.toolCalls }];
-  return [...text, ...tools];
-}
-
-function appendPart(parts: readonly TurnPart[], next: TurnPart): readonly TurnPart[] {
-  const last = parts.at(-1);
-  if (last?.kind === "text" && next.kind === "text") return [...parts.slice(0, -1), { kind: "text", text: `${last.text}${PART_SEPARATOR}${next.text}` }];
-  if (last?.kind === "tools" && next.kind === "tools") return [...parts.slice(0, -1), { kind: "tools", calls: [...last.calls, ...next.calls] }];
-  return [...parts, next];
-}
-
-/** The tool's answers between two prompts read as one reply, its prose and its tool calls in the order they came. */
-export function turnsOf(session: Pick<AiSession, "messages">): readonly Turn[] {
-  return session.messages.reduce<readonly Turn[]>((turns, message) => {
-    const last = turns.at(-1);
-    if (message.role === "assistant" && last?.role === "assistant") {
-      return [...turns.slice(0, -1), { ...last, at: last.at ?? message.at, parts: partsOf(message).reduce(appendPart, last.parts) }];
-    }
-    return [...turns, { role: message.role, at: message.at, parts: partsOf(message) }];
-  }, []);
-}
-
-/** The turn's prose, for the Show more decision. */
-export const turnText = (turn: Pick<Turn, "parts">) => turn.parts.flatMap((part) => (part.kind === "text" ? [part.text] : [])).join(PART_SEPARATOR);
-
-/** "9:33 AM PDT" when the tool logged a time. */
-export const turnTime = (turn: Pick<Turn, "at">): string | null => (turn.at === null ? null : formatClock(turn.at));
-
-/** The folded line of a tool block: the call's name when it is one, else "3 tool calls". */
-export function toolsSummary(calls: readonly AiToolCall[]): string {
-  return calls.length === 1 ? (calls[0]?.name ?? toolCallsText(1)) : toolCallsText(calls.length);
-}
-
 /** "Session 2 · Oct 24, 1:28 PM PDT": the line between two sessions under "All". */
 export function sessionBreakText(index: number, startedAt: string | null): string {
   return startedAt === null ? sessionLabel(index) : `${sessionLabel(index)}${SEPARATOR}${formatShortDateTime(startedAt)}`;
 }
 
-/** True when the text would run past MAX_VISIBLE_LINES: by its line breaks or by its length. */
-export function isLongText(text: string): boolean {
-  return text.split("\n").length > MAX_VISIBLE_LINES || text.length > MAX_VISIBLE_LINES * CHARS_PER_LINE;
-}
-
-/** The summary tile: the prompts over every tool with the tools under it; a dash when nothing was collected. */
+/** The summary tile: the candidate's prompts over every tool with the tools under it; a dash when nothing was collected. */
 export function aiPromptsStat(record: Pick<AiPromptsRecord, "sessions"> | null): SessionStat {
   if (record === null) return { label: AI_PROMPTS_STAT_LABEL, value: NOT_YET, detail: null };
-  const tools = promptsPerTool(record).map(({ tool }) => AI_TOOL_LABELS[tool]);
-  return { label: AI_PROMPTS_STAT_LABEL, value: String(countPrompts(record)), detail: tools.length === 0 ? null : tools.join(", ") };
+  const tools = candidatePromptsPerTool(record).map(({ tool }) => AI_TOOL_LABELS[tool]);
+  return { label: AI_PROMPTS_STAT_LABEL, value: String(candidatePromptCount(record)), detail: tools.length === 0 ? null : tools.join(", ") };
 }
