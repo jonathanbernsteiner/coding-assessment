@@ -14,6 +14,7 @@ import { saveNote } from "../../../lib/verdicts/service.ts";
 export type NoteResult = { readonly ok: true; readonly message: string } | { readonly ok: false; readonly message: string };
 
 const NOTE_SAVED = "Note saved.";
+const NOTE_DELETED = "Note deleted.";
 const failure = (message: string) => ({ ok: false, message }) as const;
 
 /** The Feedback panel's note box: the logged in reviewer's own note on this submission. */
@@ -30,7 +31,7 @@ export async function saveNoteAction(rawReviewId: unknown, input: unknown): Prom
     if (invite === null) return failure(NOTE_MESSAGES.notFound);
     // No refresh() here: the box shows the result at once and refreshes the page in the background.
     await saveNote({ ...stores, now: () => new Date() }, invite.token, reviewer, form.data);
-    return { ok: true, message: NOTE_SAVED };
+    return { ok: true, message: form.data.note === "" ? NOTE_DELETED : NOTE_SAVED };
   } catch (error: unknown) {
     if (error instanceof NoteError) return failure(error.message);
     logError("Save note action", error);

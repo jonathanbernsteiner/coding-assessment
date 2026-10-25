@@ -6,6 +6,7 @@ import { mailSetup } from "../mail/setup.ts";
 import { reviewersOf, withDisplayNames } from "../submissions/reviewers.ts";
 import { displayNamesById } from "../team/display-name.ts";
 import { listTeam } from "../team/members.ts";
+import { isKeptNote } from "../verdicts/schema.ts";
 import { type SubmissionListRow, submissionListRows } from "../submissions/row.ts";
 import { requestOrigin } from "./request-origin.ts";
 import { requestStores } from "./request-stores.ts";
@@ -31,7 +32,8 @@ export async function loadSubmissionRows(now: Date): Promise<readonly Submission
     roles: roleList,
     timeLimitOf: timeLimitsWith(config.clocks),
     now,
-    reviewers: withDisplayNames(reviewersOf(notes, decisionRecords), displayNamesById(team)),
+    // A note its author emptied names nobody (lib/verdicts/schema.ts isKeptNote).
+    reviewers: withDisplayNames(reviewersOf(notes.filter(isKeptNote), decisionRecords), displayNamesById(team)),
     decisions: new Map(decisionRecords.map((record) => [record.token, record.decision])),
     origin,
     isMailReady: mailSetup().isReady,

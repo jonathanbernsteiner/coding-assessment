@@ -3,7 +3,7 @@ import type { Actor } from "../history/actor.ts";
 import { formatShortDateTime } from "../submissions/format.ts";
 import { initialsOf } from "../team/display-name.ts";
 import { canEdit } from "./rules.ts";
-import { VERDICT_LABELS, type Verdict } from "./schema.ts";
+import { isKeptNote, VERDICT_LABELS, type Verdict } from "./schema.ts";
 
 export interface NoteView {
   readonly reviewerId: string;
@@ -25,7 +25,7 @@ const newestFirst = (a: Verdict, b: Verdict) => Date.parse(b.updatedAt) - Date.p
 
 /** Every note, newest first; old verdict rows show as notes with their Yes or No beside them. `displayNames` by member id (lib/team/display-name.ts displayNamesById). */
 export function noteViews(notes: readonly Verdict[], reviewer: Actor | null, displayNames: ReadonlyMap<string, string> = new Map()): readonly NoteView[] {
-  return notes.toSorted(newestFirst).map((note) => ({
+  return notes.filter(isKeptNote).toSorted(newestFirst).map((note) => ({
     reviewerId: note.reviewer.id,
     name: note.reviewer.name,
     initials: displayNames.get(note.reviewer.id) ?? initialsOf(note.reviewer.name),
