@@ -1,6 +1,6 @@
 import { SubmissionsView } from "../../../components/submissions/submissions-view.tsx";
 import { presentStatusOptions } from "../../../lib/admin/status-filter.ts";
-import { choicesOf } from "../../../lib/challenges/registry.ts";
+import { inviteChoicesOf } from "../../../lib/challenges/invite-choices.ts";
 import { mailSetup } from "../../../lib/mail/setup.ts";
 import { reviewerStores } from "../../../lib/server/review-page.ts";
 import { requireReviewer } from "../../../lib/server/reviewer-session.ts";
@@ -30,5 +30,5 @@ export default async function SubmissionsPage({ searchParams }: SubmissionsPageP
     statuses: presentStatusOptions(rows.map((row) => row.status)),
     reviewers: everyReviewer(rows.map((row) => row.reviewers)).map((reviewer) => ({ value: reviewer.id, label: reviewer.name })),
   };
-  return <SubmissionsView query={query} result={querySubmissions(rows, query, now)} choices={choices} inviteChallenges={choicesOf(challenges)} isMailReady={mailSetup().isReady} />;
+  return <SubmissionsView query={query} result={querySubmissions(rows, query, now)} choices={choices} inviteChallenges={inviteChoicesOf(challenges, roles)} isMailReady={mailSetup().isReady} />;
 }

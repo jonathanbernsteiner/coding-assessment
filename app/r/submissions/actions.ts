@@ -20,7 +20,7 @@ const DECISION_PATHS: readonly (readonly [string, "page" | "layout"])[] = [
   ["/r/dashboard", "page"],
   ["/r/submissions", "page"],
   ["/r/roles/[roleId]", "page"],
-  ["/r/challenges/[id]", "page"],
+  ["/r/assessments/[id]", "page"],
   ["/r/[reviewId]", "page"],
 ];
 

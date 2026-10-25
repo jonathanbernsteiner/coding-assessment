@@ -47,7 +47,9 @@ export const ROLES: readonly Role[] = ROLE_SEEDS;
 /** The roles list; each role's page sits under it, its Settings tab under that. */
 export const ROLES_PATH = "/r/roles";
 export const rolePath = (roleId: string) => `${ROLES_PATH}/${roleId}`;
-export const roleSettingsPath = (roleId: string) => `${rolePath(roleId)}/settings`;
+/** A role's Settings tab, under its board's path. */
+export const settingsPathOf = (boardPath: string) => `${boardPath}/settings`;
+export const roleSettingsPath = (roleId: string) => settingsPathOf(rolePath(roleId));
 
 /** The seed with this id, as shown; a page with the store at hand uses `roleViewOf(await stores.roles.find(id))`. */
 export function findRole(roleId: string): RoleView | null {
@@ -72,8 +74,8 @@ export function roleOfChallenge(challenge: Challenge, roles: readonly Role[] = R
   return role;
 }
 
-/** The chips under the role title: "Remote", "Full Time", "Engineering". */
-export const roleChipsOf = (role: Role): readonly string[] => [role.location, employmentTypeLabel(role.employmentType), role.team];
+/** The chips under the role title: every location ("Remote", "Munich"), "Full Time", "Engineering". */
+export const roleChipsOf = (role: Role): readonly string[] => [...role.locations, employmentTypeLabel(role.employmentType), role.team];
 
 /** The page of the default challenge's role: where the old invite page and the Invite shortcut lead. */
 export const defaultRolePath = () => rolePath(roleOfChallenge(seedOf(DEFAULT_CHALLENGE_ID)).id);

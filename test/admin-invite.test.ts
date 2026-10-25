@@ -31,7 +31,7 @@ describe("Invite Candidate", () => {
     const deps = adminDepsOf(ctx, createMemoryMailer().mailer);
     const first = await inviteCandidate(deps, ADA, ORIGIN);
     const again = inviteCandidate(deps, { name: "Ada L.", email: "ada@example.com", challengeId: "library-loans" }, ORIGIN);
-    await expect(again).rejects.toThrow("Candidate with email ada@example.com has already been invited to this assessment");
+    await expect(again).rejects.toThrow("Candidate with email ada@example.com has already been invited to this assessment.");
     await removeCandidate(deps, first.invite.token);
     const second = await inviteCandidate(deps, ADA, ORIGIN);
     expect(second.invite.token).not.toBe(first.invite.token);

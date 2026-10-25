@@ -28,6 +28,9 @@ function refuseTakenTitle(roles: readonly Role[], title: string, ownId: string |
   if (roles.some((role) => role.id !== ownId && sameTitle(role.title, title))) throw new RoleError(ROLE_MESSAGES.titleTaken);
 }
 
+/** The record's fields from the form: every location picked, the first also as `location` (read by the code from before several locations). */
+const fieldsOf = (form: RoleForm) => ({ title: form.title, team: form.team, location: form.locations[0] ?? "", locations: form.locations, employmentType: form.employmentType });
+
 /** New role: an open role with the id made from its title. Throws RoleError when the title or its slug is taken. */
 export async function createRole(deps: Pick<RoleDeps, "roles" | "now">, form: RoleForm): Promise<Role> {
   const id = slugOf(form.title);
@@ -35,7 +38,7 @@ export async function createRole(deps: Pick<RoleDeps, "roles" | "now">, form: Ro
   refuseTakenTitle(existing, form.title, null);
   if (existing.some((role) => role.id === id)) throw new RoleError(ROLE_MESSAGES.titleTaken);
   const at = deps.now().toISOString();
-  const role: Role = { ...form, id, isOpen: true, createdAt: at, updatedAt: at, version: 1 };
+  const role: Role = { ...fieldsOf(form), id, isOpen: true, createdAt: at, updatedAt: at, version: 1 };
   if (!(await deps.roles.create(role))) throw new RoleError(ROLE_MESSAGES.titleTaken);
   return role;
 }
@@ -47,7 +50,7 @@ async function currentAt(roles: RoleCatalog, id: string, expectedVersion: number
   return current;
 }
 
-async function replace(deps: Pick<RoleDeps, "roles" | "now">, current: Role, change: Partial<Pick<Role, "title" | "team" | "location" | "employmentType" | "isOpen">>): Promise<Role> {
+async function replace(deps: Pick<RoleDeps, "roles" | "now">, current: Role, change: Partial<Pick<Role, "title" | "team" | "location" | "locations" | "employmentType" | "isOpen">>): Promise<Role> {
   const next: Role = { ...current, ...change, updatedAt: deps.now().toISOString(), version: current.version + 1 };
   if (!(await deps.roles.save(next, current.version))) throw new RoleError(ROLE_FORM_MESSAGES.savedMeanwhile);
   return next;
@@ -61,19 +64,32 @@ async function renameChallenges(deps: Pick<RoleDeps, "challenges" | "now">, from
   if (lost.length > 0) throw new Error(`Role "${to}": the challenges ${lost.map((challenge) => challenge.id).join(", ")} could not be renamed from "${from}"`);
 }
 
-/** The Details card's Save: title, team, location and employment type, at the expected version. */
+/** The Details card's Save: title, team, locations and employment type, at the expected version. */
 export async function updateRole(deps: RoleDeps, id: string, expectedVersion: number, form: RoleForm): Promise<Role> {
   const current = await currentAt(deps.roles, id, expectedVersion);
   refuseTakenTitle(await deps.roles.list(), form.title, current.id);
-  const next = await replace(deps, current, form);
+  const next = await replace(deps, current, fieldsOf(form));
   if (next.title !== current.title) await renameChallenges(deps, current.title, next.title);
   return next;
 }
 
+/** Mark as filled: from then on the role refuses new invites. The last open role may be filled too. */
 export async function markFilled(deps: Pick<RoleDeps, "roles" | "now">, id: string, expectedVersion: number): Promise<Role> {
   const current = await currentAt(deps.roles, id, expectedVersion);
   if (!current.isOpen) throw new RoleError(ROLE_MESSAGES.alreadyFilled);
   return replace(deps, current, { isOpen: false });
+}
+
+/**
+ * Delete role: for a role made by mistake. Only a role no
+ * assessment names (archived ones included) goes, so no candidate loses its board, and never the last one.
+ */
+export async function deleteRole(deps: RoleDeps, id: string, expectedVersion: number): Promise<Role> {
+  const current = await currentAt(deps.roles, id, expectedVersion);
+  if ((await deps.challenges.list()).some((challenge) => challenge.role === current.title)) throw new RoleError(ROLE_MESSAGES.hasAssessments);
+  if ((await deps.roles.list()).length <= 1) throw new RoleError(ROLE_MESSAGES.lastRole);
+  if (!(await deps.roles.delete(id, expectedVersion))) throw new RoleError(ROLE_FORM_MESSAGES.savedMeanwhile);
+  return current;
 }
 
 /** Reopen role: invites work again. */

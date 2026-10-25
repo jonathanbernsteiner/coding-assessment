@@ -5,9 +5,11 @@ import { RoleSettingsForm } from "../../../../../components/admin/roles/role-set
 import { ROLE_TEXT } from "../../../../../components/admin/roles/texts.ts";
 import { DASHBOARD_TEXT } from "../../../../../components/admin/texts.ts";
 import { rolePath, ROLES_PATH, roleSettingsPath, roleViewOf } from "../../../../../lib/challenges/roles.ts";
+import { knownChoicesOf } from "../../../../../lib/roles/options.ts";
 import { reviewerStores } from "../../../../../lib/server/review-page.ts";
 import { requireReviewer } from "../../../../../lib/server/reviewer-session.ts";
 import "../../../../../components/admin/roles/roles.css";
+import "../../roles.css";
 
 export const dynamic = "force-dynamic";
 
@@ -19,7 +21,8 @@ interface RoleSettingsPageProps {
 export default async function RoleSettingsPage({ params }: RoleSettingsPageProps) {
   const { roleId } = await params;
   await requireReviewer(roleSettingsPath(roleId));
-  const role = await reviewerStores().roles.find(roleId);
+  const roles = await reviewerStores().roles.list();
+  const role = roles.find((stored) => stored.id === roleId) ?? null;
   if (role === null) notFound();
   return (
     <div className="dx-page">
@@ -36,7 +39,7 @@ export default async function RoleSettingsPage({ params }: RoleSettingsPageProps
           <h1 className="dx-settings-title">{role.title}</h1>
           <RoleChips role={roleViewOf(role)} />
         </header>
-        <RoleSettingsForm role={role} />
+        <RoleSettingsForm role={role} known={knownChoicesOf(roles)} />
       </div>
     </div>
   );
