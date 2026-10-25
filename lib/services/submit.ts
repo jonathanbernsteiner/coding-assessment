@@ -2,6 +2,7 @@ import { buildAiPromptsRecord } from "../ai-prompts/record.ts";
 import { type ArtifactRef, hasStatus, type Invite, type InviteIn, type Submission, type SubmitReason } from "../invite/schema.ts";
 import { beginSubmit, completeSubmit, revertSubmit, type SubmitOutcome } from "../invite/transitions.ts";
 import { errorMessage, logError, logWarning } from "../log.ts";
+import { redactLines } from "../capture/redact.ts";
 import { ARTIFACT_NAMES } from "../storage/artifact-store.ts";
 import { type CollectedWork, WorkspaceGoneError } from "../workspace-gateway.ts";
 import { sandboxTimeoutMsOf } from "../../workspace/config.ts";
@@ -38,6 +39,8 @@ async function storeArtifacts(deps: Deps, token: string, work: CollectedWork): P
     storeAiSessionsArchive(deps, token, work.aiSessions),
     // The commit log has no field on the submission: the review reads it under its fixed key (artifactKeyOf); older submissions have none.
     work.commitLog === undefined || work.commitLog.trim() === "" ? null : deps.artifacts.put(token, ARTIFACT_NAMES.commitLog, Buffer.from(work.commitLog, "utf8")),
+    // Live activity's stored view, read under its fixed key like the commit log; masked before it is kept.
+    work.activity === undefined ? null : deps.artifacts.put(token, ARTIFACT_NAMES.activity, Buffer.from(redactLines(work.activity), "utf8")),
   ]);
   return { notes, gitLog, tarball, aiSessions };
 }

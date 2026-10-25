@@ -2,12 +2,13 @@ import type { Challenge } from "./challenges/schema.ts";
 import { DISK_STARTER_SOURCE, type StarterSource } from "./challenges/starter-source.ts";
 import { snapshotIdFor } from "./services/snapshot-gateway.ts";
 import { authorizeKey } from "../workspace/ssh/authorize.ts";
+import { captureWorkspace, type WorkspaceCapture } from "../workspace/capture.ts";
 import { collectWork, type CollectedWork, WorkspaceGoneError } from "../workspace/collect.ts";
 import { createWorkspace, type Workspace } from "../workspace/create.ts";
 import { keepWorkspaceAlive } from "../workspace/keep-alive.ts";
 import { stopWorkspace } from "../workspace/stop.ts";
 
-export { type CollectedWork, WorkspaceGoneError };
+export { type CollectedWork, type WorkspaceCapture, WorkspaceGoneError };
 
 /** The sandbox calls the services need. Tests swap in a fake; the app uses the Vercel Sandbox one. */
 export interface WorkspaceGateway {
@@ -20,6 +21,8 @@ export interface WorkspaceGateway {
   keepAlive(sandboxId: string, until: Date): Promise<void>;
   /** Lets an SSH public key ("ssh-ed25519 AAAA…", already validated) log in. */
   authorizeKey(sandboxId: string, publicKey: string): Promise<void>;
+  /** Live activity's read of a running workspace (workspace/capture.ts). Throws WorkspaceGoneError when it no longer runs. */
+  capture(sandboxId: string, challenge: Challenge): Promise<WorkspaceCapture>;
 }
 
 export interface SandboxGatewayOptions {
@@ -37,5 +40,6 @@ export function createSandboxGateway(options: SandboxGatewayOptions = {}): Works
     stop: stopWorkspace,
     keepAlive: keepWorkspaceAlive,
     authorizeKey,
+    capture: (sandboxId, challenge) => captureWorkspace(sandboxId, challenge.id),
   };
 }

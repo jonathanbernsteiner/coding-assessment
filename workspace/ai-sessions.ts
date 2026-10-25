@@ -26,7 +26,7 @@ const NOTHING_MARKER = "nothing-to-pack";
  * Lists what exists, packs it from the home folder (and the Aider files from the repo folder) and
  * prints the member count; prints the marker instead when no session file exists.
  */
-export function packSessionsScript(repoDir: string): string {
+export function packSessionsScript(repoDir: string, tarballPath: string = AI_SESSIONS_TARBALL_PATH): string {
   const homeTests = HOME_SESSION_PATHS.map((path) => `[ -e "${SANDBOX_HOME}/${path}" ] && home+=("${path}")`).join("\n");
   const repoTests = REPO_SESSION_PATHS.map((path) => `[ -e "${repoDir}/${path}" ] && repo+=("${path}")`).join("\n");
   return `
@@ -38,21 +38,26 @@ args=()
 [ \${#home[@]} -gt 0 ] && args+=(-C "${SANDBOX_HOME}" "\${home[@]}")
 [ \${#repo[@]} -gt 0 ] && args+=(-C "${repoDir}" "\${repo[@]}")
 # Exit 1 is "file changed as we read it": a tool still writing its session at submit; the archive is fine.
-tar --ignore-failed-read -czf "${AI_SESSIONS_TARBALL_PATH}" "\${args[@]}" || [ $? -eq 1 ]
+tar --ignore-failed-read -czf "${tarballPath}" "\${args[@]}" || [ $? -eq 1 ]
 echo "packed \${#home[@]} home and \${#repo[@]} repo paths"
 `;
 }
 
-async function packAndRead(sandbox: Sandbox, challengeId: string): Promise<Buffer | null> {
-  const output = await runScript(sandbox, "Pack AI sessions", packSessionsScript(repoDirOf(challengeId)));
+/**
+ * Packs and reads the session files; null when none exist. Throws when packing or reading fails (Live
+ * capture says so; the submit goes on without them). Live activity packs to its own path, so a read
+ * while the candidate submits never touches the submit's archive.
+ */
+export async function packAiSessions(sandbox: Sandbox, challengeId: string, tarballPath: string = AI_SESSIONS_TARBALL_PATH): Promise<Buffer | null> {
+  const output = await runScript(sandbox, "Pack AI sessions", packSessionsScript(repoDirOf(challengeId), tarballPath));
   if (output.includes(NOTHING_MARKER)) return null;
-  const archive = await sandbox.readFileToBuffer({ path: AI_SESSIONS_TARBALL_PATH });
-  if (archive === null) throw new Error(`${AI_SESSIONS_TARBALL_PATH} is missing after packing`);
+  const archive = await sandbox.readFileToBuffer({ path: tarballPath });
+  if (archive === null) throw new Error(`${tarballPath} is missing after packing`);
   return archive;
 }
 
 /** Resolves after `ms` with a timeout error, so a hung sandbox command cannot hold the submit. */
-function timeoutAfter(ms: number): { readonly promise: Promise<never>; readonly cancel: () => void } {
+export function timeoutAfter(ms: number): { readonly promise: Promise<never>; readonly cancel: () => void } {
   let timer: ReturnType<typeof setTimeout> | undefined;
   const promise = new Promise<never>((_, reject) => {
     timer = setTimeout(() => reject(new Error(`no answer after ${ms} ms`)), ms);
@@ -67,7 +72,7 @@ function timeoutAfter(ms: number): { readonly promise: Promise<never>; readonly 
 export async function readAiSessions(sandbox: Sandbox, challengeId: string, timeoutMs: number = AI_SESSIONS_TIMEOUT_MS): Promise<Buffer | null> {
   const timeout = timeoutAfter(timeoutMs);
   try {
-    return await Promise.race([packAndRead(sandbox, challengeId), timeout.promise]);
+    return await Promise.race([packAiSessions(sandbox, challengeId), timeout.promise]);
   } catch (error: unknown) {
     logError(`Pack AI sessions in sandbox ${sandbox.name} (${errorMessage(error)})`, error);
     return null;

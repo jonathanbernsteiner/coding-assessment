@@ -5,6 +5,7 @@ import { COMMIT_LOG_FORMAT } from "../lib/review/commit-log.ts";
 import { readAiSessions } from "./ai-sessions.ts";
 import { repoDirOf, SUBMISSION_TARBALL_PATH, TARBALL_EXCLUDES } from "./config.ts";
 import { readNotesFrom } from "./read-notes.ts";
+import { readCaptureText } from "./shell-capture.ts";
 import { errorMessage, runScript } from "./run-script.ts";
 import { getSandbox } from "./sandbox.ts";
 import { sessionStatus } from "./status.ts";
@@ -23,6 +24,8 @@ export interface CollectedWork {
   readonly commitLog?: string;
   /** gzip tar of the AI tools' session files (workspace/ai-sessions.ts); null when there are none. */
   readonly aiSessions: Buffer | null;
+  /** Live activity's text at the submit (lib/capture/script.ts): file edits and terminal commands; left out when it could not be read. Since Oct 26. */
+  readonly activity?: string;
 }
 
 /** The sandbox no longer runs (stopped or timed out): there is nothing left to collect. */
@@ -56,11 +59,8 @@ async function readTarball(sandbox: Sandbox, repoDir: string): Promise<Buffer> {
 const NOT_FOUND = /not found|404|does not exist|no such sandbox/i;
 export const isSandboxNotFound = (error: unknown): boolean => NOT_FOUND.test(errorMessage(error));
 
-/**
- * Reads NOTES.md, the git log, a tarball of the challenge's repo and the AI tools' session files out of a running workspace.
- * Never resumes a stopped sandbox (that would boot an empty one): throws WorkspaceGoneError instead.
- */
-export async function collectWork(sandboxId: string, challenge: Pick<Challenge, "id">): Promise<CollectedWork> {
+/** The running sandbox; WorkspaceGoneError when it is gone or stopped. Never resumes a stopped one (that would boot an empty one). */
+export async function runningSandbox(sandboxId: string): Promise<Sandbox> {
   const sandbox = await getSandbox(sandboxId).catch((error: unknown) => {
     if (isSandboxNotFound(error)) throw new WorkspaceGoneError(`Sandbox ${sandboxId} is gone: ${errorMessage(error)}`, { cause: error });
     throw error;
@@ -69,14 +69,25 @@ export async function collectWork(sandboxId: string, challenge: Pick<Challenge, 
   if (status !== RUNNING_STATUS) {
     throw new WorkspaceGoneError(`Sandbox ${sandboxId} is ${status}, its files are gone`);
   }
+  return sandbox;
+}
+
+/**
+ * Reads NOTES.md, the git log, a tarball of the challenge's repo and the AI tools' session files out of a running workspace.
+ * Never resumes a stopped sandbox (that would boot an empty one): throws WorkspaceGoneError instead.
+ */
+export async function collectWork(sandboxId: string, challenge: Pick<Challenge, "id">): Promise<CollectedWork> {
+  const sandbox = await runningSandbox(sandboxId);
   const repoDir = repoDirOf(challenge.id);
-  const [notes, gitLog, tarball, aiSessions, commitLog] = await Promise.all([
+  const [notes, gitLog, tarball, aiSessions, commitLog, activity] = await Promise.all([
     readNotesFrom(sandbox, challenge.id),
     runScript(sandbox, "Read git log", gitLogScript(repoDir)),
     readTarball(sandbox, repoDir),
     readAiSessions(sandbox, challenge.id),
     // Only the timeline reads it: it never holds up a submit.
     runScript(sandbox, "Read commit log", commitLogScript(repoDir)).catch(() => ""),
+    // Live activity's stored view; like the commit log, it never holds up a submit.
+    readCaptureText(sandbox, challenge.id).catch(() => undefined),
   ]);
-  return { notes, gitLog, tarball, aiSessions, commitLog };
+  return { notes, gitLog, tarball, aiSessions, commitLog, ...(activity === undefined ? {} : { activity }) };
 }

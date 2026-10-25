@@ -5,6 +5,7 @@ import { logError } from "../lib/log.ts";
 import { sandboxTimeoutMsOf } from "./config.ts";
 import { provisionWorkspace } from "./provision.ts";
 import { bootFreshSandbox, bootSandboxFromSnapshot, stopAfterFailure } from "./sandbox.ts";
+import { enableLiveHistory } from "./shell-capture.ts";
 import { type SshAccess, startSshAccess } from "./ssh/start.ts";
 import { newConnectionToken, startOpenVscode, workspaceUrl } from "./vscode.ts";
 
@@ -48,7 +49,8 @@ export async function createWorkspace({ challenge, snapshotId, starter = DISK_ST
   try {
     if (!snapshotId) await provisionWorkspace(sandbox, challenge, starter);
     const token = newConnectionToken();
-    const [, ssh] = await Promise.all([startOpenVscode(sandbox, token, { challengeId: challenge.id }), startSshOrNull(sandbox)]);
+    // The terminals' live history (Live activity's commands) is set before anyone can open one; best effort.
+    const [, ssh] = await Promise.all([startOpenVscode(sandbox, token, { challengeId: challenge.id }), startSshOrNull(sandbox), enableLiveHistory(sandbox)]);
     return { sandboxId: sandbox.name, url: workspaceUrl(sandbox, token, challenge.id), ssh };
   } catch (error: unknown) {
     return stopAfterFailure(sandbox, error);
