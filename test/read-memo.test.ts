@@ -7,7 +7,7 @@ import { SAMPLE } from "./challenge.ts";
 import { buildInvite } from "../lib/invite/new-invite.ts";
 import { ALL_INVITE_STATUSES } from "../lib/invite/stage.ts";
 import { UnknownChallengeError } from "../lib/challenges/registry.ts";
-import { withReadMemo } from "../lib/storage/read-memo.ts";
+import { createReadMemo, withReadMemo } from "../lib/storage/read-memo.ts";
 import { createLocalStores, type Stores } from "../lib/storage/stores.ts";
 import { START } from "./helpers.ts";
 
@@ -64,6 +64,16 @@ describe("withReadMemo", () => {
     expect((await stores.invites.findByToken(stored!.token))?.name).toBe("Grace");
     expect(calls["invites.listByStatus"]).toBe(2);
     expect(calls["invites.findByToken"]).toBe(2);
+  });
+
+  it("shares one memory between instances when told to: a write through one is seen by the other", async () => {
+    const memo = createReadMemo();
+    const reader = withReadMemo(inner, memo);
+    const writer = withReadMemo(inner, memo);
+    expect(await reader.invites.listByStatus(["invited"])).toHaveLength(0);
+    await writer.invites.create(newInvite("ada@example.com"));
+    expect(await reader.invites.listByStatus(["invited"])).toHaveLength(1);
+    expect(calls["invites.listByStatus"]).toBe(2);
   });
 
   it("does not remember a failed read", async () => {

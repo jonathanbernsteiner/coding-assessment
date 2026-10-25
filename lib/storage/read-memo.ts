@@ -13,14 +13,15 @@ import type { Stores } from "./stores.ts";
 
 type AsyncMethod<A extends readonly unknown[], R> = (...args: A) => Promise<R>;
 
-interface Memo {
+/** What one request remembers; shared by every Stores instance of the request (lib/server/request-stores.ts), so a write through any of them is seen by all. */
+export interface ReadMemo {
   /** Remembers the result per method name and arguments; a failed read is not remembered. */
   read<A extends readonly unknown[], R>(name: string, method: AsyncMethod<A, R>): AsyncMethod<A, R>;
   /** Forgets every remembered read before and after the write. */
   write<A extends readonly unknown[], R>(method: AsyncMethod<A, R>): AsyncMethod<A, R>;
 }
 
-function createMemo(): Memo {
+export function createReadMemo(): ReadMemo {
   let remembered: ReadonlyMap<string, Promise<unknown>> = new Map();
   const forget = () => {
     remembered = new Map();
@@ -53,7 +54,7 @@ function createMemo(): Memo {
 }
 
 /** The challenge catalog on one memoised list: get and find read the list instead of one row each. */
-function memoChallenges(memo: Memo, challenges: ChallengeCatalog): ChallengeCatalog {
+function memoChallenges(memo: ReadMemo, challenges: ChallengeCatalog): ChallengeCatalog {
   const list = memo.read("challenges.list", () => challenges.list());
   const find = async (id: string) => (await list()).find((challenge) => challenge.id === id) ?? null;
   return {
@@ -72,7 +73,7 @@ function memoChallenges(memo: Memo, challenges: ChallengeCatalog): ChallengeCata
 }
 
 /** The roles on one memoised list, as the catalog itself reads them. */
-function memoRoles(memo: Memo, roles: RoleCatalog): RoleCatalog {
+function memoRoles(memo: ReadMemo, roles: RoleCatalog): RoleCatalog {
   const list = memo.read("roles.list", () => roles.list());
   const find = async (id: string) => (await list()).find((role) => role.id === id) ?? null;
   return {
@@ -89,8 +90,7 @@ function memoRoles(memo: Memo, roles: RoleCatalog): RoleCatalog {
 }
 
 /** The stores with their reads remembered for the life of the instance; files (artifacts, recordings, media) are read as before. */
-export function withReadMemo(stores: Stores): Stores {
-  const memo = createMemo();
+export function withReadMemo(stores: Stores, memo: ReadMemo = createReadMemo()): Stores {
   const { invites, transcripts, verdicts, decisions, events } = stores;
   const optionalDelete = (deleteByToken: ((token: string) => Promise<void>) | undefined) => (deleteByToken === undefined ? {} : { deleteByToken: memo.write(deleteByToken) });
   return {
