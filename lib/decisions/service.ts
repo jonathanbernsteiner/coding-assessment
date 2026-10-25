@@ -1,6 +1,6 @@
 import type { Actor } from "../history/actor.ts";
 import { appendQuietly } from "../history/logging.ts";
-import { hasStatus, type Invite } from "../invite/schema.ts";
+import { hasStatus } from "../invite/schema.ts";
 import type { DecisionRepository } from "../storage/decision-repository.ts";
 import type { EventRepository } from "../storage/event-repository.ts";
 import type { InviteRepository } from "../storage/invite-repository.ts";
@@ -44,8 +44,4 @@ export async function setDecision(deps: DecisionDeps, token: string, decision: D
 /** Every stored decision by invite token; a token without an entry is Pending. */
 export async function decisionsByToken(decisions: Pick<DecisionRepository, "list">): Promise<ReadonlyMap<string, DecisionKey>> {
   return new Map((await decisions.list()).map((record) => [record.token, record.decision]));
-}
-
-export function countPendingDecisions(invites: readonly Invite[], decisions: ReadonlyMap<string, DecisionKey>): number {
-  return invites.filter((invite) => hasStatus(invite, "submitted") && (decisions.get(invite.token) ?? DEFAULT_DECISION) === DEFAULT_DECISION).length;
 }

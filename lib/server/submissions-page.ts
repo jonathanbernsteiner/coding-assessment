@@ -1,28 +1,34 @@
-/** What the Submissions page reads: every invited candidate (the withdrawn included) with their transcript, verdicts and decision, as table rows. */
+/** What the Submissions page reads: every invited candidate (the withdrawn included) with their transcript, decision and reviewers, as table rows. */
 import { submissionInvites } from "../admin/find.ts";
-import { verdictChipsOf } from "../admin/verdict-summary.ts";
 import { timeLimitsWith } from "../challenges/clocks.ts";
 import { loadConfig } from "../config.ts";
-import { decisionsByToken } from "../decisions/service.ts";
 import { mailSetup } from "../mail/setup.ts";
-import { reviewerNamesOf } from "../submissions/reviewers.ts";
+import { reviewersOf } from "../submissions/reviewers.ts";
 import { type SubmissionListRow, submissionListRows } from "../submissions/row.ts";
 import { requestOrigin } from "./request-origin.ts";
 import { requestStores } from "./request-stores.ts";
 
 export async function loadSubmissionRows(now: Date): Promise<readonly SubmissionListRow[]> {
   const config = loadConfig();
-  const { invites, transcripts, verdicts, decisions, challenges } = requestStores();
-  const [listed, records, allVerdicts, decisionOf, challengeList, origin] = await Promise.all([submissionInvites(invites), transcripts.list(), verdicts.list(), decisionsByToken(decisions), challenges.list(), requestOrigin(config.appBaseUrl)]);
+  const { invites, transcripts, verdicts, decisions, challenges, roles } = requestStores();
+  const [listed, records, notes, decisionRecords, challengeList, roleList, origin] = await Promise.all([
+    submissionInvites(invites),
+    transcripts.list(),
+    verdicts.list(),
+    decisions.list(),
+    challenges.list(),
+    roles.list(),
+    requestOrigin(config.appBaseUrl),
+  ]);
   return submissionListRows({
     invites: listed,
     records,
     challenges: challengeList,
+    roles: roleList,
     timeLimitOf: timeLimitsWith(config.clocks),
     now,
-    verdicts: verdictChipsOf(allVerdicts),
-    reviewers: reviewerNamesOf(allVerdicts),
-    decisions: decisionOf,
+    reviewers: reviewersOf(notes, decisionRecords),
+    decisions: new Map(decisionRecords.map((record) => [record.token, record.decision])),
     origin,
     isMailReady: mailSetup().isReady,
   });

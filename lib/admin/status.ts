@@ -1,7 +1,6 @@
 import { isPastDeadline } from "../invite/deadline.ts";
 import { hasStatus, type Invite, type ReopenWindow } from "../invite/schema.ts";
 import { stageOf } from "../invite/stage.ts";
-import type { ChipStatus } from "../../components/admin/ui/chip-tones.ts";
 import { submissionStatus } from "../review/status.ts";
 import type { TranscriptRecord } from "../transcription/record.ts";
 import { isVideoMissing } from "../walkthrough/resume.ts";
@@ -45,23 +44,19 @@ export const isSubmittedStatus = (status: BoardStatus): boolean => status === "v
 export const isStale = (invite: Invite, status: BoardStatus, now: Date) =>
   status === "invited" && now.getTime() - Date.parse(invite.createdAt) > STALE_AFTER_DAYS * DAY_MS;
 
-/** Which card menu items a candidate gets; the services check the same rules again. */
 export interface MenuOffer {
-  readonly review: boolean;
   readonly copy: boolean;
   readonly resend: boolean;
   readonly extend: boolean;
+  /** Delete for a candidate who never started: revokes the invitation. */
   readonly remove: boolean;
-  /** Generate feedback: once the code is submitted. */
-  readonly feedback: boolean;
-  /** Reopen walkthrough: once the code is submitted; shown greyed before. */
+  /** Reopen walkthrough: once the code is submitted, while no reopened window is open. */
   readonly reopen: boolean;
-  /** Request missing video: only while the walkthrough is missing; shown greyed otherwise. */
-  readonly missingVideo: boolean;
-  /** Mark as withdrawn and Force delete: once the candidate started. */
+  /** Withdraw: once the candidate started. */
   readonly withdraw: boolean;
+  /** Delete for a candidate who started or was withdrawn: removes the attempt and its files. */
   readonly forceDelete: boolean;
-  /** Invite: an uploaded candidate who was never invited. */
+  /** Send invitation: an uploaded candidate who was never invited. */
   readonly invite: boolean;
 }
 
@@ -73,7 +68,6 @@ export const canCopyLink = (invite: Invite, now: Date) => isActiveRecord(invite)
 export const canResend = (invite: Invite, now: Date) => isActiveRecord(invite) && isOpen(invite, now) && stageOf(invite) === "not_started";
 export const canExtend = (invite: Invite) => isActiveRecord(invite) && !hasStatus(invite, "submitted");
 export const canRemove = (invite: Invite) => invite.withdrawn === null && stageOf(invite) === "not_started";
-export const canViewReport = (invite: Invite) => hasStatus(invite, "submitted");
 
 /** The reopened video step while its window is open and nothing was recorded in it yet; null otherwise. */
 export function openReopenWindowOf(invite: Invite, now: Date): ReopenWindow | null {
@@ -83,27 +77,18 @@ export function openReopenWindowOf(invite: Invite, now: Date): ReopenWindow | nu
 }
 
 export const canReopen = (invite: Invite, now: Date) => invite.withdrawn === null && hasStatus(invite, "submitted") && openReopenWindowOf(invite, now) === null;
-export const canRequestMissingVideo = (invite: Invite, now: Date) => canReopen(invite, now) && isVideoMissing(invite);
 export const canWithdraw = (invite: Invite) => invite.withdrawn === null && hasStarted(invite);
 export const canForceDelete = (invite: Invite) => invite.withdrawn !== null || hasStarted(invite);
 
 export function menuOf(invite: Invite, now: Date): MenuOffer {
   return {
-    review: canViewReport(invite),
     copy: canCopyLink(invite, now),
     resend: canResend(invite, now),
     extend: canExtend(invite),
     remove: canRemove(invite),
-    feedback: canViewReport(invite) && invite.withdrawn === null,
     reopen: canReopen(invite, now),
-    missingVideo: canRequestMissingVideo(invite, now),
     withdraw: canWithdraw(invite),
     forceDelete: canForceDelete(invite),
     invite: hasStatus(invite, "uploaded"),
   };
-}
-
-/** The three-way chip of a fine status alone, with no decision or verdict in sight (a "Test runs" run): Completed once the code is in, else Invited. */
-export function chipStatusOf(status: BoardStatus): ChipStatus {
-  return isSubmittedStatus(status) ? "completed" : "invited";
 }
