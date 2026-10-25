@@ -1,8 +1,11 @@
 import { redirect } from "next/navigation";
+import { AssessmentHeader } from "../../../../components/assessment-header.tsx";
+import { SmallScreenNote } from "../../../../components/small-screen-note.tsx";
 import { RecordRoom } from "../../../../components/walkthrough/record-room.tsx";
 import { donePath } from "../../../../lib/assessment.ts";
 import { challengeSetup } from "../../../../lib/challenges/clocks.ts";
 import { dashboardPath } from "../../../../lib/dashboard/cards.ts";
+import { currentOrganisation } from "../../../../lib/server/organisation.ts";
 import { loadWalkthroughPage } from "../../../../lib/server/walkthrough-page.ts";
 import { loadSubmittedFiles } from "../../../../lib/services/submitted-files.ts";
 import { progressOf } from "../../../../lib/walkthrough/progress.ts";
@@ -18,30 +21,32 @@ interface RecordPageProps {
 /**
  * The recording itself. A reload, or coming back after leaving, lands here again: it continues at the
  * next unanswered question, and the explore clock runs on from the first visit (no fresh explore time).
- * Once a reopened window (re-record, missing video) has closed, the page only says so.
+ * Once a reopened window (re-record, missing video) has closed, the page only says so, under the title.
  */
 export default async function RecordPage({ params }: RecordPageProps) {
   const { invite, challenge: stored, deps, config } = await loadWalkthroughPage((await params).token);
   const { walkthrough, exploreStartedAt, reopen } = invite.state;
   if (walkthroughStepOf(invite.state) === "done") redirect(donePath(invite.token));
+  const { challenge, timing, timeLimitMs } = challengeSetup(stored, config.clocks);
   if (reopen !== null && isWindowClosed(invite.state, deps.now())) {
     return (
       <div className="walkthrough-page">
+        <AssessmentHeader title={challenge.title} company={(await currentOrganisation()).companyName} deadlineIso={invite.deadline} timeLimitMs={timeLimitMs} />
         <section className="card" aria-label={WINDOW_TEXT.closedTitle}>
           <h2>{WINDOW_TEXT.closedTitle}</h2>
           <p className="muted">{WINDOW_TEXT.closed(reopen)}</p>
           <div className="button-row">
-            <a className="button" href={dashboardPath(invite.token)}>{WINDOW_TEXT.backToDashboard}</a>
+            <a className="button primary" href={dashboardPath(invite.token)}>{WINDOW_TEXT.backToDashboard}</a>
           </div>
         </section>
       </div>
     );
   }
   const files = await loadSubmittedFiles(deps, invite);
-  const { challenge, timing } = challengeSetup(stored, config.clocks);
 
   return (
     <div className="walkthrough-page">
+      <SmallScreenNote />
       <RecordRoom
         token={invite.token}
         files={files}
