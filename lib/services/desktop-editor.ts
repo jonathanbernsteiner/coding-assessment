@@ -43,7 +43,10 @@ async function authorize(deps: Deps, token: string, sandboxId: string, publicKey
  * with what the candidate should do when the workspace is not running or has no SSH.
  */
 export async function connectDesktopEditor(deps: Deps, token: string, publicKey: string): Promise<DesktopConnection> {
-  const workspace = runningWorkspace(await syncInvite(deps, token));
+  const invite = await syncInvite(deps, token);
+  const workspace = runningWorkspace(invite);
+  // Setup › Desktop editors off: no key is authorised, so no desktop editor gets in.
+  if (invite !== null && !(await deps.challenges.get(invite.challengeId)).desktopEditors) throw new UserFacingError(USER_MESSAGES.browserOnly);
   await authorize(deps, token, workspace.sandboxId, publicKey);
   const entered = await enterWorkspace(deps, token);
   const startedAt = hasStatus(entered, "active") ? entered.state.startedAt : null;

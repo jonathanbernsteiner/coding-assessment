@@ -126,6 +126,7 @@ export const challengeSchema = challengeSettingsSchema.extend({
   snapshotError: z.string().max(MAX_SNAPSHOT_ERROR_LENGTH).nullable().default(null),
   starterArchive: starterArchiveSchema.nullable().default(null),
   archivedAt: z.iso.datetime().nullable().default(null),
+  desktopEditors: z.boolean().default(true),
 });
 export type Challenge = Readonly<z.infer<typeof challengeSchema>>;
 export type ChallengeQuestion = Challenge["questions"][number];
@@ -149,6 +150,7 @@ export const challengeFormSchema = z
     deadlineDays: deadlineDaysSchema,
     readSeconds: readSecondsSchema,
     questions: z.array(questionSchema).max(MAX_CONFIGURED_QUESTIONS, CHALLENGE_FORM_MESSAGES.questionMax),
+    desktopEditors: z.boolean().default(true),
   })
   .strict();
 export type ChallengeForm = z.infer<typeof challengeFormSchema>;
