@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import type { Board } from "../../../lib/admin/board.ts";
 import { boardFilterOf, type FilterOption, type FilterSelection, filterColumns, filterGroupsOf } from "../../../lib/admin/board-filter.ts";
+import { settingsPathOf } from "../../../lib/challenges/roles.ts";
 import type { ChallengeChoice } from "../../../lib/challenges/schema.ts";
 import { DEFAULT_QUERY, submissionsHref } from "../../../lib/submissions/params.ts";
 import { AwaitingInvite } from "../candidate-actions/awaiting-invite.tsx";
@@ -17,7 +18,7 @@ import { BOARD_TEXT } from "../texts.ts";
 import { FilterMenu } from "../ui/filter-menu.tsx";
 import { SearchInput } from "../ui/search-input.tsx";
 import { BoardColumn } from "./board-column.tsx";
-import { RoleChips, RoleHeader, type RoleHeaderView } from "./role-header.tsx";
+import { RoleHeader, type RoleHeaderView } from "./role-header.tsx";
 
 /** The page's own dialogs: Invite, Bulk upload, Remind all. The cards carry their own menus and dialogs. */
 type PageDialog = "invite" | "upload" | "remind" | null;
@@ -25,16 +26,17 @@ type PageDialog = "invite" | "upload" | "remind" | null;
 export interface RoleBoardProps {
   readonly role: RoleHeaderView;
   readonly rolesHref: string;
+  /** The board's own path; its Settings tab (details, Mark as filled) sits under it. */
   readonly rolePath: string;
   readonly board: Board;
   readonly isMailReady: boolean;
-  /** What Invite and Bulk upload offer, the default first. */
+  /** What Invite and Bulk upload offer: the role's live challenges (lib/challenges/invite-choices.ts), the default first. */
   readonly challenges: readonly ChallengeChoice[];
   readonly filterChallenges: readonly FilterOption[];
 }
 
-/** The role page: the topbar with Invite and Bulk upload, the toolbar with search, Filter and the role's chips, the columns Invited, Completed and Controlled, and the Awaiting invite list. */
-export function RoleBoard({ role, rolesHref, board, isMailReady, challenges, filterChallenges }: RoleBoardProps) {
+/** The role page: the topbar with Invite, Bulk upload and Settings, the title with its chips and the line saying what a role is for, the toolbar with search and Filter, the columns, and the Awaiting invite list. Whether email goes out is said in the Invite dialog, where it matters. */
+export function RoleBoard({ role, rolesHref, rolePath, board, isMailReady, challenges, filterChallenges }: RoleBoardProps) {
   const router = useRouter();
   const [search, setSearch] = useState("");
   const [selection, setSelection] = useState<FilterSelection>({});
@@ -52,14 +54,12 @@ export function RoleBoard({ role, rolesHref, board, isMailReady, challenges, fil
 
   return (
     <div className="dx-page role-board">
-      <RoleHeader role={role} rolesHref={rolesHref} onInvite={() => setOpen("invite")} onBulkUpload={() => setOpen("upload")} />
+      <RoleHeader role={role} rolesHref={rolesHref} settingsHref={settingsPathOf(rolePath)} onInvite={() => setOpen("invite")} onBulkUpload={() => setOpen("upload")} />
       <div className="board-toolbar">
         <SearchInput label={BOARD_TEXT.search} placeholder={BOARD_TEXT.search} value={search} onSearch={setSearch} className="board-search" />
         <FilterMenu label={BOARD_TEXT.filter} groups={filterGroupsOf(board.columns, filterChallenges)} selection={selection} onChange={setSelection} />
-        <RoleChips role={role} />
       </div>
       <div className="dx-body board-body">
-        {isMailReady ? null : <p className="notice-line">{BOARD_TEXT.mailNotReady}. {BOARD_TEXT.mailNotReadyHint}</p>}
         <div className="board-columns">
           {columns.map((column) => (
             <BoardColumn
@@ -73,7 +73,7 @@ export function RoleBoard({ role, rolesHref, board, isMailReady, challenges, fil
         </div>
         <AwaitingInvite cards={board.awaiting} />
       </div>
-      {open === "invite" ? <InviteDialog isMailReady={isMailReady} challenges={challenges} onClose={close} /> : null}
+      {open === "invite" ? <InviteDialog isMailReady={isMailReady} challenges={challenges} scope="role" onClose={close} /> : null}
       {open === "upload" ? <BulkUploadDialog challenges={challenges} onUploaded={uploaded} onClose={close} /> : null}
       {open === "remind" ? <RemindAllDialog candidates={pending} onDone={done} onClose={close} /> : null}
       <ToastHost />

@@ -13,8 +13,8 @@ export class UploadError extends Error {
 export const UPLOAD_MESSAGES = {
   role: "Attach a role from the list.",
   fileName: "Upload a .zip file.",
-  titleTaken: (title: string) => `A challenge called "${title}" exists already. Enter another title.`,
-  taken: "A challenge with this name was just created. Upload again.",
+  titleTaken: (title: string) => `An assessment called "${title}" exists already. Enter another title.`,
+  taken: "An assessment with this name was just created. Upload again.",
   missing: "The zip did not arrive in storage. Upload it again.",
   noDirect: "This server takes uploads through its own route, not straight into storage.",
 } as const;
@@ -54,7 +54,7 @@ export interface UploadInput extends Omit<UploadFields, "title"> {
 export function titleOf(folderName: string | null, fileName: string): string {
   const raw = folderName ?? fileName.replace(/\.zip$/i, "");
   const words = raw.replace(/[-_]+/g, " ").trim();
-  return words === "" ? "Challenge" : words.charAt(0).toUpperCase() + words.slice(1);
+  return words === "" ? "Assessment" : words.charAt(0).toUpperCase() + words.slice(1);
 }
 
 const dateOf = (now: Date) => now.toISOString().slice(0, 10);

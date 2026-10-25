@@ -22,7 +22,7 @@ export interface FilterOption {
 
 export interface FilterGroup {
   readonly id: string;
-  /** "Challenge", "Invited", "Completed", "Verdict": the small heading over the tick boxes. */
+  /** "Assessment", "Invited", "Completed", "Verdict": the small heading over the tick boxes. */
   readonly label: string;
   readonly options: readonly FilterOption[];
 }
@@ -92,7 +92,7 @@ function statusGroups(columns: readonly BoardColumn[]): readonly FilterGroup[] {
 export function filterGroupsOf(columns: readonly BoardColumn[], challenges: readonly FilterOption[]): readonly FilterGroup[] {
   const verdicts = [...Object.entries(VERDICT_FILTER_LABELS).map(([value, label]) => ({ value, label })), { value: NO_VERDICT, label: NO_VERDICT_LABEL }];
   return [
-    { id: FILTER_GROUP_IDS.challenge, label: "Challenge", options: challenges },
+    { id: FILTER_GROUP_IDS.challenge, label: "Assessment", options: challenges },
     ...statusGroups(columns),
     { id: FILTER_GROUP_IDS.verdict, label: "Verdict", options: verdicts },
     { id: FILTER_GROUP_IDS.withdrawn, label: "Withdrawn", options: [WITHDRAWN_OPTION] },

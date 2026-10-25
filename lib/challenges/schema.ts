@@ -39,7 +39,7 @@ export const CHALLENGE_FORM_MESSAGES = {
   readSeconds: `Reading time is ${MIN_READ_SECONDS} to ${MAX_READ_SECONDS} seconds.`,
   answerSeconds: `Answer time is ${MIN_ANSWER_SECONDS} to ${MAX_ANSWER_SECONDS} seconds.`,
   questionText: "Every question needs its text.",
-  questionCount: `A challenge has 1 to ${MAX_CONFIGURED_QUESTIONS} questions.`,
+  questionCount: `An assessment has 1 to ${MAX_CONFIGURED_QUESTIONS} questions.`,
 } as const;
 
 export const challengeIdSchema = z
@@ -153,8 +153,9 @@ export const challengeFormSchema = z
   .strict();
 export type ChallengeForm = z.infer<typeof challengeFormSchema>;
 
-/** What the invite dialog offers. */
+/** What the invite dialog offers; the role, when given, shows under the field ("For Software Engineer."). */
 export interface ChallengeChoice {
   readonly id: string;
   readonly title: string;
+  readonly role?: string;
 }

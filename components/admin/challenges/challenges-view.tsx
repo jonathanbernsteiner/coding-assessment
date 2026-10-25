@@ -53,7 +53,9 @@ export function ChallengesView({ cards }: { readonly cards: readonly Card[] }) {
         actions={
           <>
             <Button variant="ghost" size="sm" icon={<SearchIcon />} aria-label={TEXT.searchToggle} title={TEXT.searchToggle} aria-pressed={isSearching} onClick={() => setSearching(!isSearching)} />
-            <ButtonLink href={NEW_CHALLENGE_PATH} variant="primary" size="sm" icon={<PlusIcon />} aria-label={TEXT.add} title={TEXT.add} />
+            <ButtonLink href={NEW_CHALLENGE_PATH} variant="primary" size="sm" icon={<PlusIcon />}>
+              {TEXT.add}
+            </ButtonLink>
           </>
         }
       />

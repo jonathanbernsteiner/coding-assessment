@@ -8,7 +8,7 @@ import { listedInvites } from "../../../lib/admin/find.ts";
 import { dateLineOf, greetingOf } from "../../../lib/admin/greeting.ts";
 import { verdictChipsOf } from "../../../lib/admin/verdict-summary.ts";
 import { CHALLENGES_PATH } from "../../../lib/challenges/catalog.ts";
-import { choicesOf } from "../../../lib/challenges/registry.ts";
+import { inviteChoicesOf } from "../../../lib/challenges/invite-choices.ts";
 import { firstNameOf } from "../../../lib/dashboard/cards.ts";
 import { decisionsByToken } from "../../../lib/decisions/service.ts";
 import { ROLES_PATH } from "../../../lib/challenges/roles.ts";
@@ -38,7 +38,7 @@ export default async function DashboardPage() {
         </header>
         <div className="dash-intro">
           <p className="dash-lead">{DASHBOARD_TEXT.lead}</p>
-          <QuickActions challenges={choicesOf(challenges)} isMailReady={mail.isReady} submissionsHref={SUBMISSIONS_PATH} challengesHref={CHALLENGES_PATH} />
+          <QuickActions challenges={inviteChoicesOf(challenges, storedRoles)} isMailReady={mail.isReady} submissionsHref={SUBMISSIONS_PATH} challengesHref={CHALLENGES_PATH} />
         </div>
         <RolesCard roles={roles} rolesHref={ROLES_PATH} />
         <RecentSubmissions rows={recent} pending={roles.reduce((total, role) => total + role.pending, 0)} submissionsHref={SUBMISSIONS_PATH} />

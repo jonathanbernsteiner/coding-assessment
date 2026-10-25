@@ -3,8 +3,10 @@ import { PageTop } from "../page-top.tsx";
 import { UploadIcon } from "../candidate-actions/icons.tsx";
 import { ROLE_MESSAGES } from "../../../lib/roles/texts.ts";
 import { BOARD_TEXT } from "../texts.ts";
-import { Button } from "../ui/button.tsx";
+import { ROLE_TEXT } from "../roles/texts.ts";
+import { Button, ButtonLink } from "../ui/button.tsx";
 import { Chip } from "../ui/chip.tsx";
+import { SettingsIcon } from "../ui/icons.tsx";
 import { MapPinIcon, UserPlusIcon } from "./board-icons.tsx";
 
 export interface RoleHeaderView {
@@ -18,12 +20,13 @@ export interface RoleHeaderView {
 interface RoleHeaderProps {
   readonly role: RoleHeaderView;
   readonly rolesHref: string;
+  /** The role's Settings tab, behind the gear at the right. */
+  readonly settingsHref: string;
   readonly onInvite: () => void;
   readonly onBulkUpload: () => void;
 }
 
-/** The topbar of a role's page: crumbs "Roles › <role>", Invite (primary) and Bulk upload at the right (ref 11); both off, with the reason as their title, while the role is filled. */
-export function RoleHeader({ role, rolesHref, onInvite, onBulkUpload }: RoleHeaderProps) {
+export function RoleHeader({ role, rolesHref, settingsHref, onInvite, onBulkUpload }: RoleHeaderProps) {
   const crumbs: readonly Crumb[] = [{ label: BOARD_TEXT.roles, href: rolesHref }];
   const closedTitle = role.isOpen ? undefined : ROLE_MESSAGES.closed;
   const actions = (
@@ -34,9 +37,21 @@ export function RoleHeader({ role, rolesHref, onInvite, onBulkUpload }: RoleHead
       <Button size="sm" icon={<UploadIcon />} onClick={onBulkUpload} disabled={!role.isOpen} title={closedTitle}>
         {BOARD_TEXT.bulkUpload}
       </Button>
+      <ButtonLink href={settingsHref} variant="ghost" size="sm" icon={<SettingsIcon />} aria-label={ROLE_TEXT.settingsLabel} title={ROLE_TEXT.settingsLabel} />
     </>
   );
-  return <PageTop crumbs={crumbs} current={role.title} actions={actions} />;
+  return (
+    <>
+      <PageTop crumbs={crumbs} current={role.title} isPageTitle={false} actions={actions} />
+      <header className="role-board-head">
+        <div className="role-board-title">
+          <h1>{role.title}</h1>
+          <RoleChips role={role} />
+        </div>
+        <p className="role-purpose">{ROLE_TEXT.boardPurpose}</p>
+      </header>
+    </>
+  );
 }
 
 /** The role's facts as chips: location with a pin, employment type, team. */

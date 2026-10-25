@@ -8,6 +8,7 @@ import { rolePath, ROLES_PATH, roleSettingsPath, roleViewOf } from "../../../../
 import { reviewerStores } from "../../../../../lib/server/review-page.ts";
 import { requireReviewer } from "../../../../../lib/server/reviewer-session.ts";
 import "../../../../../components/admin/roles/roles.css";
+import "../../roles.css";
 
 export const dynamic = "force-dynamic";
 

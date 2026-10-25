@@ -47,7 +47,9 @@ export const ROLES: readonly Role[] = ROLE_SEEDS;
 /** The roles list; each role's page sits under it, its Settings tab under that. */
 export const ROLES_PATH = "/r/roles";
 export const rolePath = (roleId: string) => `${ROLES_PATH}/${roleId}`;
-export const roleSettingsPath = (roleId: string) => `${rolePath(roleId)}/settings`;
+/** A role's Settings tab, under its board's path. */
+export const settingsPathOf = (boardPath: string) => `${boardPath}/settings`;
+export const roleSettingsPath = (roleId: string) => settingsPathOf(rolePath(roleId));
 
 /** The seed with this id, as shown; a page with the store at hand uses `roleViewOf(await stores.roles.find(id))`. */
 export function findRole(roleId: string): RoleView | null {
