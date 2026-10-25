@@ -5,7 +5,7 @@ import { PageTop } from "../../../../../components/admin/page-top.tsx";
 import { RoleSettingsForm } from "../../../../../components/admin/roles/role-settings-form.tsx";
 import { ROLE_TEXT } from "../../../../../components/admin/roles/texts.ts";
 import { DASHBOARD_TEXT } from "../../../../../components/admin/texts.ts";
-import { rolePath, ROLES_PATH, roleSettingsPath } from "../../../../../lib/challenges/roles.ts";
+import { challengesOfRole, rolePath, ROLES_PATH, roleSettingsPath } from "../../../../../lib/challenges/roles.ts";
 import { knownChoicesOf } from "../../../../../lib/roles/options.ts";
 import { reviewerStores } from "../../../../../lib/server/review-page.ts";
 import { requireReviewer } from "../../../../../lib/server/reviewer-session.ts";
@@ -26,7 +26,8 @@ interface RoleSettingsPageProps {
 export default async function RoleSettingsPage({ params }: RoleSettingsPageProps) {
   const { roleId } = await params;
   await requireReviewer(roleSettingsPath(roleId));
-  const roles = await reviewerStores().roles.list();
+  const stores = reviewerStores();
+  const [roles, challenges] = await Promise.all([stores.roles.list(), stores.challenges.list()]);
   const role = roles.find((stored) => stored.id === roleId) ?? null;
   if (role === null) notFound();
   return (
@@ -43,7 +44,7 @@ export default async function RoleSettingsPage({ params }: RoleSettingsPageProps
         <header className="role-settings-head">
           <h1 className="dx-settings-title">{role.title}</h1>
         </header>
-        <RoleSettingsForm role={role} known={knownChoicesOf(roles)} />
+        <RoleSettingsForm role={role} known={knownChoicesOf(roles)} canDelete={roles.length > 1 && challengesOfRole(role, challenges).length === 0} />
       </div>
     </div>
   );

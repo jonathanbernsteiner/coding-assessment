@@ -2,12 +2,12 @@
 
 import { useRouter } from "next/navigation";
 import { type FormEvent, useState, useTransition } from "react";
-import { deleteTestRunAction, renameTestRunAction } from "../../../app/r/assessments/[id]/actions.ts";
+import { deleteTestRunAction, endTestRunAction, renameTestRunAction } from "../../../app/r/assessments/[id]/actions.ts";
 import { chipStatusOfFine } from "../../../lib/admin/list-status.ts";
 import type { TestRunRow } from "../../../lib/challenges/test-run-rows.ts";
 import { showToast } from "../candidate-actions/toast-bus.ts";
 import { Button } from "../ui/button.tsx";
-import { StatusChip } from "../ui/chip.tsx";
+import { Chip, StatusChip } from "../ui/chip.tsx";
 import { Input } from "../ui/field.tsx";
 import { TableWrap } from "../ui/table-wrap.tsx";
 import { ExternalLinkIcon, PencilIcon, TrashIcon } from "./icons.tsx";
@@ -40,6 +40,13 @@ function RunRow({ row, onError }: RunRowProps) {
       router.refresh();
     });
   };
+  const end = () =>
+    startChange(async () => {
+      const result = await endTestRunAction(row.token);
+      if (!result.ok) return onError(result.message);
+      showToast({ title: TEXT.toastEnded, detail: TEXT.toastEndedDetail(row.reportHref !== null) });
+      router.refresh();
+    });
   const remove = () =>
     startChange(async () => {
       setDeleteError(null);
@@ -66,7 +73,7 @@ function RunRow({ row, onError }: RunRowProps) {
         )}
       </td>
       <td>
-        <StatusChip status={chipStatusOfFine(row.status)} />
+        {row.isEnded ? <Chip>{TEXT.ended}</Chip> : <StatusChip status={chipStatusOfFine(row.status)} />}
       </td>
       <td>
         <span className="challenge-run-date">
@@ -85,6 +92,18 @@ function RunRow({ row, onError }: RunRowProps) {
         )}
       </td>
       <td className="ui-cell--end">
+        <span className="challenge-run-actions">
+          {row.openHref === null ? null : (
+            <a className="ui-button ui-button--ghost ui-button--xs" href={row.openHref} target="_blank" rel="noopener noreferrer" aria-label={TEXT.openLabel(row.name)}>
+              {TEXT.open}
+              <ExternalLinkIcon />
+            </a>
+          )}
+          {row.openHref === null ? null : (
+            <Button variant="ghost" size="xs" aria-label={TEXT.endLabel(row.name)} isBusy={isPending} onClick={end}>
+              {TEXT.end}
+            </Button>
+          )}
         <Button variant="ghost" size="xs" icon={<TrashIcon />} aria-label={TEXT.delete(row.name)} onClick={() => setConfirmingDelete(true)} />
         {isConfirmingDelete ? (
           <RunDeleteDialog
@@ -98,12 +117,13 @@ function RunRow({ row, onError }: RunRowProps) {
             }}
           />
         ) : null}
+        </span>
       </td>
     </tr>
   );
 }
 
-/** "Your runs" (ref 27): Candidate with a pencil, Status, Date on two lines, "Open report ↗", a trash icon that asks first. */
+/** "Runs you started": Candidate with a pencil, Status ("Ended" once ended), Date on two lines, "See the review ↗", then Open run and End run while it can be taken, and a trash icon that asks first. */
 export function TestRunsTable({ rows }: { readonly rows: readonly TestRunRow[] }) {
   const [error, setError] = useState<string | null>(null);
   return (

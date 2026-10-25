@@ -1,18 +1,20 @@
 /**
  * "Test runs" test runs: invites flagged as test, made by a reviewer under their own email, named
  * "<reviewer> #n". Never on the board, in Submissions or in the counts (lib/admin/find.ts isListed);
- * deleted with everything stored for them 24 hours after they start (cron), or from the table.
+ * deleted with everything stored for them 24 hours after they were made (cron), or from the table;
+ * End run stops one early and keeps its row and report.
  */
 import { hasQuestions } from "../challenges/schema.ts";
 import { nextRunName } from "../challenges/test-run-rows.ts";
 import { buildInvite } from "../invite/new-invite.ts";
-import { type Invite, newInviteInputSchema } from "../invite/schema.ts";
+import { hasStatus, type Invite, newInviteInputSchema } from "../invite/schema.ts";
 import { ALL_INVITE_STATUSES } from "../invite/stage.ts";
 import { isExpiredTestRun, TEST_RUN_EMAIL, TEST_RUN_NAME } from "../invite/test-run.ts";
 import { logError } from "../log.ts";
 import type { Stores } from "../storage/stores.ts";
 import type { Actor } from "../team/schema.ts";
 import { tokenHint } from "./common.ts";
+import type { Deps } from "./deps.ts";
 
 export type TestRunDeps = Pick<Stores, "invites" | "challenges"> & { readonly now: () => Date };
 export type TestRunCleanupDeps = Pick<Stores, "invites" | "artifacts" | "recordings" | "media" | "transcripts" | "aiPrompts"> & { readonly now: () => Date };
@@ -94,4 +96,22 @@ export async function deleteExpiredTestRuns(deps: TestRunCleanupDeps): Promise<T
   });
   const failed = results.filter((result) => result.status === "rejected").length;
   return { checked: invites.length, deleted: expired.length - failed, failed };
+}
+
+/** Why an ended run's link stops working: stored as its withdrawal reason. */
+export const TEST_RUN_ENDED_REASON = "Test run ended from Test runs.";
+
+export type EndTestRunDeps = Pick<Deps, "invites" | "workspaces" | "now">;
+
+export async function endTestRun(deps: EndTestRunDeps, token: string): Promise<boolean> {
+  const invite = await deps.invites.findByToken(token);
+  if (invite === null || !invite.isTest) return false;
+  if (invite.withdrawn !== null) return true;
+  const ended: Invite = { ...invite, version: invite.version + 1, withdrawn: { at: deps.now().toISOString(), reason: TEST_RUN_ENDED_REASON } };
+  if (!(await deps.invites.save(ended, invite.version))) return false;
+  if (hasStatus(invite, "active") && invite.state.workspace !== null) {
+    const sandboxId = invite.state.workspace.sandboxId;
+    await deps.workspaces.stop(sandboxId).catch((error: unknown) => logError(`Stop sandbox ${sandboxId} after End run of ${tokenHint(token)}`, error));
+  }
+  return true;
 }
