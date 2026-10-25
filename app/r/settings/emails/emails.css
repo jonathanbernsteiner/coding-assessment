@@ -39,8 +39,7 @@
 .ui-dialog .emails-preview-frame { height: 360px; }
 
 .emails-editor-page .settings-title-row > .emails-test { flex: none; margin-top: 4px; }
-.emails-reply-to { display: inline-flex; align-items: center; gap: 12px; max-width: 100%; }
-.emails-reply-to .dx-fixed-value { min-width: 0; }
+.emails-reply-to { display: inline-flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: 8px 12px; max-width: 100%; }
 .emails-readonly { display: grid; gap: 20px; margin: 0; }
 .emails-readonly dd { margin: 0; }
 .emails-reply-to a.ui-link { color: var(--color-accent); }
