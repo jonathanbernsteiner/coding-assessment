@@ -1,5 +1,5 @@
 import { isPastDeadline } from "../invite/deadline.ts";
-import { hasStatus, type Invite } from "../invite/schema.ts";
+import { hasStatus, type Invite, type ReopenWindow } from "../invite/schema.ts";
 import { stageOf } from "../invite/stage.ts";
 import type { ChipStatus } from "../../components/admin/ui/chip-tones.ts";
 import { submissionStatus } from "../review/status.ts";
@@ -74,8 +74,16 @@ export const canResend = (invite: Invite, now: Date) => isActiveRecord(invite) &
 export const canExtend = (invite: Invite) => isActiveRecord(invite) && !hasStatus(invite, "submitted");
 export const canRemove = (invite: Invite) => invite.withdrawn === null && stageOf(invite) === "not_started";
 export const canViewReport = (invite: Invite) => hasStatus(invite, "submitted");
-export const canReopen = (invite: Invite) => invite.withdrawn === null && hasStatus(invite, "submitted");
-export const canRequestMissingVideo = (invite: Invite) => canReopen(invite) && isVideoMissing(invite);
+
+/** The reopened video step while its window is open and nothing was recorded in it yet; null otherwise. */
+export function openReopenWindowOf(invite: Invite, now: Date): ReopenWindow | null {
+  if (!hasStatus(invite, "submitted") || invite.state.reopen === null) return null;
+  const { reopen, walkthrough } = invite.state;
+  return walkthrough?.status !== "submitted" && now.getTime() <= Date.parse(reopen.until) ? reopen : null;
+}
+
+export const canReopen = (invite: Invite, now: Date) => invite.withdrawn === null && hasStatus(invite, "submitted") && openReopenWindowOf(invite, now) === null;
+export const canRequestMissingVideo = (invite: Invite, now: Date) => canReopen(invite, now) && isVideoMissing(invite);
 export const canWithdraw = (invite: Invite) => invite.withdrawn === null && hasStarted(invite);
 export const canForceDelete = (invite: Invite) => invite.withdrawn !== null || hasStarted(invite);
 
@@ -87,8 +95,8 @@ export function menuOf(invite: Invite, now: Date): MenuOffer {
     extend: canExtend(invite),
     remove: canRemove(invite),
     feedback: canViewReport(invite) && invite.withdrawn === null,
-    reopen: canReopen(invite),
-    missingVideo: canRequestMissingVideo(invite),
+    reopen: canReopen(invite, now),
+    missingVideo: canRequestMissingVideo(invite, now),
     withdraw: canWithdraw(invite),
     forceDelete: canForceDelete(invite),
     invite: hasStatus(invite, "uploaded"),

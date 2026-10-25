@@ -1,5 +1,6 @@
 "use server";
 
+import { revalidatePath } from "next/cache";
 import { loadConfig } from "../../../lib/config.ts";
 import { DECISION_MESSAGES, DecisionError } from "../../../lib/decisions/rules.ts";
 import { decisionInputSchema, type DecisionKey } from "../../../lib/decisions/schema.ts";
@@ -13,6 +14,15 @@ import { createStores } from "../../../lib/storage/stores.ts";
 export type DecisionResult = { readonly ok: true; readonly decision: DecisionKey } | { readonly ok: false; readonly message: string };
 
 const failure = (message: string) => ({ ok: false, message }) as const;
+
+/** Every page that shows the decision or the Controlled status it makes: their router cache goes with the save. */
+const DECISION_PATHS: readonly (readonly [string, "page" | "layout"])[] = [
+  ["/r/dashboard", "page"],
+  ["/r/submissions", "page"],
+  ["/r/roles/[roleId]", "page"],
+  ["/r/challenges/[id]", "page"],
+  ["/r/[reviewId]", "page"],
+];
 
 /**
  * The Decision dropdown of the Submissions table: Pending, Advance or Reject on one submission,
@@ -31,6 +41,7 @@ export async function setDecisionAction(rawReviewId: unknown, rawDecision: unkno
     if (invite === null) return failure(DECISION_MESSAGES.notFound);
     // No refresh() here: the dropdown already shows the choice and refreshes the page once this has answered.
     const set = await setDecision({ ...stores, now: () => new Date() }, invite.token, decision.data, reviewer);
+    for (const [path, type] of DECISION_PATHS) revalidatePath(path, type);
     return { ok: true, decision: set };
   } catch (error: unknown) {
     if (error instanceof DecisionError) return failure(error.message);
