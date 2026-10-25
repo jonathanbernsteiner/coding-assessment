@@ -1,5 +1,7 @@
 /** The sidebar's items, which one a path belongs to, and its collapsed cookie. Pure, no server imports: the client shell uses it. */
-export const NAV_IDS = ["dashboard", "roles", "submissions", "challenges", "settings"] as const;
+import { SETTINGS_PATH } from "./settings.ts";
+
+export const NAV_IDS = ["dashboard", "roles", "submissions", "challenges"] as const;
 export type NavId = (typeof NAV_IDS)[number];
 
 export interface NavItem {
@@ -9,8 +11,6 @@ export interface NavItem {
   readonly href: string | null;
   /** The paths this item owns, each with everything under it. */
   readonly paths: readonly string[];
-  /** "footer" sits at the bottom of the sidebar, above the user row (Settings). */
-  readonly section: "main" | "footer";
 }
 
 /** Who the sidebar's user row shows: the name, the role label ("Owner", "Reviewer") and the email for the menu (null for the shared login). */
@@ -22,8 +22,12 @@ export interface ShellActor {
 
 const isUnder = (pathname: string, path: string) => pathname === path || pathname.startsWith(`${path}/`);
 
-/** The item owning the most specific path that contains `pathname`; null outside every item. */
+/** Pages no item owns although they sit under /r: Settings is reached from the user menu, not from an item. */
+const UNOWNED_PATHS: readonly string[] = [SETTINGS_PATH];
+
+/** The item owning the most specific path that contains `pathname`; null outside every item and on the settings pages. */
 export function activeNavId(items: readonly NavItem[], pathname: string): NavId | null {
+  if (UNOWNED_PATHS.some((path) => isUnder(pathname, path))) return null;
   const owners = items.flatMap((item) => item.paths.filter((path) => isUnder(pathname, path)).map((path) => ({ id: item.id, length: path.length })));
   const best = owners.reduce<{ readonly id: NavId; readonly length: number } | null>((top, owner) => (top === null || owner.length > top.length ? owner : top), null);
   return best?.id ?? null;

@@ -5,7 +5,7 @@ import { NAV_ICONS } from "./nav-icons.tsx";
 interface SidebarNavProps {
   readonly items: readonly NavItem[];
   readonly activeId: NavId | null;
-  /** Names the list for screen readers: "Main" or "More". */
+  /** Names the list for screen readers ("Main"). */
   readonly label: string;
 }
 
