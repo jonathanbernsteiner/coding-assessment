@@ -5,12 +5,15 @@ import { hasStatus, type Invite } from "../invite/schema.ts";
 import { commitsOf } from "../review/overview-stats.ts";
 import type { TranscriptRecord } from "../transcription/record.ts";
 import { formatTimestamp } from "../transcription/timestamps.ts";
+import { noteTitle } from "./timeline.ts";
+import type { SessionCommit } from "../review/commit-log.ts";
 import type { AskedQuestion, EndReason, Walkthrough } from "../walkthrough/schema.ts";
 import { byTime, type InviteEvent } from "./events.ts";
 
 /** candidate: what the candidate or the system did (a muted dot). review: the team's step (an accent dot). */
 export type TimelineKind = "candidate" | "review";
-export const TIMELINE_GROUPS = ["invitation", "work", "walkthrough", "review"] as const;
+/** In display order: the latest phase first. */
+export const TIMELINE_GROUPS = ["review", "walkthrough", "session", "invitation"] as const;
 export type TimelineGroupId = (typeof TIMELINE_GROUPS)[number];
 
 export interface TimelineEntry {
@@ -32,10 +35,26 @@ export interface TimelineEntry {
 export interface TimelineGroup {
   readonly id: TimelineGroupId;
   readonly label: string;
+  /** One muted line under the label: where the session's commit times come from. */
+  readonly note: string | null;
   readonly entries: readonly TimelineEntry[];
 }
 
-export const TIMELINE_LABELS: Readonly<Record<TimelineGroupId, string>> = { invitation: "INVITATION", work: "WORK SESSION", walkthrough: "WALKTHROUGH", review: "REVIEW" };
+export const TIMELINE_LABELS: Readonly<Record<TimelineGroupId, string>> = { invitation: "INVITATION", session: "SESSION", walkthrough: "WALKTHROUGH", review: "REVIEW" };
+
+export interface SessionRow {
+  readonly key: string;
+  readonly at: string;
+  readonly title: string;
+  readonly detail: string | null;
+  readonly note: string | null;
+}
+
+export interface SessionExtras {
+  /** The session's commits with their own dates (lib/review/commit-log.ts); null or left out: the oneline log's, undated. */
+  readonly commits?: readonly SessionCommit[] | null;
+  readonly rows?: readonly SessionRow[];
+}
 
 export const TIMELINE_TEXT = {
   invited: "Invited",
@@ -45,6 +64,11 @@ export const TIMELINE_TEXT = {
   extended: (days: number) => `Deadline extended by ${days} day${days === 1 ? "" : "s"}`,
   newDeadline: (deadline: string) => `New deadline ${deadline}`,
   removed: "Removed",
+  reminded: "Reminder sent",
+  uploaded: "Uploaded, awaiting invite",
+  detailsChanged: "Candidate details changed",
+  withdrawn: "Marked as withdrawn",
+  missingVideo: "Missing video requested",
   started: "Assessment started",
   startedDetail: "Files distributed to the candidate",
   opened: "Workspace opened",
@@ -53,6 +77,8 @@ export const TIMELINE_TEXT = {
   submittedDetail: "By the candidate",
   autoSubmitted: "Auto-submitted",
   autoSubmittedDetail: "The time limit ran out",
+  commitDetail: (commit: SessionCommit) => `+${commit.added} / −${commit.removed} · ${commit.files} file${commit.files === 1 ? "" : "s"}`,
+  commitTimes: "Commit times are each commit's own date, written by the candidate's git.",
   walkthroughStarted: "Walkthrough started",
   walkthroughFinished: "Walkthrough finished",
   walkthroughReopened: "Walkthrough reopened",
@@ -82,7 +108,7 @@ const draft = (group: TimelineGroupId, key: string, at: string | null, kind: Tim
 
 const byName = (event: InviteEvent) => (event.actor === null ? null : TIMELINE_TEXT.by(event.actor.name));
 
-/** The entry an event stands for; null for events the timeline does not show (verdicts live in the panel). */
+/** The entry an event stands for; null for events the timeline does not show (a generated feedback draft: the feature is cut). */
 function entryOf(event: InviteEvent): Draft | null {
   const key = `event:${event.key}`;
   switch (event.type) {
@@ -98,34 +124,39 @@ function entryOf(event: InviteEvent): Draft | null {
       return draft("invitation", key, event.at, "review", TIMELINE_TEXT.extended(event.days), TIMELINE_TEXT.newDeadline(formatDeadline(new Date(event.to))), event.reason);
     case "removed":
       return draft("invitation", key, event.at, "review", TIMELINE_TEXT.removed, byName(event));
+    case "reminded":
+      return draft("invitation", key, event.at, "review", TIMELINE_TEXT.reminded, byName(event));
+    case "uploaded":
+      return draft("invitation", key, event.at, "review", TIMELINE_TEXT.uploaded, byName(event));
+    case "details_changed":
+      return draft("invitation", key, event.at, "review", TIMELINE_TEXT.detailsChanged, byName(event));
     case "workspace_booted":
-      return draft("work", key, event.at, "candidate", TIMELINE_TEXT.started, TIMELINE_TEXT.startedDetail);
+      return draft("session", key, event.at, "candidate", TIMELINE_TEXT.started, TIMELINE_TEXT.startedDetail);
     case "first_entry":
-      return draft("work", key, event.at, "candidate", TIMELINE_TEXT.opened, TIMELINE_TEXT.openedDetail);
+      return draft("session", key, event.at, "candidate", TIMELINE_TEXT.opened, TIMELINE_TEXT.openedDetail);
     case "submitted":
       return event.reason === "time_up"
-        ? draft("work", key, event.at, "candidate", TIMELINE_TEXT.autoSubmitted, TIMELINE_TEXT.autoSubmittedDetail)
-        : draft("work", key, event.at, "candidate", TIMELINE_TEXT.submitted, TIMELINE_TEXT.submittedDetail);
+        ? draft("session", key, event.at, "candidate", TIMELINE_TEXT.autoSubmitted, TIMELINE_TEXT.autoSubmittedDetail)
+        : draft("session", key, event.at, "candidate", TIMELINE_TEXT.submitted, TIMELINE_TEXT.submittedDetail);
     case "walkthrough_started":
       return draft("walkthrough", key, event.at, "candidate", TIMELINE_TEXT.walkthroughStarted);
     case "walkthrough_finished":
       return draft("walkthrough", key, event.at, "candidate", TIMELINE_TEXT.walkthroughFinished);
     case "transcribed":
       return draft("walkthrough", key, event.at, "candidate", TIMELINE_TEXT.transcribed);
+    case "walkthrough_reopened":
+      return draft("walkthrough", key, event.at, "review", TIMELINE_TEXT.walkthroughReopened, byName(event), event.reason);
+    case "missing_video_requested":
+      return draft("walkthrough", key, event.at, "review", TIMELINE_TEXT.missingVideo, byName(event), event.reason);
     case "decision":
       return draft("review", key, event.at, "review", TIMELINE_TEXT.decision(DECISION_LABELS[event.decision]), byName(event));
     case "verdict":
-      return null;
+      return draft("review", key, event.at, "review", noteTitle(event), byName(event));
+    case "withdrawn":
+      return draft("review", key, event.at, "review", TIMELINE_TEXT.withdrawn, byName(event), event.reason);
     default:
-      return extraEntryOf(event, key);
+      return null;
   }
-}
-
-/** Event types other branches add (a reopened walkthrough): shown when present, nothing when absent. */
-function extraEntryOf(event: InviteEvent, key: string): Draft | null {
-  const type: string = event.type;
-  if (type === "walkthrough_reopened") return draft("walkthrough", key, event.at, "review", TIMELINE_TEXT.walkthroughReopened, byName(event));
-  return null;
 }
 
 const addMs = (iso: string, ms: number) => new Date(Date.parse(iso) + ms).toISOString();
@@ -152,11 +183,17 @@ function questionEntries(walkthrough: Walkthrough, questions: readonly Challenge
   });
 }
 
-const commitEntries = (gitLog: string | null): readonly Draft[] => commitsOf(gitLog).map((commit) => draft("work", `commit:${commit.hash}`, null, "candidate", commit.subject, null, commit.hash));
+/** The session's commits: with their own date and changed lines when the commit log was stored, else the oneline log's, undated. */
+function commitEntries(gitLog: string | null, commits: readonly SessionCommit[] | null): readonly Draft[] {
+  if (commits !== null) return commits.map((commit) => draft("session", `commit:${commit.hash}`, commit.at, "candidate", commit.subject, TIMELINE_TEXT.commitDetail(commit), commit.hash));
+  return commitsOf(gitLog).map((commit) => draft("session", `commit:${commit.hash}`, null, "candidate", commit.subject, null, commit.hash));
+}
+
+const sessionRowEntries = (rows: readonly SessionRow[]): readonly Draft[] => rows.map((row) => draft("session", `row:${row.key}`, row.at, "candidate", row.title, row.detail, row.note));
 
 const timeOf = (entry: Draft) => (entry.at === null ? Number.POSITIVE_INFINITY : Date.parse(entry.at));
 
-/** Dated entries by time; the commits (undated) sit between the workspace opening and the submit. */
+/** Dated entries by time, oldest first; the commits (undated) sit between the workspace opening and the submit. */
 function orderWork(entries: readonly Draft[]): readonly Draft[] {
   const dated = entries.filter((entry) => entry.at !== null).toSorted((a, b) => timeOf(a) - timeOf(b));
   const commits = entries.filter((entry) => entry.at === null);
@@ -189,21 +226,24 @@ export function timelineOf(
   transcript: TranscriptRecord | null,
   decision: DecisionKey,
   questions: readonly ChallengeQuestion[] = [],
+  session: SessionExtras = {},
 ): readonly TimelineGroup[] {
+  const commits = session.commits ?? null;
   const fromEvents = events.toSorted(byTime).flatMap((event) => {
     const entry = entryOf(event);
     return entry === null ? [] : [entry];
   });
   const walkthrough = hasStatus(invite, "submitted") ? invite.state.walkthrough : null;
-  const hasDecisionEvent = fromEvents.some((entry) => entry.group === "review");
+  const hasDecisionEvent = events.some((event) => event.type === "decision");
   const fallbackDecision = hasDecisionEvent || decision === "pending" ? [] : [draft("review", "decision:current", null, "review", TIMELINE_TEXT.decision(DECISION_LABELS[decision]))];
-  const all = [...fromEvents, ...commitEntries(gitLog), ...(walkthrough === null ? [] : questionEntries(walkthrough, questions, transcript)), ...fallbackDecision];
+  const all = [...fromEvents, ...commitEntries(gitLog, commits), ...sessionRowEntries(session.rows ?? []), ...(walkthrough === null ? [] : questionEntries(walkthrough, questions, transcript)), ...fallbackDecision];
   const grouped = TIMELINE_GROUPS.map((id) => {
     const own = all.filter((entry) => entry.group === id);
-    const ordered = id === "work" ? orderWork(own) : own.toSorted((a, b) => timeOf(a) - timeOf(b));
-    return { id, label: TIMELINE_LABELS[id], entries: ordered };
+    const oldestFirst = id === "session" ? orderWork(own) : own.toSorted((a, b) => timeOf(a) - timeOf(b));
+    const note = id === "session" && commits !== null && commits.length > 0 ? TIMELINE_TEXT.commitTimes : null;
+    return { id, label: TIMELINE_LABELS[id], note, entries: oldestFirst.toReversed() };
   }).filter((group) => group.entries.length > 0);
-  // Days run across the groups: the date shows once per day down the whole list.
+  // Days run across the groups: the date shows once per day down the whole list, on the day's newest entry.
   const flat = withDays(grouped.flatMap((group) => group.entries));
   return grouped.reduce<{ readonly groups: readonly TimelineGroup[]; readonly offset: number }>(
     ({ groups, offset }, group) => ({ groups: [...groups, { ...group, entries: flat.slice(offset, offset + group.entries.length) }], offset: offset + group.entries.length }),

@@ -9,12 +9,14 @@ const TAB_ICONS: Readonly<Record<ReviewTab, () => React.JSX.Element>> = { overvi
 interface ReviewTabsProps {
   readonly reviewId: string;
   readonly active: ReviewTab;
+  /** The list the reviewer came from, kept on every tab link. */
+  readonly from: string;
 }
 
-export function ReviewTabs({ reviewId, active }: ReviewTabsProps) {
+export function ReviewTabs({ reviewId, active, from }: ReviewTabsProps) {
   const items = REVIEW_TABS.map((tab) => {
     const Icon = TAB_ICONS[tab];
-    return { id: tab, label: REVIEW_TEXT.tabs[tab], href: reviewPath(reviewId, tab), icon: <Icon /> };
+    return { id: tab, label: REVIEW_TEXT.tabs[tab], href: reviewPath(reviewId, tab, { from }), icon: <Icon /> };
   });
   return <Tabs label={REVIEW_TEXT.tabsLabel} items={items} activeId={active} />;
 }

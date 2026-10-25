@@ -1,4 +1,5 @@
 import type { ChallengeChoice } from "../../lib/challenges/schema.ts";
+import { rowsWithListContext } from "../../lib/review/list-context.ts";
 import { isFiltered, SUBMISSIONS_PATH, type SubmissionsQuery } from "../../lib/submissions/params.ts";
 import type { SubmissionsPage } from "../../lib/submissions/query.ts";
 import { ButtonLink } from "../admin/ui/button.tsx";
@@ -39,7 +40,7 @@ export function SubmissionsView({ query, result, challenges, invitesHref }: Subm
             <Empty query={query} invitesHref={invitesHref} />
           </div>
         ) : (
-          <SubmissionsTable rows={result.rows} />
+          <SubmissionsTable rows={rowsWithListContext(result.rows, query)} />
         )}
       </div>
       {result.total === 0 ? null : <Pagination query={query} result={result} />}

@@ -4,7 +4,7 @@ import type { VerdictChip } from "./board.ts";
 /** What the summary reads of a stored verdict (lib/verdicts/schema.ts: a Verdict fits as it is). */
 export interface VerdictVote {
   readonly token: string;
-  readonly decision: "yes" | "no";
+  readonly decision?: "yes" | "no";
   /** Who gave it: a lone verdict names them, "Yes · Max". */
   readonly reviewer?: { readonly name: string };
 }
@@ -31,7 +31,8 @@ function summaryOf(own: readonly VerdictVote[]): VerdictChip {
 }
 
 /** One chip per invite that has at least one verdict, keyed by invite token. */
-export function verdictChipsOf(votes: readonly VerdictVote[]): ReadonlyMap<string, VerdictChip> {
+export function verdictChipsOf(notes: readonly VerdictVote[]): ReadonlyMap<string, VerdictChip> {
+  const votes = notes.filter((vote) => vote.decision !== undefined);
   const tokens = [...new Set(votes.map((vote) => vote.token))];
   return new Map(tokens.map((token) => [token, summaryOf(votes.filter((vote) => vote.token === token))]));
 }

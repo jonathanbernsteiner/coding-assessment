@@ -1,45 +1,35 @@
 import type { DecisionKey } from "../../lib/decisions/schema.ts";
-import type { HistoryEntry } from "../../lib/history/timeline.ts";
-import { VERDICT_MESSAGES } from "../../lib/verdicts/rules.ts";
-import type { VerdictView } from "../../lib/verdicts/view.ts";
+import type { NoteView } from "../../lib/verdicts/view.ts";
 import { DecisionSelect } from "../decisions/decision-select.tsx";
-import { CandidateHistory } from "../history/candidate-history.tsx";
-import { VERDICT_TEXT } from "../verdicts/texts.ts";
-import { VerdictForm } from "../verdicts/verdict-form.tsx";
-import { VerdictList } from "../verdicts/verdict-list.tsx";
-import { REVIEW_TEXT } from "./texts.ts";
+import { NoteBox } from "./note-box.tsx";
+import { NoteList } from "./note-list.tsx";
+import { NOTE_TEXT, REVIEW_TEXT } from "./texts.ts";
 
 interface FeedbackPanelProps {
   readonly reviewId: string;
   readonly name: string;
   readonly decision: DecisionKey;
-  readonly verdicts: readonly VerdictView[];
-  /** Verdicts are given on submitted assessments only. */
-  readonly canGive: boolean;
-  readonly history: readonly HistoryEntry[];
+  /** Every reviewer's note, newest first (lib/verdicts/view.ts). */
+  readonly notes: readonly NoteView[];
+  /** The signed in reviewer, for their avatar; null without a login (the page asks for one first). */
+  readonly me: { readonly name: string; readonly initials: string } | null;
+  /** Notes are written on submitted assessments only. */
+  readonly canWrite: boolean;
 }
 
-export function FeedbackPanel({ reviewId, name, decision, verdicts, canGive, history }: FeedbackPanelProps) {
-  const own = verdicts.find((view) => view.isMine) ?? null;
-  const others = verdicts.filter((view) => !view.isMine);
+export function FeedbackPanel({ reviewId, name, decision, notes, me, canWrite }: FeedbackPanelProps) {
+  const own = notes.find((note) => note.isMine) ?? null;
+  const others = notes.filter((note) => !note.isMine);
   return (
     <>
-      <section className="dx-panel-section" aria-label={REVIEW_TEXT.decision}>
+      <section className="review-panel-section" aria-label={REVIEW_TEXT.decision}>
         <h3>{REVIEW_TEXT.decision}</h3>
         <DecisionSelect reviewId={reviewId} name={name} decision={decision} className="decision-select--panel" />
       </section>
-      <section className="dx-panel-section verdicts" aria-label={VERDICT_TEXT.yourVerdict}>
-        {canGive ? <VerdictForm reviewId={reviewId} own={own} /> : <p className="verdict-empty">{VERDICT_MESSAGES.notSubmitted}</p>}
-      </section>
-      <section className="dx-panel-section" aria-label={VERDICT_TEXT.otherReviewers}>
-        <h3>{VERDICT_TEXT.otherReviewers}</h3>
-        <VerdictList views={others} />
-      </section>
-      <section className="dx-panel-section" aria-label={REVIEW_TEXT.history}>
-        <h3>{REVIEW_TEXT.history}</h3>
-        <div className="review-history-box">
-          <CandidateHistory entries={history} />
-        </div>
+      <section className="review-panel-section" aria-label={NOTE_TEXT.notes}>
+        <h3>{NOTE_TEXT.notes}</h3>
+        {canWrite && me !== null ? <NoteBox reviewId={reviewId} own={own} me={me} /> : <p className="review-note-empty">{NOTE_TEXT.notSubmitted}</p>}
+        <NoteList notes={others} />
       </section>
     </>
   );

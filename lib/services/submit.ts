@@ -13,10 +13,12 @@ export const NO_WORKSPACE_ERROR = "No workspace was running at submit (the last 
 async function collectAndStore(deps: Deps, invite: Invite, sandboxId: string): Promise<Submission> {
   const { token } = invite;
   const work = await deps.workspaces.collect(sandboxId, await deps.challenges.get(invite.challengeId));
+  // The commit log has no field on the submission: the review reads it under its fixed key (artifactKeyOf), older submissions have none.
   const [notes, gitLog, tarball] = await Promise.all([
     work.notes === null ? null : deps.artifacts.put(token, ARTIFACT_NAMES.notes, Buffer.from(work.notes, "utf8")),
     deps.artifacts.put(token, ARTIFACT_NAMES.gitLog, Buffer.from(work.gitLog, "utf8")),
     deps.artifacts.put(token, ARTIFACT_NAMES.tarball, work.tarball),
+    work.commitLog === undefined || work.commitLog.trim() === "" ? null : deps.artifacts.put(token, ARTIFACT_NAMES.commitLog, Buffer.from(work.commitLog, "utf8")),
   ]);
   return { notes, gitLog, tarball };
 }

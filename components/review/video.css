@@ -70,3 +70,6 @@
   .video-camera, .video-camera-clip { width: 96px; }
   .video-camera { bottom: 44px; right: 8px; }
 }
+
+.video-screen::-webkit-media-controls-current-time-display,
+.video-screen::-webkit-media-controls-time-remaining-display { display: none; }

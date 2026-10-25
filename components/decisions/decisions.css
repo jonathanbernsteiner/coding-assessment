@@ -13,6 +13,3 @@
 .decision-select-error { display: block; color: var(--color-danger); font-size: 12px; line-height: 16px; white-space: normal; }
 /* "Saved" for a moment under the control, in the muted colour */
 .decision-select-saved { display: block; color: var(--color-text-muted); font-size: 12px; line-height: 16px; }
-.decision-select--topbar .decision-select-saved { position: absolute; right: 0; top: 100%; padding: 4px 0; text-align: right; white-space: nowrap; }
-/* In the topbar the error sits under the bar instead of stretching it */
-.decision-select--topbar .decision-select-error { position: absolute; right: 0; top: 100%; width: 260px; text-align: right; background: var(--color-surface); padding: 4px 0; z-index: 2; }

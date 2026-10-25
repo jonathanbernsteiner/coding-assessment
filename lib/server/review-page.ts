@@ -10,17 +10,6 @@ export function reviewerStores(): Stores {
   return requestStores();
 }
 
-export const REVIEW_TABS = ["overview", "code", "video"] as const;
-export type ReviewTab = (typeof REVIEW_TABS)[number];
-
-export function reviewTabOf(raw: unknown): ReviewTab {
-  return REVIEW_TABS.find((tab) => tab === raw) ?? "overview";
-}
-
-export function reviewPath(id: string, tab: ReviewTab = "overview"): string {
-  return tab === "overview" ? `/r/${id}` : `/r/${id}?tab=${tab}`;
-}
-
 /** From the moment the clock started: an invite nobody opened, or one still booting, is not a submission. */
 export const STARTED_STATUSES: readonly InviteStatus[] = ["active", "resetting", "submitting", "submitted"];
 

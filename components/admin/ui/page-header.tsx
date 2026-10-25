@@ -23,6 +23,8 @@ interface PageHeaderProps {
   readonly chips?: ReactNode;
   /** Before breadcrumbs: becomes the first crumb. */
   readonly back?: { readonly href: string; readonly label: string };
+  /** False when the page's body carries its own h1 (the review page's large name): the current crumb is then plain text. */
+  readonly isCrumbHeading?: boolean;
 }
 
 const BREADCRUMB_LABEL = "Breadcrumb";
@@ -34,9 +36,10 @@ function crumbsOf({ breadcrumbs, title, back }: Pick<PageHeaderProps, "breadcrum
   return back === undefined ? current : [{ label: back.label, href: back.href }, ...current];
 }
 
-function Crumb({ crumb, isCurrent }: { readonly crumb: Breadcrumb; readonly isCurrent: boolean }) {
+function Crumb({ crumb, isCurrent, isHeading }: { readonly crumb: Breadcrumb; readonly isCurrent: boolean; readonly isHeading: boolean }) {
   const content = crumb.chip ?? crumb.label;
-  if (isCurrent) return <h1 className="ui-crumb ui-crumb--current">{content}</h1>;
+  if (isCurrent && isHeading) return <h1 className="ui-crumb ui-crumb--current">{content}</h1>;
+  if (isCurrent) return <span className="ui-crumb ui-crumb--current" aria-current="page">{content}</span>;
   if (crumb.href === undefined) return <span className="ui-crumb">{content}</span>;
   return (
     <Link href={crumb.href} className="ui-crumb ui-crumb--link">
@@ -46,7 +49,7 @@ function Crumb({ crumb, isCurrent }: { readonly crumb: Breadcrumb; readonly isCu
 }
 
 /** The 48 px topbar of every admin page: breadcrumbs at the left, the page's actions at the right. */
-export function PageHeader({ breadcrumbs, actions, title, subtitle, chips, back }: PageHeaderProps) {
+export function PageHeader({ breadcrumbs, actions, title, subtitle, chips, back, isCrumbHeading = true }: PageHeaderProps) {
   const crumbs = crumbsOf({ breadcrumbs, title, back });
   const lastIndex = crumbs.length - 1;
   return (
@@ -60,7 +63,7 @@ export function PageHeader({ breadcrumbs, actions, title, subtitle, chips, back 
                   <ChevronRightIcon />
                 </span>
               )}
-              <Crumb crumb={crumb} isCurrent={index === lastIndex} />
+              <Crumb crumb={crumb} isCurrent={index === lastIndex} isHeading={isCrumbHeading} />
             </Fragment>
           ))}
           {chips === undefined ? null : <span className="ui-topbar-chips">{chips}</span>}

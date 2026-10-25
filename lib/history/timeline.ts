@@ -61,6 +61,12 @@ function detailsLine(event: Extract<InviteEvent, { type: "details_changed" }>): 
   return { title: "Candidate details changed", detail: changes.join(". ") || null };
 }
 
+/** "Note added" / "Note edited"; a verdict logged before Oct 25 keeps its Yes or No. */
+export function noteTitle(event: Extract<InviteEvent, { type: "verdict" }>): string {
+  if (event.decision !== undefined) return `${event.isEdit ? "Verdict changed to" : "Verdict:"} ${VERDICT_LABELS[event.decision]}`;
+  return event.isEdit ? "Note edited" : "Note added";
+}
+
 function lineOf(event: InviteEvent): Line {
   switch (event.type) {
     case "deadline_extended":
@@ -78,7 +84,7 @@ function lineOf(event: InviteEvent): Line {
     case "decision":
       return { title: `Decision: ${DECISION_LABELS[event.decision]}`, detail: null };
     case "verdict":
-      return { title: `${event.isEdit ? "Verdict changed to" : "Verdict:"} ${VERDICT_LABELS[event.decision]}`, detail: event.note === "" ? null : event.note };
+      return { title: noteTitle(event), detail: event.note === "" ? null : event.note };
     default:
       return { title: SIMPLE_TITLES[event.type], detail: null };
   }

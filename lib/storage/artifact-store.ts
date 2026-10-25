@@ -38,7 +38,12 @@ export const ARTIFACT_NAMES = {
   notes: "NOTES.md",
   gitLog: "git-log.txt",
   tarball: "repo.tar.gz",
+  /** `git log --numstat` of the session (lib/review/commit-log.ts), stored since Oct 25; older submissions lack it. */
+  commitLog: "commits.txt",
 } as const;
+
+/** Where a submission file sits: the key put() hands back for it. */
+export const artifactKeyOf = (token: string, name: ArtifactName): string => `${token}/${name}`;
 export type ArtifactName = (typeof ARTIFACT_NAMES)[keyof typeof ARTIFACT_NAMES];
 const KNOWN_NAMES: ReadonlySet<string> = new Set(Object.values(ARTIFACT_NAMES));
 

@@ -26,6 +26,7 @@ export function Timeline({ groups }: { readonly groups: readonly TimelineGroup[]
       {groups.map((group) => (
         <section key={group.id} className="tl-group" aria-label={group.label}>
           <h3 className="tl-label">{group.label}</h3>
+          {group.note === null ? null : <p className="tl-group-note">{group.note}</p>}
           <ol className="tl-list">
             {group.entries.map((entry) => (
               <Entry key={entry.key} entry={entry} />

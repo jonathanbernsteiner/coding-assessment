@@ -1,40 +1,42 @@
-/** Who may change a verdict and what a change makes of it. Pure. */
+/** Who may change a note and what a change makes of it. Pure. */
 import type { Actor } from "../history/actor.ts";
 import type { NewInviteEvent } from "../history/events.ts";
-import type { Verdict, VerdictForm } from "./schema.ts";
+import type { NoteForm, Verdict } from "./schema.ts";
 
-/** Texts the review page shows for a refused verdict. */
-export const VERDICT_MESSAGES = {
+/** Texts the review page shows for a refused note. */
+export const NOTE_MESSAGES = {
   notFound: "This submission no longer exists. Reload the page.",
-  notSubmitted: "A verdict can be given once the candidate has submitted.",
-  notYours: "Only the reviewer who gave this verdict can change it.",
-  changed: "Your verdict changed in another tab. Reload the page and try again.",
+  notSubmitted: "Notes can be added once the candidate has submitted.",
+  notYours: "Only the reviewer who wrote this note can change it.",
+  changed: "Your note changed in another tab. Reload the page and try again.",
   loggedOut: "Your reviewer session ended. Reload the page and log in again.",
   unexpected: "Something went wrong on our side. Please try again.",
 } as const;
 
 /** An error whose message is safe to show on the review page. */
-export class VerdictError extends Error {
-  name = "VerdictError";
+export class NoteError extends Error {
+  name = "NoteError";
 }
 
-/** A verdict belongs to whoever gave it. */
-export const canEdit = (verdict: Verdict, reviewer: Actor) => verdict.reviewer.id === reviewer.id;
+/** A note belongs to whoever wrote it. */
+export const canEdit = (note: Verdict, reviewer: Actor) => note.reviewer.id === reviewer.id;
 
-/** The reviewer's own verdict, if they gave one. */
-export const ownVerdict = (verdicts: readonly Verdict[], reviewer: Actor) => verdicts.find((verdict) => canEdit(verdict, reviewer)) ?? null;
+/** The reviewer's own note, if they wrote one. */
+export const ownNote = (notes: readonly Verdict[], reviewer: Actor) => notes.find((note) => canEdit(note, reviewer)) ?? null;
 
-/** A first verdict, or the reviewer's own one changed (version raised by one). Refuses someone else's. */
-export function nextVerdict(current: Verdict | null, form: VerdictForm, reviewer: Actor, token: string, now: Date): Verdict {
-  if (current !== null && !canEdit(current, reviewer)) throw new VerdictError(VERDICT_MESSAGES.notYours);
+/**
+ * A first note, or the reviewer's own one changed (version raised by one). An old row keeps its
+ * earlier Yes or No: the text changes, the record of what they said then does not. Refuses someone else's.
+ */
+export function nextNote(current: Verdict | null, form: NoteForm, reviewer: Actor, token: string, now: Date): Verdict {
+  if (current !== null && !canEdit(current, reviewer)) throw new NoteError(NOTE_MESSAGES.notYours);
   const at = now.toISOString();
-  const decided = { reviewer, decision: form.decision, note: form.note, updatedAt: at };
-  if (current === null) return { token, ...decided, createdAt: at, version: 1 };
-  return { ...current, ...decided, version: current.version + 1 };
+  if (current === null) return { token, reviewer, note: form.note, createdAt: at, updatedAt: at, version: 1 };
+  return { ...current, reviewer, note: form.note, updatedAt: at, version: current.version + 1 };
 }
 
-/** The history line of a saved verdict; each change of it is its own event. */
-export function verdictEvent(verdict: Verdict, isEdit: boolean): NewInviteEvent {
-  const { token, reviewer, decision, note, updatedAt, version } = verdict;
-  return { token, type: "verdict", key: `verdict:${reviewer.id}:${version}`, at: updatedAt, actor: reviewer, decision, note, isEdit };
+/** The history line of a saved note; each change of it is its own event. */
+export function noteEvent(note: Verdict, isEdit: boolean): NewInviteEvent {
+  const { token, reviewer, updatedAt, version } = note;
+  return { token, type: "verdict", key: `verdict:${reviewer.id}:${version}`, at: updatedAt, actor: reviewer, note: note.note, isEdit };
 }

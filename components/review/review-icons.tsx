@@ -11,3 +11,19 @@ export const TimelineIcon = () => (
     <path d="M12 7v5l4 2" />
   </Icon>
 );
+
+/** The previous candidate (lucide "chevron-up"). */
+export const ChevronUpIcon = () => (
+  <Icon className={ICON_CLASS}>
+    <path d="m18 15-6-6-6 6" />
+  </Icon>
+);
+
+/** Download submission (lucide "download"). */
+export const DownloadIcon = () => (
+  <Icon className={ICON_CLASS}>
+    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+    <path d="m7 10 5 5 5-5" />
+    <path d="M12 15V3" />
+  </Icon>
+);

@@ -1,6 +1,7 @@
 import { basename, dirname } from "node:path";
 import type { Sandbox } from "@vercel/sandbox";
 import type { Challenge } from "../lib/challenges/schema.ts";
+import { COMMIT_LOG_FORMAT } from "../lib/review/commit-log.ts";
 import { repoDirOf, SUBMISSION_TARBALL_PATH, TARBALL_EXCLUDES } from "./config.ts";
 import { readNotesFrom } from "./read-notes.ts";
 import { errorMessage, runScript } from "./run-script.ts";
@@ -17,6 +18,8 @@ export interface CollectedWork {
   readonly gitLog: string;
   /** gzip tar of the repo folder (working tree and .git, without rebuildable folders). */
   readonly tarball: Buffer;
+  /** Each commit with its date and changed lines (lib/review/commit-log.ts); empty when git has no history. Since Oct 25. */
+  readonly commitLog?: string;
 }
 
 /** The sandbox no longer runs (stopped or timed out): there is nothing left to collect. */
@@ -26,6 +29,8 @@ export class WorkspaceGoneError extends Error {
 
 // A broken history must not block the rest of the submission, so git's error is kept as the log.
 const gitLogScript = (repoDir: string) => `git -C ${repoDir} log --oneline 2>&1 || true`;
+/** The review's Session timeline: per commit its hash, own date and subject, then its --numstat lines. */
+const commitLogScript = (repoDir: string) => `git -C ${repoDir} log --format='${COMMIT_LOG_FORMAT}' --numstat 2>/dev/null || true`;
 
 const tarScript = (repoDir: string) =>
   [
@@ -62,10 +67,12 @@ export async function collectWork(sandboxId: string, challenge: Pick<Challenge, 
     throw new WorkspaceGoneError(`Sandbox ${sandboxId} is ${status}, its files are gone`);
   }
   const repoDir = repoDirOf(challenge.id);
-  const [notes, gitLog, tarball] = await Promise.all([
+  const [notes, gitLog, tarball, commitLog] = await Promise.all([
     readNotesFrom(sandbox, challenge.id),
     runScript(sandbox, "Read git log", gitLogScript(repoDir)),
     readTarball(sandbox, repoDir),
+    // Only the timeline reads it: it never holds up a submit.
+    runScript(sandbox, "Read commit log", commitLogScript(repoDir)).catch(() => ""),
   ]);
-  return { notes, gitLog, tarball };
+  return { notes, gitLog, tarball, commitLog };
 }

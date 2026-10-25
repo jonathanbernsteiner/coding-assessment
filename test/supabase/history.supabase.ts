@@ -1,11 +1,11 @@
-/** Verdicts and the candidate history in real tables: compare and set, one event per fact, append only. */
+/** Notes (the verdicts table) and the candidate history in real tables: compare and set, one event per fact, append only. */
 import { inject } from "vitest";
 import { afterEach, describe, expect, it } from "vitest";
 import type { NewInviteEvent } from "../../lib/history/events.ts";
 import { submitAssessment } from "../../lib/services/index.ts";
 import { createServiceClient } from "../../lib/storage/supabase/client.ts";
-import { nextVerdict, VERDICT_MESSAGES } from "../../lib/verdicts/rules.ts";
-import { recordVerdict } from "../../lib/verdicts/service.ts";
+import { nextNote, NOTE_MESSAGES } from "../../lib/verdicts/rules.ts";
+import { saveNote } from "../../lib/verdicts/service.ts";
 import { bootAndEnter, START, type TestContext } from "../helpers.ts";
 import { createSupabaseTestContext, newToken, testStores } from "./context.ts";
 import { supabaseCredentials } from "./database.ts";
@@ -58,7 +58,7 @@ describe("Supabase history", () => {
   });
 });
 
-describe("Supabase verdicts", () => {
+describe("Supabase verdicts (notes since Oct 25)", () => {
   let ctx: TestContext | null = null;
   afterEach(async () => {
     await ctx?.cleanup();
@@ -68,41 +68,43 @@ describe("Supabase verdicts", () => {
   it("creates once, changes only over the version read, and lets one of many concurrent changes win", async () => {
     const { verdicts } = testStores();
     const token = newToken();
-    const first = nextVerdict(null, { decision: "yes", note: "" }, MAX, token, START);
+    const first = nextNote(null, { note: "First look" }, MAX, token, START);
     const creates = await Promise.all(Array.from({ length: PARALLEL }, () => verdicts.save(first, null)));
     expect(creates.filter(Boolean)).toHaveLength(1);
-    const changed = nextVerdict(first, { decision: "no", note: "Second look" }, MAX, token, new Date(at(60)));
+    const changed = nextNote(first, { note: "Second look" }, MAX, token, new Date(at(60)));
     const changes = await Promise.all(Array.from({ length: PARALLEL }, () => verdicts.save(changed, first.version)));
     expect(changes.filter(Boolean)).toHaveLength(1);
     expect(await verdicts.save(changed, first.version)).toBe(false);
-    await verdicts.save(nextVerdict(null, { decision: "yes", note: "" }, ISAAC, token, new Date(at(120))), null);
-    expect((await verdicts.listByToken(token)).map(({ reviewer, decision, version }) => [reviewer.id, decision, version])).toEqual([
-      ["max", "no", 2],
-      ["isaac", "yes", 1],
+    await verdicts.save(nextNote(null, { note: "Fine" }, ISAAC, token, new Date(at(120))), null);
+    expect((await verdicts.listByToken(token)).map(({ reviewer, note, version }) => [reviewer.id, note, version])).toEqual([
+      ["max", "Second look", 2],
+      ["isaac", "Fine", 1],
     ]);
     expect((await verdicts.list()).filter((verdict) => verdict.token === token)).toHaveLength(2);
   });
 
-  it("has the database refuse a No without a note, whatever the app sends", async () => {
+  it("takes a note without a Yes or No under the old checks (no migration), and still refuses an old-style No without a note", async () => {
     const token = newToken();
-    const bad = { ...nextVerdict(null, { decision: "yes", note: "" }, MAX, token, START), decision: "no" };
-    const { error } = await client().from(tableOf("verdicts")).insert({ token, reviewer_id: MAX.id, data: bad });
+    const note = nextNote(null, { note: "Clean split" }, MAX, token, START);
+    expect((await client().from(tableOf("verdicts")).insert({ token, reviewer_id: MAX.id, data: note })).error).toBeNull();
+    const bad = { ...nextNote(null, { note: "x" }, ISAAC, token, START), note: "", decision: "no" };
+    const { error } = await client().from(tableOf("verdicts")).insert({ token, reviewer_id: ISAAC.id, data: bad });
     expect(error?.message).toMatch(/verdicts_no_needs_note/);
   });
 
-  it("records verdicts of a submitted assessment and logs them to the history", async () => {
+  it("saves notes on a submitted assessment and logs them to the history", async () => {
     ctx = await createSupabaseTestContext();
     const invite = await ctx.newInvite();
     const stores = { ...testStores(), now: ctx.clock.now };
-    await expect(recordVerdict(stores, invite.token, MAX, { decision: "yes", note: "" })).rejects.toThrow(VERDICT_MESSAGES.notSubmitted);
+    await expect(saveNote(stores, invite.token, MAX, { note: "Early" })).rejects.toThrow(NOTE_MESSAGES.notSubmitted);
     await bootAndEnter(ctx.deps, invite.token);
     await submitAssessment(ctx.deps, invite.token, "candidate");
-    await recordVerdict(stores, invite.token, MAX, { decision: "yes", note: "" });
-    await recordVerdict(stores, invite.token, MAX, { decision: "no", note: "Missed the race" });
+    await saveNote(stores, invite.token, MAX, { note: "Good plan" });
+    await saveNote(stores, invite.token, MAX, { note: "Missed the race" });
     const logged = (await stores.events.listByToken(invite.token)).filter((stored) => stored.type === "verdict");
-    expect(logged.map((stored) => stored.type === "verdict" && [stored.decision, stored.isEdit])).toEqual([
-      ["yes", false],
-      ["no", true],
+    expect(logged.map((stored) => stored.type === "verdict" && [stored.note, stored.isEdit])).toEqual([
+      ["Good plan", false],
+      ["Missed the race", true],
     ]);
   });
 });
