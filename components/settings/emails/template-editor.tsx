@@ -6,12 +6,13 @@ import type { EmailSettings } from "../../../lib/mail/email-settings.ts";
 import { EMAIL_LIMITS, type TemplateField, templateFieldProblems } from "../../../lib/mail/email-settings-schema.ts";
 import type { EmailTemplate, EmailType, EmailTypeInfo } from "../../../lib/mail/email-types.ts";
 import { type Placeholder, type PlaceholderValues, placeholderTag } from "../../../lib/mail/template.ts";
-import { renderTypedEmail } from "../../../lib/mail/typed-email.ts";
+import { IN_APP_PREVIEW, renderTypedEmail } from "../../../lib/mail/typed-email.ts";
 import { Button } from "../../admin/ui/button.tsx";
 import { Card } from "../../admin/ui/card.tsx";
 import { Field, Input } from "../../admin/ui/field.tsx";
 import { ReadOnlyTemplate } from "./read-only-template.tsx";
 import { type SaveStatus, StatusLine } from "../status-lines.tsx";
+import { useUnsavedGuard } from "../use-unsaved-guard.ts";
 import { EmailPreview } from "./email-preview.tsx";
 import { GrowTextarea } from "./grow-textarea.tsx";
 import { PlaceholderChips } from "./placeholder-chips.tsx";
@@ -64,7 +65,8 @@ export function TemplateEditor({ type, info, settings, defaults, sample, sampleN
   const problems = templateFieldProblems(type, values);
   const hasProblems = Object.keys(problems).length > 0;
   const isDirty = !isSame(values, stored);
-  const email = renderTypedEmail(type, { ...settings, templates: { ...settings.templates, [type]: values } }, sample);
+  useUnsavedGuard(canEdit && isDirty, EMAILS_TEXT.leave);
+  const email = renderTypedEmail(type, { ...settings, templates: { ...settings.templates, [type]: values } }, sample, IN_APP_PREVIEW);
 
   const change = (next: Partial<EmailTemplate>) => {
     setValues((current) => ({ ...current, ...next }));

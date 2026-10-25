@@ -19,7 +19,7 @@ const LABELS: Readonly<Record<SettingsSectionId, string>> = {
   notifications: "Notifications",
 };
 
-const NAV_IDS: readonly SettingsSectionId[] = ["individual", "team", "organisation", "emails"];
+const NAV_IDS: readonly SettingsSectionId[] = ["individual", "team", "organisation", "emails", "notifications"];
 
 export const settingsPath = (id: SettingsSectionId) => `${SETTINGS_PATH}/${id}`;
 
@@ -37,7 +37,7 @@ const sectionsOf = (ids: readonly SettingsSectionId[]) => SETTINGS_NAV_SECTIONS.
 
 export const SETTINGS_NAV_GROUPS: readonly SettingsNavGroup[] = [
   { label: "Account", sections: sectionsOf(["individual"]) },
-  { label: "Workspace", sections: sectionsOf(["team", "organisation", "emails"]) },
+  { label: "Workspace", sections: sectionsOf(["team", "organisation", "emails", "notifications"]) },
 ];
 
 export const SETTINGS_HOME = settingsPath(SETTINGS_SECTION_IDS[0]);
