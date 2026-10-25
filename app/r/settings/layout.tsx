@@ -1,7 +1,12 @@
+import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import { SettingsNav } from "../../../components/admin/settings/settings-nav.tsx";
 import { SettingsTop } from "../../../components/admin/settings/settings-top.tsx";
+import { titleTemplate } from "../../../lib/admin/page-title.ts";
 import "./settings.css";
+import "./settings-forms.css";
+
+export const metadata: Metadata = { title: titleTemplate("Settings") };
 
 /**
  * Settings: the topbar with "Settings › <section>", the section links on the left, the open section

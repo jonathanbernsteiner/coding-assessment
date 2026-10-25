@@ -13,9 +13,13 @@ export interface NavItem {
   readonly paths: readonly string[];
 }
 
-/** Who the sidebar's user row shows: the name, the role label ("Owner", "Reviewer") and the email for the menu (null for the shared login). */
+/**
+ * Who the sidebar's user row shows: the name, the display name for the avatar (missing: the
+ * initials), the role label ("Owner", "Reviewer") and the email for the menu (null for the shared login).
+ */
 export interface ShellActor {
   readonly name: string;
+  readonly displayName?: string | null;
   readonly role: string;
   readonly email?: string | null;
 }

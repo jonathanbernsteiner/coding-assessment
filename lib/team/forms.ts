@@ -1,5 +1,6 @@
 /** The login, setup and Team forms, validated at the boundary with the messages the pages show. */
 import { z } from "zod";
+import { DISPLAY_NAME_MESSAGES, MAX_DISPLAY_NAME_LENGTH } from "./display-name.ts";
 import { TEAM_MESSAGES } from "./errors.ts";
 import { MAX_PASSWORD_LENGTH, MIN_PASSWORD_LENGTH } from "./policy.ts";
 import { MAX_EMAIL_LENGTH, MAX_MEMBER_NAME_LENGTH, memberIdSchema, TEAM_ROLES } from "./schema.ts";
@@ -38,13 +39,20 @@ export type AddMemberForm = z.infer<typeof addMemberFormSchema>;
 const FIRST_NAME_MESSAGE = "Enter your first name.";
 const CURRENT_PASSWORD_MESSAGE = "Enter your current password.";
 
-/** The Profile card: first name, last name and the contact (login) email. */
+/** The Profile card: the display name (empty: the initials), first name, last name and the contact (login) email. */
 export const profileFormSchema = z.object({
+  displayName: z
+    .string()
+    .trim()
+    .max(MAX_DISPLAY_NAME_LENGTH, DISPLAY_NAME_MESSAGES.tooLong)
+    .regex(/^[\p{L}\p{N}]*$/u, DISPLAY_NAME_MESSAGES.chars)
+    .default(""),
   firstName: z.string(FIRST_NAME_MESSAGE).trim().min(1, FIRST_NAME_MESSAGE).max(MAX_MEMBER_NAME_LENGTH, "That name is too long."),
   lastName: z.string("Enter your last name.").trim().max(MAX_MEMBER_NAME_LENGTH, "That name is too long."),
   email: z.string(EMAIL_MESSAGE).trim().toLowerCase().max(MAX_EMAIL_LENGTH, EMAIL_MESSAGE).pipe(z.email(EMAIL_MESSAGE)),
 });
-export type ProfileForm = z.infer<typeof profileFormSchema>;
+/** The display name may be left out: then it is empty, the initials. */
+export type ProfileForm = Omit<z.infer<typeof profileFormSchema>, "displayName"> & { readonly displayName?: string };
 
 /** The Change password dialog: the current one, then the new one twice. */
 export const changePasswordFormSchema = z

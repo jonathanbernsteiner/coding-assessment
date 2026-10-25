@@ -15,7 +15,8 @@ export function SettingsNav() {
         {SETTINGS_NAV_SECTIONS.map((section) => (
           <li key={section.id}>
             <Link className="settings-nav-link" href={section.href} aria-current={section.id === active ? "page" : undefined}>
-              {section.label}
+              {/* data-label: the bold copy that keeps the width when the item becomes current (shell.css) */}
+              <span className="settings-nav-text" data-label={section.label}>{section.label}</span>
             </Link>
           </li>
         ))}

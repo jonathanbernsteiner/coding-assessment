@@ -14,7 +14,8 @@ function NavEntry({ item, isActive }: { readonly item: NavItem; readonly isActiv
   const content = (
     <>
       <Icon />
-      <span className="admin-nav-label">{item.label}</span>
+      {/* data-label: the bold copy that keeps the label's width the same when it becomes the current item (shell.css) */}
+      <span className="admin-nav-label" data-label={item.label}>{item.label}</span>
     </>
   );
   if (item.href === null) {
@@ -32,7 +33,7 @@ function NavEntry({ item, isActive }: { readonly item: NavItem; readonly isActiv
   );
 }
 
-/** A list of sidebar items, 36 px each with a 16 px icon; the current section filled, pages not built yet greyed. */
+/** A list of sidebar items, 36 px each with a 16 px icon; the current section filled and bold, nothing moving when it changes. */
 export function SidebarNav({ items, activeId, label }: SidebarNavProps) {
   return (
     <nav className="admin-nav" aria-label={label}>

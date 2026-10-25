@@ -2,6 +2,7 @@ import { CandidateDashboard } from "../../../../components/dashboard/candidate-d
 import { dashboardOf, dashboardTabOf, firstNameOf, tabOf } from "../../../../lib/dashboard/cards.ts";
 import { appContext, loadInviteForPage } from "../../../../lib/server/app-context.ts";
 import { withdrawnOrNotFound } from "../../../../lib/server/withdrawn-screen.ts";
+import { currentOrganisation } from "../../../../lib/server/organisation.ts";
 import "./dashboard.css";
 
 export const dynamic = "force-dynamic";
@@ -20,14 +21,14 @@ export default async function DashboardPage({ params, searchParams }: DashboardP
   const { token } = await params;
   const invite = await loadInviteForPage(deps, token);
   if (invite === null) return <div className="start-page">{await withdrawnOrNotFound(deps, token)}</div>;
-  const [{ tab }, invites, challenges] = await Promise.all([searchParams, deps.invites.listByEmail(invite.email), deps.challenges.list()]);
+  const [{ tab }, invites, challenges, organisation] = await Promise.all([searchParams, deps.invites.listByEmail(invite.email), deps.challenges.list(), currentOrganisation()]);
   const now = deps.now();
   return (
     <CandidateDashboard
       token={invite.token}
       firstName={firstNameOf(invite.name)}
       tab={dashboardTabOf(tab, tabOf(invite, now))}
-      dashboard={dashboardOf(invites, challenges, config.clocks, now)}
+      dashboard={dashboardOf(invites, challenges, config.clocks, now, organisation.companyName)}
     />
   );
 }

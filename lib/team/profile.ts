@@ -3,6 +3,7 @@
  * logged in with their own password changes these; the shared break-glass login has no profile.
  */
 import type { TeamDeps } from "./deps.ts";
+import { storedDisplayName } from "./display-name.ts";
 import { TEAM_MESSAGES, TeamError } from "./errors.ts";
 import type { ProfileForm } from "./forms.ts";
 import { hashPassword, verifyPassword } from "./password.ts";
@@ -19,10 +20,14 @@ function ownMember(actor: Actor): TeamMember {
   return actor.member;
 }
 
-/** Saves the Profile card: the name from first and last name, and the contact email (which is the login email). */
+/**
+ * Saves the Profile card: the name from first and last name, the contact email (which is the login
+ * email) and the display name (null when empty or the same as the initials, so it follows the name).
+ */
 export async function updateProfile(deps: TeamDeps, actor: Actor, form: ProfileForm): Promise<TeamMember> {
   const member = ownMember(actor);
-  const changes = { name: joinName(form), email: form.email };
+  const name = joinName(form);
+  const changes = { name, email: form.email, displayName: storedDisplayName(form.displayName ?? "", name) };
   try {
     if (!(await deps.store.members.update(member.id, changes))) throw new TeamError(TEAM_MESSAGES.notFound);
   } catch (error: unknown) {

@@ -1,17 +1,23 @@
-/** One email of a type, in the owner's template, sender name and reply-to: the one path every sender takes. Pure. */
-import { COMPANY } from "../assessment.ts";
-import { EMAIL_FOOTER } from "./email-defaults.ts";
-import type { EmailSettings } from "./email-settings.ts";
-import { EMAIL_TYPE_INFO, type EmailType } from "./email-types.ts";
-import { type EmailFrame, type RenderedEmail, renderEmail } from "./invite-layout.ts";
+/** One email of a type, in the owner's texts, sender name, reply-to and footer: the one path every sender takes. Pure. */
+import type { EmailOrganisation, EmailSettings } from "./email-settings.ts";
+import type { EmailType } from "./email-types.ts";
+import { type EmailFrame, logoUrlFor, type RenderedEmail, renderEmail } from "./invite-layout.ts";
 import type { MailMessage } from "./mailer.ts";
-import type { PlaceholderValues } from "./template.ts";
+import { fill, type PlaceholderValues } from "./template.ts";
 
-export const EMAIL_FRAME: EmailFrame = { brand: COMPANY, footer: EMAIL_FOOTER };
+/** {{company}} and {{contactEmail}} from Settings > Organisation, under the recipient's own values. */
+export function valuesWithOrganisation(organisation: EmailOrganisation, values: PlaceholderValues): PlaceholderValues {
+  return { company: organisation.companyName, contactEmail: organisation.contactEmail, ...values };
+}
+
+/** The frame of every email: the logo at the email's own link's address, the company, the footer filled in. */
+export function emailFrameOf(settings: Pick<EmailSettings, "footer" | "organisation">, values: PlaceholderValues): EmailFrame {
+  return { brand: settings.organisation.companyName, footer: fill(settings.footer, valuesWithOrganisation(settings.organisation, {})), logoUrl: logoUrlFor(values.link) };
+}
 
 /** The subject, HTML and text of one email type for one recipient's values (also the live preview). */
-export function renderTypedEmail(type: EmailType, settings: Pick<EmailSettings, "templates">, values: PlaceholderValues): RenderedEmail {
-  return renderEmail(settings.templates[type], values, EMAIL_FRAME, EMAIL_TYPE_INFO[type].buttonLabel);
+export function renderTypedEmail(type: EmailType, settings: Pick<EmailSettings, "templates" | "footer" | "organisation">, values: PlaceholderValues): RenderedEmail {
+  return renderEmail(settings.templates[type], valuesWithOrganisation(settings.organisation, values), emailFrameOf(settings, values));
 }
 
 /** The message to send: rendered, to one address, with the owner's sender name and reply-to. */

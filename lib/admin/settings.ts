@@ -1,6 +1,6 @@
 export const SETTINGS_PATH = "/r/settings";
 
-export const SETTINGS_SECTION_IDS = ["individual", "team", "organisation", "emails", "retention", "notifications", "challenges"] as const;
+export const SETTINGS_SECTION_IDS = ["individual", "team", "organisation", "emails", "notifications"] as const;
 export type SettingsSectionId = (typeof SETTINGS_SECTION_IDS)[number];
 
 export interface SettingsSection {
@@ -16,9 +16,7 @@ const LABELS: Readonly<Record<SettingsSectionId, string>> = {
   team: "Team",
   organisation: "Organisation",
   emails: "Emails",
-  retention: "Retention",
   notifications: "Notifications",
-  challenges: "Challenges",
 };
 
 const NAV_IDS: readonly SettingsSectionId[] = ["individual", "team", "organisation", "emails"];
