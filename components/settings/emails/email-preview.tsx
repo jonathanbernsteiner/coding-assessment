@@ -1,12 +1,12 @@
 "use client";
 
-import type { SenderSettings } from "../../../lib/mail/email-settings-schema.ts";
+import type { EmailSettings } from "../../../lib/mail/email-settings.ts";
 import type { RenderedEmail } from "../../../lib/mail/invite-layout.ts";
 import { EMAILS_TEXT } from "./texts.ts";
 
 export interface EmailPreviewProps {
   readonly email: RenderedEmail;
-  readonly sender: SenderSettings;
+  readonly sender: Pick<EmailSettings, "senderName" | "replyTo">;
   /** INVITE_FROM's address; null while email sending is off. */
   readonly senderAddress: string | null;
   readonly title: string;

@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { NotificationSettingsForm } from "../../../../components/settings/notification-settings-form.tsx";
 import { SETTINGS_TEXT } from "../../../../components/settings/texts.ts";
 import { mailSetup } from "../../../../lib/mail/setup.ts";
@@ -9,6 +10,7 @@ import { secretKeySetup } from "../../../../lib/settings/secret-box.ts";
 import "../settings-forms.css";
 
 export const dynamic = "force-dynamic";
+export const metadata: Metadata = { title: "Notifications" };
 
 /** Notifications: which events, which team emails, which Slack webhook; Save and Send test. */
 export default async function NotificationSettingsPage() {

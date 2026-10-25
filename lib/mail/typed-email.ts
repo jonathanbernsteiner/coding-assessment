@@ -1,7 +1,7 @@
 /** One email of a type, in the owner's texts, sender name, reply-to and footer: the one path every sender takes. Pure. */
 import type { EmailOrganisation, EmailSettings } from "./email-settings.ts";
 import type { EmailType } from "./email-types.ts";
-import { type EmailFrame, logoUrlFor, type RenderedEmail, renderEmail } from "./invite-layout.ts";
+import { appOriginOf, type EmailFrame, type RenderedEmail, renderEmail } from "./invite-layout.ts";
 import type { MailMessage } from "./mailer.ts";
 import { fill, type PlaceholderValues } from "./template.ts";
 
@@ -12,7 +12,7 @@ export function valuesWithOrganisation(organisation: EmailOrganisation, values: 
 
 /** The frame of every email: the logo at the email's own link's address, the company, the footer filled in. */
 export function emailFrameOf(settings: Pick<EmailSettings, "footer" | "organisation">, values: PlaceholderValues): EmailFrame {
-  return { brand: settings.organisation.companyName, footer: fill(settings.footer, valuesWithOrganisation(settings.organisation, {})), logoUrl: logoUrlFor(values.link) };
+  return { brand: settings.organisation.companyName, footer: fill(settings.footer, valuesWithOrganisation(settings.organisation, {})), origin: appOriginOf(values.link) };
 }
 
 /** The subject, HTML and text of one email type for one recipient's values (also the live preview). */

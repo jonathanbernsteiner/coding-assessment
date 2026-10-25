@@ -25,7 +25,11 @@ const nextConfig: NextConfig = {
   // CSP, HSTS, framing, referrer, permissions and robots headers on every response (lib/server/security-headers.ts).
   async headers() {
     const options = { isDev: process.env.NODE_ENV === "development", isPreview: process.env.VERCEL_ENV === "preview", supabaseUrl: process.env.SUPABASE_URL };
-    return [{ source: "/:path*", headers: [...securityHeaders(options)] }];
+    return [
+      { source: "/:path*", headers: [...securityHeaders(options)] },
+      // The emails' Inter (lib/mail/invite-layout.ts): a mail app or the sandboxed Settings preview fetches it cross-origin.
+      { source: "/fonts/:file*", headers: [{ key: "Access-Control-Allow-Origin", value: "*" }] },
+    ];
   },
 };
 

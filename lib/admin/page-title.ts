@@ -8,7 +8,6 @@ export function pageTitle(...parts: readonly string[]): string {
   return [...parts.filter((part) => part.trim() !== ""), TITLE_BRAND].join(SEPARATOR);
 }
 
-/** The template of a layout: its pages' own titles, then `levels`, then the brand. */
 export function titleTemplate(...levels: readonly string[]): NonNullable<Metadata["title"]> {
-  return { template: pageTitle("%s", ...levels), default: pageTitle(...levels) };
+  return { template: pageTitle("%s", ...levels), default: levels.length === 0 ? TITLE_BRAND : levels.join(SEPARATOR) };
 }
