@@ -1,28 +1,23 @@
 import type { Metadata } from "next";
-import { ConfigRow, SettingsCard } from "../../../../components/admin/settings/settings-rows.tsx";
+import { OrganisationForm } from "../../../../components/settings/organisation/organisation-form.tsx";
 import { SETTINGS_TEXT } from "../../../../components/settings/texts.ts";
-import { requireSettingsPage } from "../../../../lib/server/settings-access.ts";
-import "../settings-forms.css";
+import { requireSettingsPage, settingsRepository } from "../../../../lib/server/settings-access.ts";
+import { loadOrganisation } from "../../../../lib/settings/organisation.ts";
 
 export const dynamic = "force-dynamic";
-export const metadata: Metadata = { title: "Organisation" };
+export const metadata: Metadata = { title: SETTINGS_TEXT.organisation.title };
 
 const TEXT = SETTINGS_TEXT.organisation;
-const RETENTION = SETTINGS_TEXT.retention;
 
-/** Settings > Organisation: the Retention card (the former Retention page). The emails have their own section, Emails. */
+/** Settings > Organisation: the company name and candidate contact (candidate pages, emails) and how long recordings are kept (the daily retention job). */
 export default async function OrganisationSettingsPage() {
-  await requireSettingsPage("organisation");
+  const { canEdit } = await requireSettingsPage("organisation");
+  const saved = await loadOrganisation(settingsRepository());
   return (
     <>
       <h1 className="dx-settings-title">{TEXT.title}</h1>
       <p className="settings-intro">{TEXT.intro}</p>
-      <h2 className="dx-settings-heading">{RETENTION.title}</h2>
-      <SettingsCard>
-        <ConfigRow label={RETENTION.rule} hint={RETENTION.detail}>
-          <span className="settings-value">{RETENTION.automatic}</span>
-        </ConfigRow>
-      </SettingsCard>
+      <OrganisationForm saved={saved} canEdit={canEdit} />
     </>
   );
 }

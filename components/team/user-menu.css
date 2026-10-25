@@ -1,5 +1,5 @@
 /* The sidebar's account menu (components/admin/shell/sidebar-user.tsx): the name over the email on top, then Settings and Log out. */
-.user-menu { min-width: 208px; }
+.user-menu { min-width: 224px; }
 .user-menu-who { display: grid; gap: 2px; padding: 10px 12px; min-width: 0; }
 .user-menu-name { font-size: var(--text-base); line-height: 20px; font-weight: var(--weight-medium); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .user-menu-email { font-size: var(--text-xs); line-height: 16px; color: var(--color-text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

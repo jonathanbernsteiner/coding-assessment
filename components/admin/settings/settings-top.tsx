@@ -2,13 +2,23 @@
 
 import { usePathname } from "next/navigation";
 import { activeSettingsSection, SETTINGS_PATH, SETTINGS_SECTIONS } from "../../../lib/admin/settings.ts";
-import { PageTop } from "../page-top.tsx";
+import { EMAIL_TYPE_INFO, isEmailType } from "../../../lib/mail/email-types.ts";
+import { type Crumb, PageTop } from "../page-top.tsx";
 
 const SETTINGS_LABEL = "Settings";
 
-/** The topbar of every settings page: crumbs "Settings › <section>"; the section's own h1 sits in its body. */
+/** The email an editor page is about (/r/settings/emails/<type>); null elsewhere. */
+function emailLabelOf(pathname: string): string | null {
+  const type = /^\/r\/settings\/emails\/([^/]+)$/.exec(pathname)?.[1];
+  return isEmailType(type) ? EMAIL_TYPE_INFO[type].label : null;
+}
+
+/** The topbar of every settings page: crumbs "Settings › <section>", or "Settings › Emails › <email>" in an email's editor; the h1 sits in the body. */
 export function SettingsTop() {
-  const active = activeSettingsSection(usePathname());
+  const pathname = usePathname();
+  const active = activeSettingsSection(pathname);
   const section = SETTINGS_SECTIONS.find((candidate) => candidate.id === active) ?? null;
-  return <PageTop crumbs={[{ label: SETTINGS_LABEL, href: SETTINGS_PATH }]} current={section?.label} isPageTitle={false} />;
+  const email = emailLabelOf(pathname);
+  const crumbs: readonly Crumb[] = [{ label: SETTINGS_LABEL, href: SETTINGS_PATH }, ...(email !== null && section !== null ? [{ label: section.label, href: section.href }] : [])];
+  return <PageTop crumbs={crumbs} current={email ?? section?.label} isPageTitle={false} />;
 }
