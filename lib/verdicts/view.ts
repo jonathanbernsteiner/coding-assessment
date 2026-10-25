@@ -1,6 +1,6 @@
 /** The reviewers' notes as the review page's Feedback panel lists them. Pure. */
 import type { Actor } from "../history/actor.ts";
-import { formatShortDateTime } from "../submissions/format.ts";
+import { formatDateTime } from "../format/dates.ts";
 import { initialsOf } from "../team/display-name.ts";
 import { canEdit } from "./rules.ts";
 import { isKeptNote, VERDICT_LABELS, type Verdict } from "./schema.ts";
@@ -30,7 +30,7 @@ export function noteViews(notes: readonly Verdict[], reviewer: Actor | null, dis
     name: note.reviewer.name,
     initials: displayNames.get(note.reviewer.id) ?? initialsOf(note.reviewer.name),
     text: note.note,
-    when: formatShortDateTime(note.updatedAt),
+    when: formatDateTime(note.updatedAt),
     at: note.updatedAt,
     isEdited: note.updatedAt !== note.createdAt,
     isMine: reviewer !== null && canEdit(note, reviewer),

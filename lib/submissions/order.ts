@@ -7,16 +7,19 @@ import type { SubmissionListRow } from "./row.ts";
 type Compare = (a: SubmissionListRow, b: SubmissionListRow) => number;
 
 const oldestFirst: Compare = (a, b) => Date.parse(a.activityAt) - Date.parse(b.activityAt);
+const submittedOldestFirst: Compare = (a, b) => Date.parse(a.submittedAt ?? "") - Date.parse(b.submittedAt ?? "");
+const notSubmittedLast: Compare = (a, b) => Number(a.submittedAt === null) - Number(b.submittedAt === null);
 /** Statuses in the chips' order (Not started, In progress, Review pending, Reviewed, Expired); decisions Pending, Advance, Reject. */
 const byStatus: Compare = (a, b) => STATUS_CHIP_KEYS.indexOf(a.status.chip) - STATUS_CHIP_KEYS.indexOf(b.status.chip);
 const byDecision: Compare = (a, b) => DECISIONS.indexOf(a.decision) - DECISIONS.indexOf(b.decision);
 const byName: Compare = (a, b) => a.name.localeCompare(b.name, "en", { sensitivity: "base" });
 
-const ASCENDING: Readonly<Record<SortColumn, Compare>> = { submitted: oldestFirst, candidate: byName, status: byStatus, decision: byDecision };
+const ASCENDING: Readonly<Record<SortColumn, Compare>> = { submitted: submittedOldestFirst, candidate: byName, status: byStatus, decision: byDecision };
 
-/** The comparator for a header and a direction; rows equal on it stay newest first. */
+/** The comparator for a header and a direction; rows equal on it stay newest first (by their last activity). Sorting by Submitted keeps the not yet submitted last. */
 export function orderOf(column: SortColumn, direction: SortDirection): Compare {
   const primary = ASCENDING[column];
   const sign = direction === "asc" ? 1 : -1;
+  if (column === "submitted") return (a, b) => notSubmittedLast(a, b) || sign * (primary(a, b) || 0) || oldestFirst(b, a);
   return (a, b) => sign * primary(a, b) || oldestFirst(b, a);
 }

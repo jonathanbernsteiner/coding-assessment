@@ -4,7 +4,7 @@
  * tab's links, the tile. The conversation itself is prompts-turns.ts. Watching only: nothing here grades. Pure.
  */
 import { AI_TOOL_LABELS, AI_TOOLS, type AiPromptsRecord, type AiSession, type AiTool } from "../ai-prompts/schema.ts";
-import { formatShortDateTime } from "../submissions/format.ts";
+import { formatDateTime } from "../format/dates.ts";
 import { candidatePromptCount, candidatePromptsPerTool } from "./prompts-count.ts";
 import { reviewPath } from "./tabs.ts";
 
@@ -74,9 +74,9 @@ export function sessionTabsOf(reviewId: string, tool: AiTool, sessions: number):
   return [{ id: "all", label: "All", href: promptsPath(reviewId, tool) }, ...each];
 }
 
-/** "Session 2 · Oct 24, 1:28 PM PDT": the line between two sessions under "All". */
+/** "Session 2 · Oct 24, 2026, 1:28 PM PT": the line between two sessions under "All". */
 export function sessionBreakText(index: number, startedAt: string | null): string {
-  return startedAt === null ? sessionLabel(index) : `${sessionLabel(index)}${SEPARATOR}${formatShortDateTime(startedAt)}`;
+  return startedAt === null ? sessionLabel(index) : `${sessionLabel(index)}${SEPARATOR}${formatDateTime(startedAt)}`;
 }
 
 export function aiPromptsStat(record: Pick<AiPromptsRecord, "sessions"> | null): PromptsStat | null {

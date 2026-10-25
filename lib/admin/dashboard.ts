@@ -4,7 +4,7 @@ import type { DecisionKey } from "../decisions/schema.ts";
 import { hasStatus, type Invite, type InviteIn } from "../invite/schema.ts";
 import { reviewIdFor } from "../review/identity.ts";
 import type { TranscriptRecord } from "../transcription/record.ts";
-import { formatDay } from "../submissions/format.ts";
+import { formatDate } from "../format/dates.ts";
 import { NO_DECISIONS } from "./board.ts";
 import { decisionOf, type StatusView, statusViewOf } from "./list-status.ts";
 
@@ -56,7 +56,7 @@ function recentOf({ invite, status, decision }: Submitted, challenges: readonly 
     assessment: challengeById(challenges, invite.challengeId).title,
     status,
     decision,
-    submittedAt: formatDay(invite.state.submittedAt),
+    submittedAt: formatDate(invite.state.submittedAt),
     href: `/r/${reviewId}`,
   };
 }

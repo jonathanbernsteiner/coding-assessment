@@ -1,5 +1,5 @@
 /** What the team gets: one line for Slack, a short email. Every candidate value is escaped. */
-import { DEADLINE_TIME_ZONE } from "../invite/deadline.ts";
+import { formatDateTime } from "../format/dates.ts";
 import type { ReopenKind } from "../invite/schema.ts";
 import type { EmailSettings } from "../mail/email-settings.ts";
 import { escapeHtml } from "../mail/html.ts";
@@ -11,7 +11,6 @@ const OPEN_REVIEW = "Open review";
 const AUTO_SUBMITTED = " (auto-submitted when the time ran out)";
 const TEST_PREFIX = "Test notification: ";
 
-const timeFormatter = new Intl.DateTimeFormat("en-US", { timeZone: DEADLINE_TIME_ZONE, month: "short", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit", timeZoneName: "short" });
 
 /** What the candidate did, before the assessment's title; a walkthrough after a reopen says which. */
 const WALKTHROUGH_VERBS: Readonly<Record<ReopenKind | "first", string>> = {
@@ -42,7 +41,7 @@ export function slackText(event: TeamEvent, options: MessageOptions): string {
 }
 
 function textLines(event: TeamEvent): readonly string[] {
-  return [`${headlineOf(event)}${event.isAutoSubmitted ? AUTO_SUBMITTED : ""}.`, `${event.candidateEmail}, ${timeFormatter.format(event.at)}`];
+  return [`${headlineOf(event)}${event.isAutoSubmitted ? AUTO_SUBMITTED : ""}.`, `${event.candidateEmail}, ${formatDateTime(event.at)}`];
 }
 
 function htmlOf(event: TeamEvent, subject: string): string {

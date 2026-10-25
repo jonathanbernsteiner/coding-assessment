@@ -1,4 +1,5 @@
-import { type SubmissionsQuery, submissionsHref } from "../../lib/submissions/params.ts";
+import { type ListLocation, listHref } from "../../lib/submissions/location.ts";
+import type { SubmissionsQuery } from "../../lib/submissions/params.ts";
 import type { SubmissionsPage } from "../../lib/submissions/query.ts";
 import { ButtonLink, buttonClass } from "../admin/ui/button.tsx";
 import { SUBMISSIONS_TEXT as TEXT } from "./texts.ts";
@@ -26,13 +27,14 @@ function PageLink({ href, rel, label }: PageLinkProps) {
 }
 
 interface PaginationProps {
+  readonly location: ListLocation;
   readonly query: SubmissionsQuery;
   readonly result: SubmissionsPage;
 }
 
 /** The table footer: "Showing 51–100 of 123", with Previous and Next once the rows take more than one page. */
-export function Pagination({ query, result }: PaginationProps) {
-  const hrefOf = (page: number) => submissionsHref({ ...query, page });
+export function Pagination({ location, query, result }: PaginationProps) {
+  const hrefOf = (page: number) => listHref(location, { ...query, page });
   return (
     <nav className="submissions-footer" aria-label={TEXT.pages}>
       <span className="submissions-range">{TEXT.showing(result.from, result.to, result.total)}</span>

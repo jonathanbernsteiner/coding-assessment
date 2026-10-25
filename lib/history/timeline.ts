@@ -2,14 +2,14 @@
 import { DECISION_LABELS } from "../decisions/schema.ts";
 import { formatDeadline } from "../invite/deadline.ts";
 import { VERDICT_LABELS } from "../verdicts/schema.ts";
-import { formatSubmitted } from "../walkthrough/submitted.ts";
+import { formatDateTime } from "../format/dates.ts";
 import { byTime, type InviteEvent, type InviteEventType } from "./events.ts";
 
 export interface HistoryEntry {
   readonly key: string;
   readonly type: InviteEventType;
   readonly at: string;
-  /** "Oct 23, 2026 at 2:45 PM PDT" */
+  /** "Oct 23, 2026, 2:45 PM PT" */
   readonly when: string;
   readonly title: string;
   readonly detail: string | null;
@@ -97,7 +97,7 @@ export function historyEntries(events: readonly InviteEvent[]): readonly History
     key: event.key,
     type: event.type,
     at: event.at,
-    when: formatSubmitted(new Date(event.at)),
+    when: formatDateTime(event.at),
     ...lineOf(event),
     by: event.actor?.name ?? null,
     isBackfilled: event.backfilled,
