@@ -22,11 +22,14 @@ export const SNAPSHOT_LABELS = {
 
 export const SNAPSHOT_DETAILS = {
   queued: "Queued: the build starts within 15 minutes, candidates can be invited meanwhile.",
+  stalled: (minutes: number) => `Queued for ${minutes} min and not picked up. Retry queues it again; workspaces boot the slow way until then.`,
   building: (minutes: number) => (minutes < 1 ? "Building now." : `Building for ${minutes} min.`),
   failed: (reason: string) => `${/[.!?]$/.test(reason) ? reason : `${reason}.`} Retry builds it again; workspaces boot the slow way until then.`,
 } as const;
 
 const MINUTE_MS = 60_000;
+/** A build holds its claim this long (lib/services/snapshot-job.ts BUILD_STALLED_MS); a pending or building state older than this gets Retry. */
+export const STALLED_AFTER_MS = 20 * MINUTE_MS;
 
 function buildingMinutes(challenge: Pick<Challenge, "snapshotAt">, now: Date): number {
   if (challenge.snapshotAt === null) return 0;
@@ -39,6 +42,9 @@ export function snapshotChipOf(challenge: Pick<Challenge, "snapshotState" | "sna
     const reason = challenge.snapshotError ?? "The build failed.";
     return { label: SNAPSHOT_LABELS.failed, tone: "bad", hint: reason, detail: SNAPSHOT_DETAILS.failed(reason), canRetry: true, isInProgress: false };
   }
-  const detail = challenge.snapshotState === "building" ? SNAPSHOT_DETAILS.building(buildingMinutes(challenge, now)) : SNAPSHOT_DETAILS.queued;
+  const minutes = buildingMinutes(challenge, now);
+  const isStalled = challenge.snapshotAt !== null && now.getTime() - Date.parse(challenge.snapshotAt) >= STALLED_AFTER_MS;
+  if (isStalled) return { label: SNAPSHOT_LABELS.preparing, tone: "caution", hint: null, detail: SNAPSHOT_DETAILS.stalled(minutes), canRetry: true, isInProgress: true };
+  const detail = challenge.snapshotState === "building" ? SNAPSHOT_DETAILS.building(minutes) : SNAPSHOT_DETAILS.queued;
   return { label: SNAPSHOT_LABELS.preparing, tone: "caution", hint: null, detail, canRetry: false, isInProgress: true };
 }

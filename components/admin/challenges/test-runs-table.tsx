@@ -5,11 +5,13 @@ import { type FormEvent, useState, useTransition } from "react";
 import { deleteTestRunAction, renameTestRunAction } from "../../../app/r/challenges/[id]/actions.ts";
 import { chipStatusOf } from "../../../lib/admin/status.ts";
 import type { TestRunRow } from "../../../lib/challenges/test-run-rows.ts";
+import { showToast } from "../candidate-actions/toast-bus.ts";
 import { Button } from "../ui/button.tsx";
 import { StatusChip } from "../ui/chip.tsx";
 import { Input } from "../ui/field.tsx";
 import { TableWrap } from "../ui/table-wrap.tsx";
 import { ExternalLinkIcon, PencilIcon, TrashIcon } from "./icons.tsx";
+import { RunDeleteDialog } from "./run-delete-dialog.tsx";
 import { CHALLENGE_TEXT } from "./texts.ts";
 
 const TEXT = CHALLENGE_TEXT.runs;
@@ -23,6 +25,8 @@ interface RunRowProps {
 function RunRow({ row, onError }: RunRowProps) {
   const router = useRouter();
   const [isEditing, setEditing] = useState(false);
+  const [isConfirmingDelete, setConfirmingDelete] = useState(false);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
   const [isPending, startChange] = useTransition();
 
   const rename = (event: FormEvent<HTMLFormElement>) => {
@@ -32,13 +36,17 @@ function RunRow({ row, onError }: RunRowProps) {
       const result = await renameTestRunAction(row.token, row.version, name);
       if (!result.ok) return onError(result.message);
       setEditing(false);
+      showToast({ title: TEXT.toastRenamed });
       router.refresh();
     });
   };
   const remove = () =>
     startChange(async () => {
+      setDeleteError(null);
       const result = await deleteTestRunAction(row.token);
-      if (!result.ok) return onError(result.message);
+      if (!result.ok) return setDeleteError(result.message);
+      setConfirmingDelete(false);
+      showToast({ title: TEXT.toastDeleted, detail: row.name });
       router.refresh();
     });
 
@@ -77,13 +85,25 @@ function RunRow({ row, onError }: RunRowProps) {
         )}
       </td>
       <td className="ui-cell--end">
-        <Button variant="ghost" size="xs" icon={<TrashIcon />} aria-label={TEXT.delete(row.name)} isBusy={isPending} onClick={remove} />
+        <Button variant="ghost" size="xs" icon={<TrashIcon />} aria-label={TEXT.delete(row.name)} onClick={() => setConfirmingDelete(true)} />
+        {isConfirmingDelete ? (
+          <RunDeleteDialog
+            name={row.name}
+            isPending={isPending}
+            error={deleteError}
+            onConfirm={remove}
+            onClose={() => {
+              setConfirmingDelete(false);
+              setDeleteError(null);
+            }}
+          />
+        ) : null}
       </td>
     </tr>
   );
 }
 
-/** "Your runs" (ref 27): Candidate with a pencil, Status, Date on two lines, "Open report ↗", a trash icon. */
+/** "Your runs" (ref 27): Candidate with a pencil, Status, Date on two lines, "Open report ↗", a trash icon that asks first. */
 export function TestRunsTable({ rows }: { readonly rows: readonly TestRunRow[] }) {
   const [error, setError] = useState<string | null>(null);
   return (
