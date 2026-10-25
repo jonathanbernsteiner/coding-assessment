@@ -9,6 +9,7 @@ import { ConfigRow, FixedValue, ReadOnlyValue, SettingsCard } from "../../admin/
 import { Button } from "../../admin/ui/button.tsx";
 import { Input } from "../../admin/ui/field.tsx";
 import { CalmLine, type SaveStatus, StatusLine } from "../status-lines.tsx";
+import { useUnsavedGuard } from "../use-unsaved-guard.ts";
 import { EMAILS_TEXT } from "./texts.ts";
 
 export interface SenderCardProps {
@@ -39,6 +40,7 @@ export function SenderCard({ saved, replyTo, senderAddress, canEdit }: SenderCar
   const [isPending, startSave] = useTransition();
   const problems = senderFieldProblems(values);
   const isDirty = !isSame(values, stored);
+  useUnsavedGuard(canEdit && isDirty, EMAILS_TEXT.leaveSender);
 
   const change = (next: Partial<SenderSettings>) => {
     setValues((current) => ({ ...current, ...next }));
