@@ -13,9 +13,13 @@ const nextConfig: NextConfig = {
   turbopack: { root: import.meta.dirname },
   // Booting a challenge without its WORKSPACE_SNAPSHOT_ID_<ID> copies challenges/<id>/starter into the sandbox at runtime.
   // The Challenges page shows the starter files of each challenge.
-  outputFileTracingIncludes: { "/c/[token]": STARTER_FILES, "/r/challenges/[id]": STARTER_FILES },
+  outputFileTracingIncludes: { "/c/[token]": STARTER_FILES, "/r/assessments/[id]": STARTER_FILES },
   // proxy.ts fronts /r, which caps request bodies at 10 MB by default: the local upload route takes a 50 MB zip.
   experimental: { proxyClientMaxBodySize: "60mb" },
+  redirects: async () => [
+    { source: "/r/challenges", destination: "/r/assessments", permanent: true },
+    { source: "/r/challenges/:path*", destination: "/r/assessments/:path*", permanent: true },
+  ],
 };
 
 export default nextConfig;

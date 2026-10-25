@@ -13,8 +13,8 @@ import { type Challenge, challengeIdSchema } from "./schema.ts";
 export type ChallengeResult = { readonly ok: true; readonly challenge: Challenge } | { readonly ok: false; readonly message: string };
 
 export const CHALLENGE_MESSAGES = {
-  unknown: "This challenge does not exist any more. Reload the page.",
-  changed: "Someone changed this challenge in the meantime. Reload the page.",
+  unknown: "This assessment does not exist any more. Reload the page.",
+  changed: "Someone changed this assessment in the meantime. Reload the page.",
 } as const;
 
 export const challengeIdInput = z.string(CHALLENGE_MESSAGES.unknown).pipe(challengeIdSchema);

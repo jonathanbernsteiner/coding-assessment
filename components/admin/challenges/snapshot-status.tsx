@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useState, useTransition } from "react";
-import { retrySnapshotAction } from "../../../app/r/challenges/[id]/actions.ts";
+import { retrySnapshotAction } from "../../../app/r/assessments/[id]/actions.ts";
 import type { SnapshotChip } from "../../../lib/challenges/snapshot-view.ts";
 import { Button } from "../ui/button.tsx";
 import { Chip } from "../ui/chip.tsx";

@@ -1,7 +1,7 @@
 "use client";
 
 import { type FormEvent, useState, useTransition } from "react";
-import { renameChallengeAction } from "../../../app/r/challenges/actions.ts";
+import { renameChallengeAction } from "../../../app/r/assessments/actions.ts";
 import { challengeTitleLengthIssue } from "../../../lib/challenges/schema.ts";
 import { Button } from "../ui/button.tsx";
 import { Dialog, DialogFooter } from "../ui/dialog.tsx";
@@ -19,7 +19,7 @@ interface RenameDialogProps {
   readonly onRenamed: () => void;
 }
 
-/** Rename from the card menu (ref 24): one field, Cancel and Save. */
+/** Rename from the card menu: one field, Cancel and Save. */
 export function RenameDialog({ id, version, title, onClose, onRenamed }: RenameDialogProps) {
   const [next, setNext] = useState(title);
   const [error, setError] = useState<string | null>(null);

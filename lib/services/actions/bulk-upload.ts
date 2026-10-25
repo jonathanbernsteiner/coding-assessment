@@ -6,6 +6,7 @@ import { requireListedInvite, updateInvite } from "../../admin/update.ts";
 import { inviteDeadline } from "../../invite/deadline.ts";
 import { buildInvite, candidateLink } from "../../invite/new-invite.ts";
 import { hasStatus, type Invite, newInviteInputSchema } from "../../invite/schema.ts";
+import { refuseNotInvitable } from "../create-invite.ts";
 import { parseCandidateSheet, type SheetRow } from "./candidate-sheet.ts";
 
 export interface UploadOutcome {
@@ -15,7 +16,7 @@ export interface UploadOutcome {
   readonly problems: readonly string[];
 }
 
-type UploadDeps = Pick<AdminDeps, "invites" | "challenges" | "now">;
+type UploadDeps = Pick<AdminDeps, "invites" | "challenges" | "roles" | "now">;
 
 /** Same email, same challenge, not removed: already there, whatever its state. */
 async function isAlreadyInvited(deps: UploadDeps, row: SheetRow, challengeId: string): Promise<boolean> {
@@ -36,6 +37,7 @@ async function addRow(deps: UploadDeps, row: SheetRow, form: UploadForm, now: Da
 export async function bulkUpload(deps: UploadDeps, form: UploadForm): Promise<UploadOutcome> {
   const { rows, problems } = parseCandidateSheet(form.sheet);
   if (rows.length === 0) throw new AdminError(problems[0] ?? ADMIN_MESSAGES.nothingToUpload);
+  await refuseNotInvitable(deps.roles, await deps.challenges.get(form.challengeId));
   const now = deps.now();
   const outcome = await rows.reduce<Promise<UploadOutcome>>(
     async (done, row) => {
@@ -57,6 +59,7 @@ export interface InviteAllOutcome {
 async function inviteOne(deps: AdminDeps, token: string, origin: string): Promise<boolean> {
   const current = await requireListedInvite(deps, token);
   const challenge = await deps.challenges.get(current.challengeId);
+  await refuseNotInvitable(deps.roles, challenge);
   const { after } = await updateInvite(deps, token, (invite) => {
     if (!hasStatus(invite, "uploaded")) throw new AdminError(ADMIN_MESSAGES.notUploaded);
     const now = deps.now();

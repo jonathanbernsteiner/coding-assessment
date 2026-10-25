@@ -96,7 +96,7 @@ export function BulkUploadDialog({ challenges, onUploaded, onClose }: BulkUpload
         </div>
         <p className="muted">{TEXT.upload.rule}</p>
         <Textarea className="upload-sheet" aria-label={TEXT.upload.title} rows={4} value={sheet} placeholder={TEXT.upload.placeholder} onChange={(event) => setSheet(event.target.value)} />
-        {challenges.length === 0 ? <NoChallengeNotice /> : null}
+        {challenges.length === 0 ? <NoChallengeNotice scope="role" /> : null}
         {error === null ? null : <p className="error" role="alert">{error}</p>}
         <DialogFooter>
           <Button variant="ghost" onClick={onClose}>{TEXT.close}</Button>

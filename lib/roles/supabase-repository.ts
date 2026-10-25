@@ -7,12 +7,14 @@ import { type Role, roleIdSchema, roleSchema } from "./schema.ts";
 
 const PAGE_SIZE = 1_000;
 
-/** A row of the `roles` table (supabase/migrations/20261025040000_roles.sql). */
+/** A row of the `roles` table (supabase/migrations/20261025040000_roles.sql, locations from 20261026060000_role_locations.sql). */
 const rowSchema = z.object({
   id: z.string(),
   title: z.string(),
   team: z.string(),
   location: z.string(),
+  /** Null on a row written by the code from before several locations: it reads as [location]. */
+  locations: z.array(z.string()).nullable(),
   employment_type: z.string(),
   is_open: z.boolean(),
   created_at: z.string(),
@@ -20,7 +22,7 @@ const rowSchema = z.object({
   version: z.number(),
 });
 
-const ROW_COLUMNS = "id, title, team, location, employment_type, is_open, created_at, updated_at, version";
+const ROW_COLUMNS = "id, title, team, location, locations, employment_type, is_open, created_at, updated_at, version";
 
 function roleOfRow(raw: unknown): Role {
   const row = rowSchema.parse(raw);
@@ -29,6 +31,7 @@ function roleOfRow(raw: unknown): Role {
     title: row.title,
     team: row.team,
     location: row.location,
+    locations: row.locations ?? [row.location],
     employmentType: row.employment_type,
     isOpen: row.is_open,
     createdAt: new Date(row.created_at).toISOString(),
@@ -43,6 +46,7 @@ function rowOf(role: Role) {
     title: role.title,
     team: role.team,
     location: role.location,
+    locations: role.locations,
     employment_type: role.employmentType,
     is_open: role.isOpen,
     created_at: role.createdAt,
@@ -95,6 +99,11 @@ export function createSupabaseRoleRepository(client: SupabaseClient, options: Su
     save(role, expectedVersion) {
       const valid = roleSchema.parse(role);
       return expectedVersion === null ? create(valid) : replace(valid, expectedVersion);
+    },
+    async delete(id, expectedVersion) {
+      const { data, error } = await client.from(table).delete().eq("id", roleIdSchema.parse(id)).eq("version", expectedVersion).select("id");
+      if (error !== null) throw supabaseError("Delete role", error);
+      return data.length === 1;
     },
   };
 }
