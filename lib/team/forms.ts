@@ -55,6 +55,8 @@ export type ChangePasswordForm = z.infer<typeof changePasswordFormSchema>;
 /** What a login or setup form shows after a failed try. */
 export interface FormState {
   readonly error: string | null;
+  /** Where the form sends the browser after a successful login; the action answers instead of redirecting mid-stream. */
+  readonly redirectTo?: string;
 }
 
 /** The first problem of a failed parse, as the form shows it. */

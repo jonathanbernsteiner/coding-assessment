@@ -1,6 +1,7 @@
 "use client";
 
-import { useActionState } from "react";
+import { useRouter } from "next/navigation";
+import { useActionState, useEffect } from "react";
 import { logInAction } from "../../app/r/login/actions.ts";
 import type { FormState } from "../../lib/team/forms.ts";
 import { Button } from "../admin/ui/button.tsx";
@@ -19,6 +20,11 @@ const INITIAL: FormState = { error: null };
 /** Email and password; the server answers one message for every wrong combination. */
 export function LoginForm({ next, isBreakGlassOpen }: LoginFormProps) {
   const [state, action, isPending] = useActionState(logInAction, INITIAL);
+  const router = useRouter();
+  const { redirectTo } = state;
+  useEffect(() => {
+    if (redirectTo !== undefined) router.replace(redirectTo);
+  }, [redirectTo, router]);
   return (
     <form className="ui-card team-auth-card" action={action}>
       <h1 className="team-auth-title">{TEAM_TEXT.loginTitle}</h1>

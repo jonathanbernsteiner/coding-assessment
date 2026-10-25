@@ -48,8 +48,15 @@ async function readTarball(sandbox: Sandbox, repoDir: string): Promise<Buffer> {
  * Reads NOTES.md, the git log and a tarball of the challenge's repo out of a running workspace.
  * Never resumes a stopped sandbox (that would boot an empty one): throws WorkspaceGoneError instead.
  */
+/** The sandbox API's answer for an id it no longer knows (stopped and gone, or never ours). */
+const NOT_FOUND = /not found|404|does not exist|no such sandbox/i;
+export const isSandboxNotFound = (error: unknown): boolean => NOT_FOUND.test(errorMessage(error));
+
 export async function collectWork(sandboxId: string, challenge: Pick<Challenge, "id">): Promise<CollectedWork> {
-  const sandbox = await getSandbox(sandboxId);
+  const sandbox = await getSandbox(sandboxId).catch((error: unknown) => {
+    if (isSandboxNotFound(error)) throw new WorkspaceGoneError(`Sandbox ${sandboxId} is gone: ${errorMessage(error)}`, { cause: error });
+    throw error;
+  });
   const status = sessionStatus(sandbox);
   if (status !== RUNNING_STATUS) {
     throw new WorkspaceGoneError(`Sandbox ${sandboxId} is ${status}, its files are gone`);

@@ -1,7 +1,7 @@
-import { notFound } from "next/navigation";
 import { CandidateDashboard } from "../../../../components/dashboard/candidate-dashboard.tsx";
 import { dashboardOf, dashboardTabOf, firstNameOf, tabOf } from "../../../../lib/dashboard/cards.ts";
 import { appContext, loadInviteForPage } from "../../../../lib/server/app-context.ts";
+import { withdrawnOrNotFound } from "../../../../lib/server/withdrawn-screen.ts";
 import "./dashboard.css";
 
 export const dynamic = "force-dynamic";
@@ -17,8 +17,9 @@ interface DashboardPageProps {
  */
 export default async function DashboardPage({ params, searchParams }: DashboardPageProps) {
   const { deps, config } = appContext();
-  const invite = await loadInviteForPage(deps, (await params).token);
-  if (invite === null) notFound();
+  const { token } = await params;
+  const invite = await loadInviteForPage(deps, token);
+  if (invite === null) return <div className="start-page">{await withdrawnOrNotFound(deps, token)}</div>;
   const [{ tab }, invites, challenges] = await Promise.all([searchParams, deps.invites.listByEmail(invite.email), deps.challenges.list()]);
   const now = deps.now();
   return (

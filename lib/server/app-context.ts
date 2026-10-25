@@ -28,6 +28,14 @@ export function appContext(): AppContext {
   return { config, deps };
 }
 
+/** The invite behind a link that no longer works because the company withdrew it; null otherwise. */
+export async function withdrawnInvite(deps: Pick<Deps, "invites">, rawToken: string): Promise<Invite | null> {
+  const parsed = inviteTokenSchema.safeParse(rawToken);
+  if (!parsed.success) return null;
+  const invite = await deps.invites.findByToken(parsed.data);
+  return invite !== null && invite.withdrawn !== null && invite.removedAt === null ? invite : null;
+}
+
 /**
  * Loads the invite behind a candidate link and runs the per-request sync
  * (auto-submit once time is up). Null for a malformed or unknown token.

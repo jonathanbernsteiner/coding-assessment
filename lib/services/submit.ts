@@ -1,8 +1,9 @@
 import { hasStatus, type Invite, type InviteIn, type Submission, type SubmitReason } from "../invite/schema.ts";
 import { beginSubmit, completeSubmit, revertSubmit, type SubmitOutcome } from "../invite/transitions.ts";
-import { errorMessage, logError } from "../log.ts";
+import { errorMessage, logError, logWarning } from "../log.ts";
 import { ARTIFACT_NAMES } from "../storage/artifact-store.ts";
 import { WorkspaceGoneError } from "../workspace-gateway.ts";
+import { sandboxTimeoutMsOf } from "../../workspace/config.ts";
 import { attempt, type Commit, claim, commit, requireInvite, stopQuietly, tokenHint } from "./common.ts";
 import type { Deps } from "./deps.ts";
 import { USER_MESSAGES } from "./errors.ts";
@@ -46,11 +47,18 @@ async function collectAndFinish(deps: Deps, submitting: InviteIn<"submitting">):
     if (result.saved) await stopQuietly(deps, workspace.sandboxId, "a submit");
     return result.invite;
   }
-  logError(`Collect submission for invite ${tokenHint(submitting.token)}`, stored.error);
-  if (stored.error instanceof WorkspaceGoneError) {
-    return (await finish(deps, submitting, { submission: null, collectionError: errorMessage(stored.error) })).invite;
-  }
+  const isGone = stored.error instanceof WorkspaceGoneError || (await isSandboxLifetimeOver(deps, submitting));
+  // A gone sandbox is a known outcome the candidate and the team read on their pages: a warning, not an error.
+  (isGone ? logWarning : logError)(`Collect submission for invite ${tokenHint(submitting.token)}`, stored.error);
+  if (isGone) return (await finish(deps, submitting, { submission: null, collectionError: errorMessage(stored.error) })).invite;
   return (await commit(deps, submitting, revertSubmit(submitting, USER_MESSAGES.submitFailed))).invite;
+}
+
+async function isSandboxLifetimeOver(deps: Deps, submitting: InviteIn<"submitting">): Promise<boolean> {
+  const since = submitting.state.bootedAt ?? submitting.state.startedAt;
+  if (since === null) return false;
+  const challenge = await deps.challenges.get(submitting.challengeId);
+  return deps.now().getTime() - Date.parse(since) >= sandboxTimeoutMsOf(challenge);
 }
 
 /**
