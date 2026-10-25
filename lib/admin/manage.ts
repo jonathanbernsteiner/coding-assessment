@@ -1,3 +1,4 @@
+/** The card menu's actions: Resend email, Extend deadline, Remove candidate. */
 import type { Challenge } from "../challenges/schema.ts";
 import { formatDeadline } from "../invite/deadline.ts";
 import { candidateLink } from "../invite/new-invite.ts";
@@ -36,13 +37,13 @@ export interface ExtendOutcome {
   readonly isNotified: boolean;
 }
 
-/** Extend deadline: replaces any earlier extension; optionally emails a not yet started candidate the new date. */
+/** Extend deadline: replaces any earlier extension; optionally sends a not yet started candidate the deadline extended email. */
 export async function extendDeadline(deps: AdminDeps, token: string, form: ExtendForm, origin: string): Promise<ExtendOutcome> {
   const current = await requireListedInvite(deps, token);
   const challenge = await deps.challenges.get(current.challengeId);
   const { after } = await updateInvite(deps, token, (invite) => extended(invite, challenge, form, deps.now()));
   if (!form.notify || deps.mailer === null || stageOf(after) !== "not_started") return { invite: after, isNotified: false };
-  const sent = await sendInvitation({ ...deps, mailer: deps.mailer }, after, candidateLink(origin, token));
+  const sent = await sendInvitation({ ...deps, mailer: deps.mailer }, after, candidateLink(origin, token), "deadline_extended");
   return { invite: sent.invite, isNotified: sent.isEmailed };
 }
 

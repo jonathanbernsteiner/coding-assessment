@@ -1,7 +1,7 @@
 /** What the team gets: one line for Slack, a short email. Every candidate value is escaped. */
 import { COMPANY } from "../assessment.ts";
 import { DEADLINE_TIME_ZONE } from "../invite/deadline.ts";
-import type { EmailSettings } from "../mail/email-settings-schema.ts";
+import type { SenderSettings } from "../mail/email-settings-schema.ts";
 import { escapeHtml } from "../mail/html.ts";
 import type { MailMessage } from "../mail/mailer.ts";
 import type { TeamEvent } from "./events.ts";
@@ -47,7 +47,7 @@ function htmlOf(event: TeamEvent, subject: string): string {
 }
 
 /** The team email for one event and one team member, from the invite email's sender name. */
-export function teamEmail(event: TeamEvent, to: string, sender: Pick<EmailSettings, "senderName" | "replyTo">, options: MessageOptions): MailMessage {
+export function teamEmail(event: TeamEvent, to: string, sender: SenderSettings, options: MessageOptions): MailMessage {
   const subject = `[${COMPANY}] ${options.isTest ? TEST_PREFIX : ""}${headlineOf(event)}`.replace(/\s+/g, " ");
   const text = `${[...textLines(event), `${OPEN_REVIEW}: ${event.reviewUrl}`].join("\n\n")}\n`;
   return { to, subject, html: htmlOf(event, subject), text, replyTo: sender.replyTo, fromName: sender.senderName };
