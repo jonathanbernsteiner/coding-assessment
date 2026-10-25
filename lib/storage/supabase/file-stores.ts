@@ -41,7 +41,8 @@ export function createSupabaseArtifactStore(bucket: Bucket): ArtifactStore {
       await bucket.put(pathOf(key), content, ARTIFACT_TYPES[name]);
       return { key, bytes: content.byteLength };
     },
-    get: async (key) => bucket.get(pathOf(key)),
+    // Submission files are written once at submit: one round trip each for the review and record pages.
+    get: async (key) => bucket.download(pathOf(key)),
     deleteAll: async (token) => bucket.removeAll(`${SUBMISSIONS}/${checkedToken(token)}/`),
     // Uploaded challenge starters sit beside the submissions, under the key the record stores.
     async putStarter(challengeId, content) {
