@@ -28,6 +28,18 @@ export const SETTINGS_SECTIONS: readonly SettingsSection[] = SETTINGS_SECTION_ID
 /** The sub-nav's items, in order. */
 export const SETTINGS_NAV_SECTIONS: readonly SettingsSection[] = SETTINGS_SECTIONS.filter((section) => section.isInNav);
 
+export interface SettingsNavGroup {
+  readonly label: string;
+  readonly sections: readonly SettingsSection[];
+}
+
+const sectionsOf = (ids: readonly SettingsSectionId[]) => SETTINGS_NAV_SECTIONS.filter((section) => ids.includes(section.id));
+
+export const SETTINGS_NAV_GROUPS: readonly SettingsNavGroup[] = [
+  { label: "Account", sections: sectionsOf(["individual"]) },
+  { label: "Workspace", sections: sectionsOf(["team", "organisation", "emails"]) },
+];
+
 export const SETTINGS_HOME = settingsPath(SETTINGS_SECTION_IDS[0]);
 
 /** The section a path segment names; null for anything else. */
