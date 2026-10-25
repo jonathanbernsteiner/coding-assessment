@@ -11,6 +11,7 @@ const oldestFirst: Compare = (a, b) => Date.parse(a.activityAt) - Date.parse(b.a
 const byId: Compare = (a, b) => a.reviewId.localeCompare(b.reviewId);
 const submittedOldestFirst: Compare = (a, b) => Date.parse(a.submittedAt ?? "") - Date.parse(b.submittedAt ?? "");
 const notSubmittedLast: Compare = (a, b) => Number(a.submittedAt === null) - Number(b.submittedAt === null);
+const noDecisionLast: Compare = (a, b) => Number(!a.hasSubmission) - Number(!b.hasSubmission);
 /** Statuses in the chips' order (Not started, In progress, Review pending, Reviewed, Expired); decisions Pending, Advance, Reject. */
 const byStatus: Compare = (a, b) => STATUS_CHIP_KEYS.indexOf(a.status.chip) - STATUS_CHIP_KEYS.indexOf(b.status.chip);
 const byDecision: Compare = (a, b) => DECISIONS.indexOf(a.decision) - DECISIONS.indexOf(b.decision);
@@ -23,5 +24,6 @@ export function orderOf(column: SortColumn, direction: SortDirection): Compare {
   const primary = ASCENDING[column];
   const sign = direction === "asc" ? 1 : -1;
   if (column === "submitted") return (a, b) => notSubmittedLast(a, b) || sign * (primary(a, b) || 0) || oldestFirst(b, a) || byId(a, b);
+  if (column === "decision") return (a, b) => noDecisionLast(a, b) || sign * primary(a, b) || oldestFirst(b, a) || byId(a, b);
   return (a, b) => sign * primary(a, b) || oldestFirst(b, a) || byId(a, b);
 }

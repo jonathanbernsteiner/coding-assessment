@@ -8,7 +8,7 @@ import { settingsPathOf } from "../../../lib/challenges/roles.ts";
 import type { ChallengeChoice } from "../../../lib/challenges/schema.ts";
 import { AwaitingInvite } from "../candidate-actions/awaiting-invite.tsx";
 import { BulkUploadDialog } from "../candidate-actions/bulk-upload-dialog.tsx";
-import { pendingCandidatesOf, RemindAllDialog } from "../candidate-actions/remind-all-dialog.tsx";
+import { pendingCandidatesOf, RemindAllDialog, remindLeftOutOf } from "../candidate-actions/remind-all-dialog.tsx";
 import { showToast } from "../candidate-actions/toast-bus.ts";
 import { ToastHost } from "../candidate-actions/toast-host.tsx";
 import type { ToastMessage } from "../candidate-actions/toast.tsx";
@@ -46,6 +46,7 @@ export function RoleBoard({ role, rolesHref, rolePath, board, isMailReady, chall
   const [open, setOpen] = useState<PageDialog>(null);
   const columns = filterColumns(board.columns, boardFilterOf(search, selection));
   const pending = pendingCandidatesOf(board.columns.flatMap((column) => column.cards));
+  const leftOut = remindLeftOutOf(board.columns.flatMap((column) => column.cards));
   const close = () => setOpen(null);
   const done = (message: ToastMessage) => {
     setOpen(null);
@@ -70,6 +71,7 @@ export function RoleBoard({ role, rolesHref, rolePath, board, isMailReady, chall
               column={column}
               viewAllHref={column.viewAllHref}
               onRemindAll={column.status === "not_started" && isMailReady && pending.length > 0 ? () => setOpen("remind") : null}
+              remindHint={leftOut}
             />
           ))}
         </div>
@@ -77,7 +79,7 @@ export function RoleBoard({ role, rolesHref, rolePath, board, isMailReady, chall
       </div>
       {open === "invite" ? <InviteDialog isMailReady={isMailReady} challenges={challenges} scope="role" onClose={close} /> : null}
       {open === "upload" ? <BulkUploadDialog challenges={challenges} onUploaded={uploaded} onClose={close} /> : null}
-      {open === "remind" ? <RemindAllDialog candidates={pending} onDone={done} onClose={close} /> : null}
+      {open === "remind" ? <RemindAllDialog candidates={pending} leftOut={leftOut} onDone={done} onClose={close} /> : null}
       <ToastHost />
     </div>
   );
