@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
+import "./toast.css";
 
 /** How long a toast stays. */
 export const TOAST_MS = 4_000;
