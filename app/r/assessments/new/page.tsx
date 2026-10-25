@@ -17,8 +17,8 @@ export default async function NewChallengePage() {
   return (
     <div className="dx-page">
       <PageTop crumbs={[{ label: CHALLENGE_TEXT.back, href: CHALLENGES_PATH }]} current={CHALLENGE_TEXT.newPage.title} isPageTitle={false} />
-      <div className="dx-body new-challenge-page">
-        <h1 className="new-challenge-greeting">{CHALLENGE_TEXT.newPage.title}</h1>
+      <div className="dx-body dx-body--text new-challenge-page">
+        <h1 className="dx-settings-title new-challenge-greeting">{CHALLENGE_TEXT.newPage.title}</h1>
         <NewChallengeForm roles={roles.map((role) => role.title)} mode={mode} />
       </div>
     </div>
