@@ -1,5 +1,6 @@
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { z } from "zod";
+import { storageFetch } from "./debug-fetch.ts";
 
 /** The private bucket the migration creates (supabase/migrations). */
 export const DEFAULT_BUCKET = "coding-assessment";
@@ -21,6 +22,7 @@ export interface SupabaseOptions {
 export function createServiceClient(options: SupabaseOptions): SupabaseClient {
   return createClient(options.url, options.serviceRoleKey, {
     auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
+    global: { fetch: storageFetch },
   });
 }
 

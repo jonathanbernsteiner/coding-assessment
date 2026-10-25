@@ -1,0 +1,22 @@
+/* The loading placeholder (loading-page.tsx): muted bars in the page's place, a soft pulse, nothing that jumps. */
+.dx-loading-bar {
+  display: block;
+  height: 12px;
+  border-radius: var(--dx-radius-control, 4px);
+  background: var(--color-surface-muted, #f7f6f5);
+  animation: dx-loading-pulse 1.4s ease-in-out infinite;
+}
+.dx-loading-bar--crumb { width: 120px; }
+.dx-loading-body { gap: 12px; padding: 24px 32px; }
+.dx-loading-bar--title { width: 220px; height: 20px; margin-bottom: 8px; }
+.dx-loading-bar--row { width: min(100%, 720px); height: 40px; }
+.dx-loading-bar--row:nth-child(odd) { width: min(92%, 660px); }
+
+@keyframes dx-loading-pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.55; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dx-loading-bar { animation: none; }
+}

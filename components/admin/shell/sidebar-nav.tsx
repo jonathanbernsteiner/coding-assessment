@@ -25,7 +25,8 @@ function NavEntry({ item, isActive }: { readonly item: NavItem; readonly isActiv
     );
   }
   return (
-    <Link className="admin-nav-item" href={item.href} aria-current={isActive ? "page" : undefined} title={item.label}>
+    // prefetch: the whole page, not only its loading state, so a click shows the page at once.
+    <Link className="admin-nav-item" href={item.href} prefetch={true} aria-current={isActive ? "page" : undefined} title={item.label}>
       {content}
     </Link>
   );

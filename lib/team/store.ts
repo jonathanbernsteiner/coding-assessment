@@ -18,6 +18,8 @@ export interface MemberStore {
 export interface SessionStore {
   insert(session: StoredSession): Promise<void>;
   find(tokenHash: string): Promise<StoredSession | null>;
+  /** The session with its member in one read, when the store can join them; null when there is no such session. */
+  findWithMember?(tokenHash: string): Promise<{ readonly session: StoredSession; readonly member: TeamMember } | null>;
   remove(tokenHash: string): Promise<void>;
   removeAllOf(memberId: string): Promise<void>;
   removeExpired(now: Date): Promise<void>;

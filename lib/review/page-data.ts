@@ -3,13 +3,13 @@ import { switcherEntries, type SwitcherEntry } from "../admin/review-switcher.ts
 import { starterFilesOf } from "../challenges/starter-files.ts";
 import type { Challenge } from "../challenges/schema.ts";
 import { createStarterSource } from "../challenges/starter-source.ts";
-import { decisionsByToken, getDecision } from "../decisions/service.ts";
-import type { DecisionKey } from "../decisions/schema.ts";
+import { decisionsByToken } from "../decisions/service.ts";
+import { DEFAULT_DECISION, type DecisionKey } from "../decisions/schema.ts";
 import type { InviteEvent } from "../history/events.ts";
 import type { Actor } from "../history/actor.ts";
 import { hasStatus, type Invite } from "../invite/schema.ts";
 import { logError } from "../log.ts";
-import { reviewFiles, submittedTexts } from "../server/review-page.ts";
+import { reviewFiles, startedInvites, submittedTexts } from "../server/review-page.ts";
 import type { Stores } from "../storage/stores.ts";
 import type { SubmittedFile } from "../submission/files.ts";
 import type { TranscriptRecord } from "../transcription/record.ts";
@@ -48,17 +48,19 @@ async function starterOrNone(stores: Pick<Stores, "artifacts">, challenge: Chall
 const needsFiles = (tab: ReviewTab) => tab === "overview" || tab === "code";
 
 export async function loadReviewPage(stores: Stores, invite: Invite, tab: ReviewTab, reviewer: Actor | null): Promise<ReviewPageData> {
-  const [record, texts, files, verdicts, events, challenge, decision, submitted, decisions] = await Promise.all([
+  // The started invites were read to find this one (findInviteByReviewId); the switcher reads the same list.
+  const [record, texts, files, verdicts, events, challenge, started, decisions] = await Promise.all([
     stores.transcripts.get(invite.token),
     submittedTexts(stores, invite),
     needsFiles(tab) ? reviewFiles(stores, invite) : null,
     stores.verdicts.listByToken(invite.token),
     stores.events.listByToken(invite.token),
     stores.challenges.get(invite.challengeId),
-    getDecision(stores.decisions, invite.token),
-    stores.invites.listByStatus(["submitted"]),
+    startedInvites(stores),
     decisionsByToken(stores.decisions),
   ]);
+  const decision = decisions.get(invite.token) ?? DEFAULT_DECISION;
+  const submitted = started.filter((other) => hasStatus(other, "submitted"));
   const starter = files === null ? [] : await starterOrNone(stores, challenge);
   return {
     record,

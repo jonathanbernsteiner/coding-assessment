@@ -1,6 +1,5 @@
 "use server";
 
-import { refresh } from "next/cache";
 import { loadConfig } from "../../../lib/config.ts";
 import { DECISION_MESSAGES, DecisionError } from "../../../lib/decisions/rules.ts";
 import { decisionInputSchema, type DecisionKey } from "../../../lib/decisions/schema.ts";
@@ -30,8 +29,8 @@ export async function setDecisionAction(rawReviewId: unknown, rawDecision: unkno
     const stores = createStores(loadConfig().storage, reviewer);
     const invite = await findInviteByReviewId(stores, id.data);
     if (invite === null) return failure(DECISION_MESSAGES.notFound);
+    // No refresh() here: the dropdown already shows the choice and refreshes the page once this has answered.
     const set = await setDecision({ ...stores, now: () => new Date() }, invite.token, decision.data, reviewer);
-    refresh();
     return { ok: true, decision: set };
   } catch (error: unknown) {
     if (error instanceof DecisionError) return failure(error.message);

@@ -22,6 +22,8 @@ const memberRowSchema = z.object({
 });
 const sessionRowSchema = z.object({ token_hash: z.string(), member_id: z.string(), created_at: z.string(), expires_at: z.string() });
 const linkRowSchema = z.object({ ...sessionRowSchema.shape, purpose: z.string(), used_at: z.string().nullable() });
+/** A session row with its member embedded through the member_id foreign key (PostgREST resource embedding). */
+const sessionWithMemberRowSchema = z.object({ ...sessionRowSchema.shape, member: z.unknown() });
 
 const memberOf = (row: unknown): TeamMember => {
   const r = memberRowSchema.parse(row);
@@ -91,7 +93,7 @@ function supabaseMembers(client: SupabaseClient, table: string): MemberStore {
   };
 }
 
-function supabaseSessions(client: SupabaseClient, table: string): SessionStore {
+function supabaseSessions(client: SupabaseClient, table: string, membersTable: string): SessionStore {
   return {
     async insert(session) {
       const { tokenHash, memberId, createdAt, expiresAt } = storedSessionSchema.parse(session);
@@ -100,6 +102,14 @@ function supabaseSessions(client: SupabaseClient, table: string): SessionStore {
     async find(tokenHash) {
       const row = rowOf("Read session", await client.from(table).select("*").eq("token_hash", tokenHash).maybeSingle());
       return row === null ? null : sessionOf(row);
+    },
+    /** One round trip for the login check on every page: the session and the member it belongs to. */
+    async findWithMember(tokenHash) {
+      const row = rowOf("Read session with member", await client.from(table).select(`*, member:${membersTable}(*)`).eq("token_hash", tokenHash).maybeSingle());
+      if (row === null) return null;
+      const parsed = sessionWithMemberRowSchema.parse(row);
+      if (parsed.member === null) throw new Error("Read session with member: the session's member is missing");
+      return { session: sessionOf(parsed), member: memberOf(parsed.member) };
     },
     remove: async (tokenHash) => failIf("End session", (await client.from(table).delete().eq("token_hash", tokenHash)).error),
     removeAllOf: async (memberId) => failIf("End sessions of a member", (await client.from(table).delete().eq("member_id", memberId)).error),
@@ -152,7 +162,7 @@ export function createSupabaseTeamStore(options: SupabaseOptions): TeamStore {
   const name = (table: TeamTable) => `${options.tablePrefix ?? ""}${table}`;
   return {
     members: supabaseMembers(client, name("team_members")),
-    sessions: supabaseSessions(client, name("team_sessions")),
+    sessions: supabaseSessions(client, name("team_sessions"), name("team_members")),
     links: supabaseLinks(client, name("team_links")),
     attempts: supabaseAttempts(client, name("team_login_failures")),
   };

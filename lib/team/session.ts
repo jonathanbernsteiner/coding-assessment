@@ -6,7 +6,7 @@
 import { isBreakGlassCookie, isBreakGlassOpen } from "./break-glass.ts";
 import type { TeamDeps } from "./deps.ts";
 import { SESSION_DAYS } from "./policy.ts";
-import { type Actor, hasPassword, type TeamMember } from "./schema.ts";
+import { type Actor, hasPassword, type StoredSession, type TeamMember } from "./schema.ts";
 import { hashToken, isSecretToken, newSecretToken } from "./tokens.ts";
 
 const DAY_MS = 86_400_000;
@@ -26,10 +26,18 @@ export async function startSession(deps: TeamDeps, member: TeamMember): Promise<
   return token;
 }
 
+/** The session and its member: one read where the store joins them, two where it cannot. */
+async function sessionWithMember(deps: TeamDeps, tokenHash: string): Promise<{ readonly session: StoredSession; readonly member: TeamMember | null } | null> {
+  const { sessions, members } = deps.store;
+  if (sessions.findWithMember !== undefined) return sessions.findWithMember(tokenHash);
+  const session = await sessions.find(tokenHash);
+  return session === null ? null : { session, member: await members.findById(session.memberId) };
+}
+
 async function memberActor(deps: TeamDeps, token: string): Promise<Actor | null> {
-  const session = await deps.store.sessions.find(hashToken(token));
-  if (session === null || new Date(session.expiresAt) <= deps.now()) return null;
-  const member = await deps.store.members.findById(session.memberId);
+  const found = await sessionWithMember(deps, hashToken(token));
+  if (found === null || new Date(found.session.expiresAt) <= deps.now()) return null;
+  const { member } = found;
   return member === null || !hasPassword(member) ? null : { kind: "member", member };
 }
 

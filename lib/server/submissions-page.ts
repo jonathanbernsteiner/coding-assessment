@@ -5,14 +5,14 @@ import { timeLimitsWith } from "../challenges/clocks.ts";
 import { loadConfig } from "../config.ts";
 import { decisionsByToken } from "../decisions/service.ts";
 import { mailSetup } from "../mail/setup.ts";
-import { createStores } from "../storage/stores.ts";
 import { reviewerNamesOf } from "../submissions/reviewers.ts";
 import { type SubmissionListRow, submissionListRows } from "../submissions/row.ts";
 import { requestOrigin } from "./request-origin.ts";
+import { requestStores } from "./request-stores.ts";
 
 export async function loadSubmissionRows(now: Date): Promise<readonly SubmissionListRow[]> {
   const config = loadConfig();
-  const { invites, transcripts, verdicts, decisions, challenges } = createStores(config.storage);
+  const { invites, transcripts, verdicts, decisions, challenges } = requestStores();
   const [listed, records, allVerdicts, decisionOf, challengeList, origin] = await Promise.all([listedInvites(invites), transcripts.list(), verdicts.list(), decisionsByToken(decisions), challenges.list(), requestOrigin(config.appBaseUrl)]);
   return submissionListRows({
     invites: listed,
