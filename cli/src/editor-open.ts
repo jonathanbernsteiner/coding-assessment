@@ -100,10 +100,16 @@ async function openAppImage(ide: DesktopIde, cli: EditorCli, folder: RemoteFolde
   await deps.runner.launch(cli.path, openArguments(folder));
 }
 
-/** Finds the editor, makes sure it has its Remote - SSH extension (asking first), and opens the workspace in a new window. */
-export async function openRemoteFolder(ide: DesktopIde, folder: RemoteFolder, deps: OpenDeps): Promise<void> {
+/** The editor's CLI on this machine; throws what to do when the editor is not installed. */
+export async function requireEditor(ide: DesktopIde, deps: Pick<OpenDeps, "locate">): Promise<EditorCli> {
   const cli = await deps.locate(ide);
   if (cli === null) throw notInstalled(ide);
+  return cli;
+}
+
+/** Finds the editor, makes sure it has its Remote - SSH extension (asking first), and opens the workspace in a new window. */
+export async function openRemoteFolder(ide: DesktopIde, folder: RemoteFolder, deps: OpenDeps): Promise<void> {
+  const cli = await requireEditor(ide, deps);
   if (cli.isAppImage) return openAppImage(ide, cli, folder, deps);
   if (!(await ensureRemoteSsh(ide, cli, deps))) {
     deps.write(nextSteps(ide, cli, folder, deps.platform));

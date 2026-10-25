@@ -4,7 +4,7 @@ import { beginReset, completeReset, failReset } from "../invite/transitions.ts";
 import { logError } from "../log.ts";
 import { attempt, claim, commit, commitWorkspace, requireInvite, stopQuietly, tokenHint } from "./common.ts";
 import type { Deps } from "./deps.ts";
-import { USER_MESSAGES } from "./errors.ts";
+import { CLOSING_NOTICES, USER_MESSAGES } from "./errors.ts";
 
 /**
  * Stops the candidate's sandbox and boots a fresh one from the starter repo.
@@ -20,7 +20,7 @@ export async function resetWorkspace(deps: Deps, token: string): Promise<Invite>
   if (resetting === null) return requireInvite(deps, token);
 
   const { previous } = resetting.state;
-  if (previous !== null) await stopQuietly(deps, previous.sandboxId, "a reset");
+  if (previous !== null) await stopQuietly(deps, previous.sandboxId, "a reset", CLOSING_NOTICES.reset);
 
   const created = await attempt(() => deps.workspaces.create(challenge));
   if (!created.ok) {

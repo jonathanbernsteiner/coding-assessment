@@ -181,9 +181,12 @@ function questionEntries(walkthrough: Walkthrough, questions: readonly Challenge
   });
 }
 
-/** The session's commits: with their own date and changed lines when the commit log was stored, else the oneline log's, undated. */
+/**
+ * The session's commits, oldest first: with their own date and changed lines when the commit log was stored, else the
+ * oneline log's, undated. Git lists the newest first; turned around, commits made in the same second keep their order.
+ */
 function commitEntries(gitLog: string | null, commits: readonly SessionCommit[] | null): readonly Draft[] {
-  if (commits !== null) return commits.map((commit) => draft("session", `commit:${commit.hash}`, commit.at, "candidate", commit.subject, TIMELINE_TEXT.commitDetail(commit), commit.hash));
+  if (commits !== null) return commits.toReversed().map((commit) => draft("session", `commit:${commit.hash}`, commit.at, "candidate", commit.subject, TIMELINE_TEXT.commitDetail(commit), commit.hash));
   return commitsOf(gitLog).map((commit) => draft("session", `commit:${commit.hash}`, null, "candidate", commit.subject, null, commit.hash));
 }
 

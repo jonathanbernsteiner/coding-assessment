@@ -4,8 +4,12 @@ import { ClientError } from "./errors.ts";
 import { aliasPaths, type ClientPaths } from "./paths.ts";
 import { removeHost } from "./ssh-config-file.ts";
 
-const UNREACHABLE =
-  "Could not reach your workspace. It may have stopped, or been reset: run the connect command from your assessment page again.";
+/** Shown by ssh, and in the editor's Remote - SSH log, when it reconnects to a workspace that has closed. */
+const UNREACHABLE = [
+  "Could not reach your Coding Assessment workspace.",
+  "If you submitted your assessment, it is closed: close this window and go back to your assessment page for the walkthrough.",
+  "Otherwise it may have stopped or been reset: run the connect command from your assessment page again.",
+].join(" ");
 
 /** stdin to the WebSocket, pausing while too much is still queued for the network. */
 function forwardStdin(socket: WebSocket): void {

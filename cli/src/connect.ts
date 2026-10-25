@@ -3,7 +3,7 @@ import { registerKey, type Registration } from "./api.ts";
 import { writeConnection } from "./connection.ts";
 import { CLIENT_NAME, type Ide, MIN_NODE_MAJOR } from "./constants.ts";
 import { nodeOpenDeps } from "./editor-deps.ts";
-import { openRemoteFolder } from "./editor-open.ts";
+import { type OpenDeps, openRemoteFolder, requireEditor } from "./editor-open.ts";
 import { EDITORS } from "./editors.ts";
 import { ClientError } from "./errors.ts";
 import { installClient, scheduleRemoval } from "./install.ts";
@@ -68,7 +68,7 @@ function summary(paths: ClientPaths, alias: string, registration: Registration, 
   ].join("\n");
 }
 
-async function openIde(ide: Ide, paths: ClientPaths, alias: string, registration: Registration): Promise<void> {
+async function openIde(ide: Ide, paths: ClientPaths, alias: string, registration: Registration, openDeps: OpenDeps): Promise<void> {
   if (ide === "ssh") {
     if (process.stdin.isTTY && process.stdout.isTTY) process.exitCode = await runSsh(alias, paths.isCustomSshConfig ? paths.sshConfig : null);
     return;
@@ -76,7 +76,7 @@ async function openIde(ide: Ide, paths: ClientPaths, alias: string, registration
   if (paths.isCustomSshConfig) {
     process.stdout.write(`Custom SSH config in use: ${EDITORS[ide].name} finds ${alias} only if its remote.SSH.configFile setting points at ${paths.sshConfig}.\n`);
   }
-  await openRemoteFolder(ide, { alias, dir: registration.remoteDir, readme: registration.readmePath }, nodeOpenDeps());
+  await openRemoteFolder(ide, { alias, dir: registration.remoteDir, readme: registration.readmePath }, openDeps);
 }
 
 export interface ConnectedHost {
@@ -98,7 +98,9 @@ export async function connectHost(paths: ClientPaths, token: string, server: str
 }
 
 /** connect: the SSH alias, then the chosen editor on the repo folder. */
-export async function connect(paths: ClientPaths, options: ConnectOptions): Promise<void> {
+export async function connect(paths: ClientPaths, options: ConnectOptions, openDeps: OpenDeps = nodeOpenDeps()): Promise<void> {
+  // Before the key is registered, which starts the clock: a missing editor costs the candidate no time.
+  if (options.ide !== "ssh") await requireEditor(options.ide, openDeps);
   const { alias, registration } = await connectHost(paths, options.token, options.server);
-  await openIde(options.ide, paths, alias, registration);
+  await openIde(options.ide, paths, alias, registration, openDeps);
 }

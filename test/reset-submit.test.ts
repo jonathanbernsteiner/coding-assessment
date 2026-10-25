@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from "vitest";
 import type { Invite } from "../lib/invite/schema.ts";
 import { MINUTE_MS } from "../lib/invite/timer.ts";
-import { NO_WORKSPACE_ERROR, resetWorkspace, submitAssessment, USER_MESSAGES } from "../lib/services/index.ts";
+import { CLOSING_NOTICES, NO_WORKSPACE_ERROR, resetWorkspace, submitAssessment, USER_MESSAGES } from "../lib/services/index.ts";
 import { bootAndEnter, createTestContext, GIT_LOG, gone, NOTES, START, TARBALL, type TestContext, TIME_LIMIT_MS } from "./helpers.ts";
 
 let ctx: TestContext;
@@ -24,6 +24,8 @@ describe("reset", () => {
     const reset = await resetWorkspace(ctx.deps, invite.token);
 
     expect(ctx.fake.stopped).toEqual(["sbx-1"]);
+    // A desktop editor on the old workspace reads why it drops, in its terminal.
+    expect(ctx.fake.notices).toEqual([CLOSING_NOTICES.reset]);
     expect(ctx.fake.created).toEqual(["sbx-1", "sbx-2"]);
     expect(reset.state).toMatchObject({ status: "active", startedAt: START.toISOString(), workspace: { sandboxId: "sbx-2" } });
   });
@@ -64,6 +66,7 @@ describe("submit", () => {
     expect(await artifact(submission?.gitLog.key)).toBe(GIT_LOG);
     expect(submission?.tarball.bytes).toBe(TARBALL.byteLength);
     expect(ctx.fake.stopped).toEqual(["sbx-1"]);
+    expect(ctx.fake.notices).toEqual([CLOSING_NOTICES.submitted]);
   });
 
   it("stores null notes when NOTES.md is missing", async () => {
