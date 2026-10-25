@@ -62,13 +62,13 @@ export interface SubmissionsQuery {
 export const DEFAULT_QUERY: SubmissionsQuery = { q: "", challenge: [], role: [], status: [], decision: [], reviewer: [], date: "any", tile: DEFAULT_TILE, flag: null, sort: "submitted", dir: "desc", page: 1 };
 
 /** The query's URL parameters, leaving out every default, so the plain list stays /r/submissions. */
-function changedParams(query: SubmissionsQuery): readonly (readonly [string, string])[] {
+export function changedParams(query: SubmissionsQuery): readonly (readonly [string, string])[] {
   const lists = FILTER_GROUPS.filter((group) => query[group].length > 0).map((group) => [group, query[group].join(LIST_SEPARATOR)] as const);
   const singles = (["date", "tile", "flag", "sort", "dir", "page"] as const).filter((key) => query[key] !== DEFAULT_QUERY[key]).map((key) => [key, String(query[key])] as const);
   return [...(query.q === "" ? [] : [["q", query.q] as const]), ...lists, ...singles];
 }
 
-function hrefWith(path: string, params: readonly (readonly [string, string])[]): string {
+export function hrefWith(path: string, params: readonly (readonly [string, string])[]): string {
   const search = new URLSearchParams(params.map(([key, value]) => [key, value])).toString();
   return search === "" ? path : `${path}?${search}`;
 }
@@ -95,9 +95,11 @@ export const LIST_BACK_PARAM = "back";
 
 const fromOf = (query: SubmissionsQuery) => new URLSearchParams(changedParams(query).map(([key, value]) => [key, value])).toString();
 
-export function reviewLinkOf(reviewHref: string, query: SubmissionsQuery): string {
+/** `back` when Close should not return to the Submissions page (an assessment's tab). */
+export function reviewLinkOf(reviewHref: string, query: SubmissionsQuery, back: string | null = null): string {
   const from = fromOf(query);
-  return from === "" ? reviewHref : `${reviewHref}?${new URLSearchParams([[LIST_FROM_PARAM, from]]).toString()}`;
+  const params: readonly (readonly [string, string])[] = [...(from === "" ? [] : [[LIST_FROM_PARAM, from] as const]), ...(back === null ? [] : [[LIST_BACK_PARAM, back] as const])];
+  return params.length === 0 ? reviewHref : `${reviewHref}?${new URLSearchParams(params.map(([key, value]) => [key, value])).toString()}`;
 }
 
 /** From a role board: the list is that role's candidates (Submissions filtered to the role, in its default order), and Close goes back to the board. */

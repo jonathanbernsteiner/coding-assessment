@@ -3,3 +3,4 @@
 /** Columns a phone leaves out, so name, status and decision fit without scrolling. */
 export const OPTIONAL = "submissions-optional";
 export const WIDE_ONLY = "submissions-wide";
+export const MID_HIDDEN = "submissions-mid";

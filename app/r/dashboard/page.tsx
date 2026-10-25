@@ -1,4 +1,4 @@
-import { QuickActions } from "../../../components/admin/dashboard/quick-actions.tsx";
+import { InviteButton } from "../../../components/admin/invite/invite-button.tsx";
 import { RecentSubmissions } from "../../../components/admin/dashboard/recent-submissions.tsx";
 import { PageTop } from "../../../components/admin/page-top.tsx";
 import { DASHBOARD_TEXT } from "../../../components/admin/texts.ts";
@@ -26,16 +26,13 @@ export default async function DashboardPage() {
   const firstName = actor.kind === "member" ? firstNameOf(actor.member.name) : null;
   return (
     <div className="dx-page">
-      <PageTop current={DASHBOARD_TEXT.title} isPageTitle={false} />
+      <PageTop current={DASHBOARD_TEXT.title} isPageTitle={false} actions={<InviteButton {...inviteSetup} />} />
       <div className="dx-body dx-body--text dashboard">
         <header className="dash-greeting">
           <p className="dash-date">{dateLineOf(now)}</p>
           <h1>{greetingOf(now, firstName)}</h1>
         </header>
-        <div className="dash-intro">
-          <p className="dash-lead">{DASHBOARD_TEXT.lead}</p>
-          <QuickActions challenges={inviteSetup.challenges} isMailReady={inviteSetup.isMailReady} />
-        </div>
+        <p className="dash-lead">{DASHBOARD_TEXT.lead}</p>
         <RecentSubmissions rows={recent} reviewPending={reviewPending} />
       </div>
     </div>

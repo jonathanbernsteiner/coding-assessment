@@ -1,7 +1,7 @@
 import { DECISION_LABELS } from "../decisions/schema.ts";
 import type { SubmissionListRow } from "./row.ts";
 
-export const CSV_COLUMNS = ["Name", "Email", "Role", "Assessment", "Source", "Status", "Invited", "Deadline", "Submitted (UTC)", "Session minutes", "Decision", "Reviewers", "Review link"] as const;
+export const CSV_COLUMNS = ["Name", "Email", "Role", "Assessment", "Source", "Status", "Invited (UTC)", "Deadline (UTC)", "Submitted (UTC)", "Session minutes", "Decision", "Reviewers", "Review link"] as const;
 
 const MINUTE_MS = 60_000;
 /** A spreadsheet runs a cell that starts with one of these as a formula: a candidate's name must never do that. */
