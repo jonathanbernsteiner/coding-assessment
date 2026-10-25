@@ -4,8 +4,10 @@ import { snapshotIdFor } from "./services/snapshot-gateway.ts";
 import { authorizeKey } from "../workspace/ssh/authorize.ts";
 import { collectWork, type CollectedWork, WorkspaceGoneError } from "../workspace/collect.ts";
 import { createWorkspace, type Workspace } from "../workspace/create.ts";
+import { showClosingNotice } from "../workspace/closing-notice.ts";
 import { keepWorkspaceAlive } from "../workspace/keep-alive.ts";
 import { stopWorkspace } from "../workspace/stop.ts";
+import { logWarning } from "./log.ts";
 
 export { type CollectedWork, WorkspaceGoneError };
 
@@ -15,7 +17,8 @@ export interface WorkspaceGateway {
   create(challenge: Challenge): Promise<Workspace>;
   /** Reads the challenge's repo out. Throws WorkspaceGoneError when the sandbox no longer runs. */
   collect(sandboxId: string, challenge: Challenge): Promise<CollectedWork>;
-  stop(sandboxId: string): Promise<void>;
+  /** Stops the sandbox; a `notice` is printed in its open terminals first (best effort), so an editor connected over SSH says why it drops. */
+  stop(sandboxId: string, notice?: string): Promise<void>;
   /** Makes a running sandbox stop no earlier than `until`. Throws WorkspaceGoneError when it no longer runs. */
   keepAlive(sandboxId: string, until: Date): Promise<void>;
   /** Lets an SSH public key ("ssh-ed25519 AAAA…", already validated) log in. */
@@ -29,12 +32,18 @@ export interface SandboxGatewayOptions {
   readonly starter?: StarterSource;
 }
 
+/** The notice never holds up the stop: a sandbox that cannot show it is stopped all the same. */
+async function stopWithNotice(sandboxId: string, notice?: string): Promise<void> {
+  if (notice !== undefined) await showClosingNotice(sandboxId, notice).catch((error: unknown) => logWarning(`Closing notice in sandbox ${sandboxId}`, error));
+  await stopWorkspace(sandboxId);
+}
+
 /** Boots from the row's snapshot (built by the snapshot job), else the env's; a challenge without either installs everything (minutes). */
 export function createSandboxGateway(options: SandboxGatewayOptions = {}): WorkspaceGateway {
   return {
     create: (challenge) => createWorkspace({ challenge, snapshotId: snapshotIdFor(challenge, options.snapshotIds), starter: options.starter ?? DISK_STARTER_SOURCE }),
     collect: collectWork,
-    stop: stopWorkspace,
+    stop: stopWithNotice,
     keepAlive: keepWorkspaceAlive,
     authorizeKey,
   };
