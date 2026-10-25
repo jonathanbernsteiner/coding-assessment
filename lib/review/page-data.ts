@@ -1,5 +1,6 @@
 /** What the review page reads for one candidate, in one go. Server only. */
 import { switcherEntries, type SwitcherEntry } from "../admin/review-switcher.ts";
+import type { AiPromptsRecord } from "../ai-prompts/schema.ts";
 import { starterFilesOf } from "../challenges/starter-files.ts";
 import type { Challenge } from "../challenges/schema.ts";
 import { createStarterSource } from "../challenges/starter-source.ts";
@@ -32,6 +33,8 @@ export interface ReviewPageData {
   readonly commits: number;
   readonly filesTouched: number | null;
   readonly answers: { readonly answered: number; readonly total: number };
+  /** The AI conversations collected at submit (the AI Prompts tab and tile); null when none were collected. */
+  readonly aiPrompts: AiPromptsRecord | null;
 }
 
 /** The starter files (the repo folder or the uploaded archive), or none when they cannot be read (every submitted file then counts as touched). */
@@ -49,7 +52,7 @@ const filesOf = (repo: SubmittedRepo): readonly SubmittedFile[] | null => (repo.
 /** Every tab reads the repo: the summary card's "Files touched" must read the same on all of them. */
 export async function loadReviewPage(stores: Stores, invite: Invite, reviewer: Actor | null): Promise<ReviewPageData> {
   // The started invites were read to find this one (findInviteByReviewId); the switcher reads the same memoised list.
-  const [record, texts, repo, verdicts, events, challenge, started, decisions] = await Promise.all([
+  const [record, texts, repo, verdicts, events, challenge, started, decisions, aiPrompts] = await Promise.all([
     stores.transcripts.get(invite.token),
     submittedTexts(stores, invite),
     reviewRepo(stores, invite),
@@ -58,6 +61,7 @@ export async function loadReviewPage(stores: Stores, invite: Invite, reviewer: A
     stores.challenges.get(invite.challengeId),
     startedInvites(stores),
     decisionsByToken(stores.decisions),
+    stores.aiPrompts.get(invite.token),
   ]);
   const files = filesOf(repo);
   const decision = decisions.get(invite.token) ?? DEFAULT_DECISION;
@@ -77,5 +81,6 @@ export async function loadReviewPage(stores: Stores, invite: Invite, reviewer: A
     commits: commitsOf(texts.gitLog).length,
     filesTouched: hasStatus(invite, "submitted") ? filesTouched(files, starter) : null,
     answers: walkthroughAnswers(invite, challenge.questions.length),
+    aiPrompts,
   };
 }

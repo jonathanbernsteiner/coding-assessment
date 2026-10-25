@@ -1,10 +1,10 @@
 import Link from "next/link";
 import type { RecentSubmission } from "../../../lib/admin/dashboard.ts";
+import { submissionsHref, DEFAULT_QUERY } from "../../../lib/submissions/params.ts";
+import { DecisionChip } from "../../decisions/decision-chip.tsx";
 import { ArrowRightIcon, InboxIcon } from "../board/board-icons.tsx";
 import { CountPill, SectionLabel } from "../page-top.tsx";
 import { DASHBOARD_TEXT } from "../texts.ts";
-import { Chip } from "../ui/chip.tsx";
-import { chipToneOf } from "../ui/chip-tones.ts";
 import { StatusChipView } from "../ui/status-chip.tsx";
 
 function SubmissionRow({ row }: { readonly row: RecentSubmission }) {
@@ -18,7 +18,7 @@ function SubmissionRow({ row }: { readonly row: RecentSubmission }) {
         <span className="dash-submission-side">
           <span className="dash-muted dash-submission-when">{row.submittedAt}</span>
           <StatusChipView view={row.status} />
-          {row.verdict === null ? null : <Chip tone={chipToneOf(row.verdict.tone)}>{row.verdict.label}</Chip>}
+          {row.status.list === "reviewed" ? <DecisionChip decision={row.decision} /> : null}
         </span>
       </Link>
     </li>
@@ -27,16 +27,20 @@ function SubmissionRow({ row }: { readonly row: RecentSubmission }) {
 
 interface RecentSubmissionsProps {
   readonly rows: readonly RecentSubmission[];
-  /** Completed and not controlled yet, over every role. */
-  readonly pending: number;
-  readonly submissionsHref: string;
+  /** Every submission still Review pending. */
+  readonly reviewPending: number;
 }
 
-/** The RECENT SUBMISSIONS section: the newest first with their status and verdict, and the way to all of them. */
-export function RecentSubmissions({ rows, pending, submissionsHref }: RecentSubmissionsProps) {
-  const pill = <CountPill title={DASHBOARD_TEXT.pendingHint}>{DASHBOARD_TEXT.pendingLower(pending)}</CountPill>;
+/** The RECENT SUBMISSIONS section: the newest first with their status (and the decision once Reviewed); the pill opens the ones that wait for a review. */
+export function RecentSubmissions({ rows, reviewPending }: RecentSubmissionsProps) {
+  const pendingHref = submissionsHref({ ...DEFAULT_QUERY, tile: "review_pending" });
+  const pill = (
+    <Link className="dash-pill-link" href={pendingHref} title={DASHBOARD_TEXT.reviewPendingHint}>
+      <CountPill>{DASHBOARD_TEXT.reviewPending(reviewPending)}</CountPill>
+    </Link>
+  );
   const arrow = (
-    <Link className="dx-link" href={submissionsHref}>
+    <Link className="dx-link" href={submissionsHref(DEFAULT_QUERY)}>
       {DASHBOARD_TEXT.viewAll}
       <ArrowRightIcon />
     </Link>

@@ -1,4 +1,6 @@
 import { createChallengeStore, type ChallengeCatalog } from "../challenges/store.ts";
+import { createJsonFileAiPromptsRepository } from "../ai-prompts/json-file-repository.ts";
+import type { AiPromptsRepository } from "../ai-prompts/repository.ts";
 import type { StorageConfig } from "../config.ts";
 import type { Actor } from "../history/actor.ts";
 import { createRoleStore, type RoleCatalog } from "../roles/store.ts";
@@ -37,6 +39,8 @@ export interface Stores {
   readonly challenges: ChallengeCatalog;
   /** The roles, seeded from challenges/roles.json and added to or edited in the app. */
   readonly roles: RoleCatalog;
+  /** The AI conversations of each submission, for the review page's AI Prompts tab. */
+  readonly aiPrompts: AiPromptsRepository;
 }
 
 /**
@@ -55,6 +59,7 @@ export function createLocalStores(dataDir: string, actor: Actor | null = null): 
     decisions: createJsonFileDecisionRepository(dataDir),
     challenges: createChallengeStore({ backend: "local", dataDir }),
     roles: createRoleStore({ backend: "local", dataDir }),
+    aiPrompts: createJsonFileAiPromptsRepository(dataDir),
   };
   return withHistory(stores, actor);
 }

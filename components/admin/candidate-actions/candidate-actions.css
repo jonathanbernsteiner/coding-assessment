@@ -11,7 +11,7 @@
 .ui-toast-detail { color: var(--color-text-muted); font-size: var(--text-xs); line-height: 18px; }
 @keyframes ui-toast-in { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
 
-/* The menu: the separator sits before "Mark as withdrawn" (refs 12, 32); only the last item is red */
+/* The menu: the separator sits before Withdraw (refs 12, 32); only the last item, Delete, is red */
 .candidate-actions { display: inline-flex; }
 .candidate-actions .ui-menu-list { width: 224px; }
 .candidate-actions .ui-menu-item--danger:has(+ .ui-menu-item--danger) { color: var(--color-text); }
@@ -50,12 +50,6 @@
 .upload-file { display: flex; align-items: center; gap: 10px; font-size: var(--text-sm); color: var(--color-text-muted); }
 .upload-sheet { font-family: var(--font-mono); font-size: var(--text-sm); min-height: 72px; }
 .upload-result { display: grid; gap: 4px; font-size: var(--text-base); line-height: 20px; }
-
-/* Candidate feedback: two editable areas, Copy and Regenerate */
-.feedback-areas { display: grid; gap: var(--space-4); }
-.feedback-areas .ui-textarea { min-height: 120px; }
-.feedback-footer { display: flex; align-items: center; gap: var(--space-2); flex-wrap: wrap; }
-.feedback-footer .feedback-note { margin-right: auto; color: var(--color-text-muted); font-size: var(--text-xs); }
 
 /* Awaiting invite: a list card under the columns */
 .awaiting-rows { display: grid; }
