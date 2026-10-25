@@ -71,10 +71,11 @@ async function storedCapture(deps: CaptureDeps, invite: InviteIn<"submitted">): 
   return { status: "ok", view: buildCaptureView(inputs, "stored", new Date(invite.state.submittedAt)) };
 }
 
-/** What the panel shows for the candidate right now. */
+/** What the panel shows for the candidate right now. A withdrawn candidate: what was stored, else one final line; their stopped workspace is never read. */
 export function loadCapture(deps: CaptureDeps, invite: Invite): Promise<CaptureAnswer> {
   const nowMs = deps.now().getTime();
   if (hasStatus(invite, "submitted")) return cache.get(`stored:${invite.token}:${invite.version}`, nowMs, () => storedCapture(deps, invite));
+  if (invite.withdrawn !== null) return Promise.resolve({ status: "unavailable", message: CAPTURE_UNAVAILABLE_TEXT.withdrawn, isFinal: true });
   if (hasStatus(invite, "resetting")) return Promise.resolve(unavailable(CAPTURE_UNAVAILABLE_TEXT.resetting));
   if (hasStatus(invite, "submitting")) return Promise.resolve(unavailable(CAPTURE_UNAVAILABLE_TEXT.submitting));
   if (!hasStatus(invite, "active")) return Promise.resolve(unavailable(CAPTURE_UNAVAILABLE_TEXT.notStarted));

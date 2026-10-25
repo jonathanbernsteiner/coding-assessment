@@ -23,16 +23,19 @@ async function fetchCapture(url: string): Promise<CaptureState> {
   }
 }
 
-const isFinal = (state: CaptureState) => state.kind === "hidden" || (state.kind === "answer" && state.answer.status === "ok" && state.answer.view.source === "stored");
+const isFinal = (state: CaptureState) =>
+  state.kind === "hidden" || (state.kind === "answer" && (state.answer.status === "ok" ? state.answer.view.source === "stored" : state.answer.isFinal === true));
 
 /**
  * The candidate's Live activity from the route, asked again every CAPTURE_REFRESH_MS while the page is
  * visible and the view is live; a stored view or a missing login ends the asking. A failed ask keeps
  * the last answer on screen.
  */
-export function useCapture(url: string): CaptureState {
+export function useCapture(url: string | null): CaptureState {
   const [state, setState] = useState<CaptureState>({ kind: "loading" });
   useEffect(() => {
+    // Nothing to ask (the caller already knows the answer).
+    if (url === null) return;
     let isCancelled = false;
     let timer: ReturnType<typeof setTimeout> | undefined;
     const ask = async () => {

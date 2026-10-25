@@ -81,7 +81,8 @@ export interface CaptureView {
 }
 
 /** The route's answer: a view, or why there is none right now (a reset, a gone workspace). */
-export type CaptureAnswer = { readonly status: "ok"; readonly view: CaptureView } | { readonly status: "unavailable"; readonly message: string };
+/** `isFinal`: nothing will ever change (a withdrawn candidate's stopped workspace), so the panel stops asking. */
+export type CaptureAnswer = { readonly status: "ok"; readonly view: CaptureView } | { readonly status: "unavailable"; readonly message: string; readonly isFinal?: boolean };
 
 /** Rows the route sends; a session of five hours stays far below it. */
 export const MAX_SENT_EVENTS = 400;
