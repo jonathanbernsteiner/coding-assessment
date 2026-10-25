@@ -31,9 +31,12 @@ git config user.email "${CANDIDATE_GIT_IDENTITY.email}"
 }
 
 // uv fetches Python ${PYTHON_VERSION} itself; .venv carries its own .gitignore, so git stays clean.
+// An uploaded starter without a pyproject.toml gets no venv; one without a uv.lock resolves fresh.
 const pythonEnvScript = (repoDir: string) => `
 cd ${repoDir}
-uv sync --frozen --python ${PYTHON_VERSION} --quiet
+if [ -f pyproject.toml ]; then
+  if [ -f uv.lock ]; then uv sync --frozen --python ${PYTHON_VERSION} --quiet; else uv sync --python ${PYTHON_VERSION} --quiet; fi
+fi
 `;
 
 /** Copies the challenge's starter into the sandbox as a git repo with one "starter" commit, then builds its venv. */

@@ -57,6 +57,14 @@ async function claim(deps: SnapshotJobDeps, challenge: Challenge): Promise<Chall
   return (await deps.challenges.save(next, challenge.version)) ? next : null;
 }
 
+/** The step and the last line the failing command printed ("Install Python 3.12 environment: exited with code 2 (error: No `project.version`…)"), within the column's length. */
+export function summarizeBuildError(error: unknown): string {
+  const lines = errorMessage(error).split("\n").map((line) => line.trim()).filter((line) => line !== "");
+  const first = lines[0] ?? "The build failed.";
+  const last = lines.length > 1 ? lines[lines.length - 1] : null;
+  return (last === null ? first : `${first} (${last})`).slice(0, MAX_ERROR_LENGTH);
+}
+
 /** Builds one challenge's image and records the outcome. */
 export async function buildSnapshot(deps: SnapshotJobDeps, challenge: Challenge): Promise<Challenge> {
   try {
@@ -64,8 +72,7 @@ export async function buildSnapshot(deps: SnapshotJobDeps, challenge: Challenge)
     return await writeSnapshot(deps, challenge.id, { snapshotId, snapshotState: "ready", snapshotAt: deps.now().toISOString(), snapshotError: null });
   } catch (error: unknown) {
     logError(`Build workspace snapshot of challenge ${challenge.id}`, error);
-    const message = errorMessage(error).split("\n")[0]?.slice(0, MAX_ERROR_LENGTH) || "The build failed.";
-    return writeSnapshot(deps, challenge.id, { snapshotId: challenge.snapshotId, snapshotState: "failed", snapshotAt: deps.now().toISOString(), snapshotError: message });
+    return writeSnapshot(deps, challenge.id, { snapshotId: challenge.snapshotId, snapshotState: "failed", snapshotAt: deps.now().toISOString(), snapshotError: summarizeBuildError(error) });
   }
 }
 
