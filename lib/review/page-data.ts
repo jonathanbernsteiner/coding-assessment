@@ -34,8 +34,7 @@ export interface ReviewHead {
   readonly walk: ReviewWalk;
   /** When the workspace came up ("Assessment started"), from the history; null when not logged. */
   readonly bootedAt: string | null;
-  /** Null until the walkthrough started. */
-  readonly answers: AnswerCount | null;
+  readonly answers: (AnswerCount & { readonly isVideoMissing: boolean }) | null;
   /** Each team member's avatar text by id (lib/team/display-name.ts): the notes' avatars. */
   readonly displayNames: ReadonlyMap<string, string>;
 }
@@ -72,7 +71,8 @@ export async function loadReviewHead(stores: Stores, invite: Invite, context: Li
     loadSubmissionRows(now),
     listTeam(teamDeps()),
   ]);
-  const hasWalkthrough = hasStatus(invite, "submitted") && invite.state.walkthrough !== null;
+  const isSubmitted = hasStatus(invite, "submitted");
+  const isVideoMissing = !isSubmitted || invite.state.walkthrough?.status !== "submitted";
   return {
     record,
     notes,
@@ -81,7 +81,7 @@ export async function loadReviewHead(stores: Stores, invite: Invite, context: Li
     decision: decisions.get(invite.token) ?? DEFAULT_DECISION,
     walk: reviewWalk(rows, context, reviewIdFor(invite.token), now, hrefOf),
     bootedAt: earliestBoot(events),
-    answers: hasWalkthrough ? walkthroughAnswers(invite, challenge.questions.length) : null,
+    answers: isSubmitted ? { ...walkthroughAnswers(invite, challenge.questions.length), isVideoMissing } : null,
     displayNames: displayNamesById(team),
   };
 }

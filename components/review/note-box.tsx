@@ -45,23 +45,54 @@ function useAutoGrow(text: string) {
   return box;
 }
 
+const formatCount = (count: number) => count.toLocaleString("en-US");
+const COUNTER_FROM = Math.round(MAX_NOTE_LENGTH * 0.9);
+
+/** "3,612 / 4,000", and at the cap the sentence that says so. */
+function LengthLine({ length }: { readonly length: number }) {
+  if (length < COUNTER_FROM) return null;
+  const isFull = length >= MAX_NOTE_LENGTH;
+  return (
+    <p className={isFull ? "review-note-count is-full" : "review-note-count"} aria-live="polite">
+      {isFull ? NOTE_TEXT.atCap(formatCount(MAX_NOTE_LENGTH)) : NOTE_TEXT.count(formatCount(length), formatCount(MAX_NOTE_LENGTH))}
+    </p>
+  );
+}
+
 export function NoteBox({ reviewId, own, me }: NoteBoxProps) {
   const [text, setText] = useState(own?.text ?? "");
   const [result, setResult] = useState<NoteResult | null>(null);
+  const [deleted, setDeleted] = useState<string | null>(null);
   const [isSaving, startSave] = useTransition();
   const router = useRouter();
   const box = useAutoGrow(text);
   const id = useId();
-  const isUnchanged = text.trim() === (own?.text ?? "");
+  const trimmed = text.trim();
+  const isDelete = own !== null && trimmed === "";
+  const isUnchanged = trimmed === (own?.text ?? "");
+
+  const send = (note: string, after: (saved: NoteResult) => void) => {
+    startSave(async () => {
+      const saved = await saveNoteAction(reviewId, { note });
+      setResult(saved);
+      after(saved);
+      // The note's time, the Timeline and the lists catch up in the background.
+      if (saved.ok) router.refresh();
+    });
+  };
 
   const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (text.trim() === "" || isUnchanged) return;
-    startSave(async () => {
-      const saved = await saveNoteAction(reviewId, { note: text });
-      setResult(saved);
-      // The note's time, the Timeline and the lists catch up in the background.
-      if (saved.ok) router.refresh();
+    if (isUnchanged) return;
+    const previous = own?.text ?? null;
+    send(trimmed, (saved) => setDeleted(saved.ok && isDelete ? previous : null));
+  };
+
+  const undo = () => {
+    if (deleted === null) return;
+    setText(deleted);
+    send(deleted, (saved) => {
+      if (saved.ok) setDeleted(null);
     });
   };
 
@@ -85,12 +116,23 @@ export function NoteBox({ reviewId, own, me }: NoteBoxProps) {
         onChange={(event) => {
           setText(event.target.value);
           setResult(null);
+          setDeleted(null);
         }}
       />
-      {result === null ? null : <p role="status" className={result.ok ? "review-note-saved" : "review-note-error"}>{result.message}</p>}
+      <LengthLine length={text.length} />
+      {result === null ? null : (
+        <p role="status" className={result.ok ? "review-note-saved" : "review-note-error"}>
+          {result.message}
+          {deleted === null ? null : (
+            <button type="button" className="ui-text-button review-note-undo" onClick={undo} disabled={isSaving}>
+              {NOTE_TEXT.undo}
+            </button>
+          )}
+        </p>
+      )}
       <div>
-        <Button type="submit" variant="primary" isBusy={isSaving} disabled={text.trim() === "" || isUnchanged}>
-          {isSaving ? NOTE_TEXT.saving : NOTE_TEXT.save}
+        <Button type="submit" variant={isDelete ? "danger" : "primary"} isBusy={isSaving} disabled={isUnchanged}>
+          {isSaving ? NOTE_TEXT.saving : isDelete ? NOTE_TEXT.delete : NOTE_TEXT.save}
         </Button>
       </div>
     </form>

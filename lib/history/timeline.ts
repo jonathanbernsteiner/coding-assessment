@@ -64,6 +64,7 @@ function detailsLine(event: Extract<InviteEvent, { type: "details_changed" }>): 
 /** "Note added" / "Note edited"; a verdict logged before Oct 25 keeps its Yes or No. */
 export function noteTitle(event: Extract<InviteEvent, { type: "verdict" }>): string {
   if (event.decision !== undefined) return `${event.isEdit ? "Verdict changed to" : "Verdict:"} ${VERDICT_LABELS[event.decision]}`;
+  if (event.note === "") return "Note deleted";
   return event.isEdit ? "Note edited" : "Note added";
 }
 
