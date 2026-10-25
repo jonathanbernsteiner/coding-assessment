@@ -1,6 +1,6 @@
 import { SubmissionsView } from "../../../components/submissions/submissions-view.tsx";
-import { INVITES_PATH } from "../../../lib/admin/board.ts";
 import { choicesOf } from "../../../lib/challenges/registry.ts";
+import { ROLES_PATH } from "../../../lib/challenges/roles.ts";
 import { reviewerStores } from "../../../lib/server/review-page.ts";
 import { requireReviewer } from "../../../lib/server/reviewer-session.ts";
 import { loadSubmissionRows } from "../../../lib/server/submissions-page.ts";
@@ -21,5 +21,5 @@ export default async function SubmissionsPage({ searchParams }: SubmissionsPageP
   const now = new Date();
   const result = querySubmissions(await loadSubmissionRows(now), query, now);
   const challenges = choicesOf(await reviewerStores().challenges.list());
-  return <SubmissionsView query={query} result={result} challenges={challenges} invitesHref={INVITES_PATH} />;
+  return <SubmissionsView query={query} result={result} challenges={challenges} invitesHref={ROLES_PATH} />;
 }

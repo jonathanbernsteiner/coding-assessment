@@ -131,7 +131,13 @@ export const isArchived = (challenge: Pick<Challenge, "archivedAt">): boolean =>
 export const hasQuestions = (challenge: Pick<Challenge, "questions">): boolean => challenge.questions.length > 0;
 
 /** Rename: the new title, trimmed, within the label length. */
-export const challengeTitleSchema = z.string("Enter a title.").trim().min(1, "Enter a title.").max(MAX_LABEL_LENGTH, `Keep the title under ${MAX_LABEL_LENGTH} characters.`);
+const TITLE_LENGTH_MESSAGE = `Keep the title under ${MAX_LABEL_LENGTH} characters.`;
+export const challengeTitleSchema = z.string("Enter a title.").trim().min(1, "Enter a title.").max(MAX_LABEL_LENGTH, TITLE_LENGTH_MESSAGE);
+
+/** The length message for a challenge title as it is typed, or null while it fits. */
+export function challengeTitleLengthIssue(title: string): string | null {
+  return title.trim().length > MAX_LABEL_LENGTH ? TITLE_LENGTH_MESSAGE : null;
+}
 
 /** What the Configuration form saves, checked at the boundary with the messages it shows. */
 export const challengeFormSchema = z

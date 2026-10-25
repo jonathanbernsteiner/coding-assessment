@@ -45,6 +45,11 @@ export const roleSchema = roleSeedSchema
 export type Role = Readonly<z.infer<typeof roleSchema>>;
 
 const titleInput = z.string(ROLE_FORM_MESSAGES.title).trim().min(1, ROLE_FORM_MESSAGES.title).max(MAX_ROLE_LABEL_LENGTH, ROLE_FORM_MESSAGES.titleLength);
+
+/** The length message for a title as it is typed (an empty title is only refused on submit), or null while it fits. */
+export function roleTitleLengthIssue(title: string): string | null {
+  return title.trim().length > MAX_ROLE_LABEL_LENGTH ? ROLE_FORM_MESSAGES.titleLength : null;
+}
 const teamInput = z.string(ROLE_FORM_MESSAGES.team).trim().min(1, ROLE_FORM_MESSAGES.team).max(MAX_ROLE_LABEL_LENGTH, ROLE_FORM_MESSAGES.team);
 const locationInput = z.string(ROLE_FORM_MESSAGES.location).trim().min(1, ROLE_FORM_MESSAGES.location).max(MAX_ROLE_LABEL_LENGTH, ROLE_FORM_MESSAGES.location);
 

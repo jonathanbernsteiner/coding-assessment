@@ -4,18 +4,19 @@ import { type ChangeEvent, type FormEvent, useState, useTransition } from "react
 import { bulkUploadAction, type UploadResult } from "../../../app/r/invites/candidate-actions.ts";
 import type { ChallengeChoice } from "../../../lib/challenges/schema.ts";
 import { MAX_SECTION_LENGTH } from "../../../lib/invite/schema.ts";
+import { NoChallengeNotice } from "../invite-dialog.tsx";
 import { ACTIONS_TEXT as TEXT } from "../texts.ts";
 import { Button } from "../ui/button.tsx";
 import { Dialog, DialogFooter } from "../ui/dialog.tsx";
 import { Field, Input, Select, Textarea } from "../ui/field.tsx";
-import type { ToastMessage } from "./toast.tsx";
 
 type Uploaded = Extract<UploadResult, { ok: true }>;
 const ACCEPTED_FILES = ".csv,.tsv,.txt,text/csv,text/tab-separated-values,text/plain";
 
 interface BulkUploadDialogProps {
   readonly challenges: readonly ChallengeChoice[];
-  readonly onDone: (message: ToastMessage) => void;
+  /** The rows are in; the result stays in the dialog (no toast), the page refreshes behind it. */
+  readonly onUploaded: () => void;
   readonly onClose: () => void;
 }
 
@@ -38,7 +39,7 @@ function Outcome({ uploaded, onClose }: { readonly uploaded: Uploaded; readonly 
 }
 
 /** "Upload candidates" (ref 18): Section, the assessment, Choose file or paste, the header rule, Upload. */
-export function BulkUploadDialog({ challenges, onDone, onClose }: BulkUploadDialogProps) {
+export function BulkUploadDialog({ challenges, onUploaded, onClose }: BulkUploadDialogProps) {
   const [challengeId, setChallengeId] = useState(challenges[0]?.id ?? "");
   const [sheet, setSheet] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -62,7 +63,7 @@ export function BulkUploadDialog({ challenges, onDone, onClose }: BulkUploadDial
         return;
       }
       setUploaded(result);
-      onDone({ title: TEXT.upload.added(result.added) });
+      onUploaded();
     });
   };
 
@@ -95,10 +96,11 @@ export function BulkUploadDialog({ challenges, onDone, onClose }: BulkUploadDial
         </div>
         <p className="muted">{TEXT.upload.rule}</p>
         <Textarea className="upload-sheet" aria-label={TEXT.upload.title} rows={4} value={sheet} placeholder={TEXT.upload.placeholder} onChange={(event) => setSheet(event.target.value)} />
+        {challenges.length === 0 ? <NoChallengeNotice /> : null}
         {error === null ? null : <p className="error" role="alert">{error}</p>}
         <DialogFooter>
           <Button variant="ghost" onClick={onClose}>{TEXT.close}</Button>
-          <Button type="submit" variant="primary" isBusy={isPending} disabled={sheet.trim() === ""}>{isPending ? TEXT.upload.uploading : TEXT.upload.button}</Button>
+          <Button type="submit" variant="primary" isBusy={isPending} disabled={sheet.trim() === "" || challenges.length === 0}>{isPending ? TEXT.upload.uploading : TEXT.upload.button}</Button>
         </DialogFooter>
       </form>
     </Dialog>

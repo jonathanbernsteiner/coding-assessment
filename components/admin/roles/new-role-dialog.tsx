@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { type FormEvent, useState, useTransition } from "react";
 import { createRoleAction } from "../../../app/r/roles/actions.ts";
 import { LOCATIONS, TEAMS } from "../../../lib/roles/options.ts";
-import type { RoleForm } from "../../../lib/roles/schema.ts";
+import { type RoleForm, roleTitleLengthIssue } from "../../../lib/roles/schema.ts";
 import { Button } from "../ui/button.tsx";
 import { Dialog, DialogFooter } from "../ui/dialog.tsx";
 import { RoleFields } from "./role-fields.tsx";
@@ -38,7 +38,7 @@ export function NewRoleDialog({ onClose }: { readonly onClose: () => void }) {
         {error === null ? null : <p className="error" role="alert">{error}</p>}
         <DialogFooter>
           <Button variant="ghost" onClick={onClose}>{ROLE_TEXT.cancel}</Button>
-          <Button type="submit" variant="primary" isBusy={isPending}>{isPending ? ROLE_TEXT.creating : ROLE_TEXT.create}</Button>
+          <Button type="submit" variant="primary" isBusy={isPending} disabled={roleTitleLengthIssue(draft.title) !== null}>{isPending ? ROLE_TEXT.creating : ROLE_TEXT.create}</Button>
         </DialogFooter>
       </form>
     </Dialog>

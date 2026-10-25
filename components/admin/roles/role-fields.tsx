@@ -1,11 +1,9 @@
 "use client";
 
-import type { RoleForm } from "../../../lib/roles/schema.ts";
+import { type RoleForm, roleTitleLengthIssue } from "../../../lib/roles/schema.ts";
 import { employmentTypeOptions, locationOptions, teamOptions } from "../../../lib/roles/options.ts";
 import { Field, Input, Select } from "../ui/field.tsx";
 import { ROLE_TEXT } from "./texts.ts";
-
-const MAX_TITLE_LENGTH = 80;
 
 interface RoleFieldsProps {
   readonly draft: RoleForm;
@@ -15,12 +13,12 @@ interface RoleFieldsProps {
   readonly autoFocusTitle?: boolean;
 }
 
-/** Title, Team, Location and Employment type: the same four fields in New role and in the Details card, the selects never the system popup. */
+/** Title, Team, Location and Employment type: the same four fields in New role and in the Details card, the selects never the system popup; a title over the limit says so under the box instead of being cut. */
 export function RoleFields({ draft, onChange, layout, autoFocusTitle = false }: RoleFieldsProps) {
   return (
     <>
-      <Field label={ROLE_TEXT.title} layout={layout}>
-        <Input name="title" autoComplete="off" required maxLength={MAX_TITLE_LENGTH} placeholder={ROLE_TEXT.titlePlaceholder} value={draft.title} autoFocus={autoFocusTitle} onChange={(event) => onChange({ title: event.target.value })} />
+      <Field label={ROLE_TEXT.title} layout={layout} error={roleTitleLengthIssue(draft.title)}>
+        <Input name="title" autoComplete="off" required placeholder={ROLE_TEXT.titlePlaceholder} value={draft.title} autoFocus={autoFocusTitle} onChange={(event) => onChange({ title: event.target.value })} />
       </Field>
       <Field label={ROLE_TEXT.team} layout={layout}>
         <Select name="team" aria-label={ROLE_TEXT.team} value={draft.team} options={teamOptions(draft.team)} onChange={(event) => onChange({ team: event.target.value })} />

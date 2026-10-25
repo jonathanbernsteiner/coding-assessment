@@ -137,6 +137,11 @@ export function Select(props: SelectProps) {
 
   const onListKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
     if (event.key === "Escape" || event.key === "Tab") {
+      // Escape closes the list alone: without this a native <dialog> around the select closes on the same key.
+      if (event.key === "Escape") {
+        event.preventDefault();
+        event.stopPropagation();
+      }
       setOpen(false);
       trigger.current?.focus();
       return;
