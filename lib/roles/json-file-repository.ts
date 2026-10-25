@@ -1,4 +1,4 @@
-import { mkdir, readdir, readFile, rename, writeFile } from "node:fs/promises";
+import { mkdir, readdir, readFile, rename, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { logError } from "../log.ts";
 import { withFileLock } from "../storage/file-lock.ts";
@@ -68,6 +68,16 @@ export function createJsonFileRoleRepository(dataDir: string): RoleRepository {
         const current = await readRecord(path);
         if ((current?.version ?? null) !== expectedVersion) return false;
         await writeRecord(path, valid);
+        return true;
+      });
+    },
+    async delete(id, expectedVersion) {
+      const path = pathOf(id);
+      await mkdir(folder, { recursive: true });
+      return withFileLock(`${path}.lock`, async () => {
+        const current = await readRecord(path);
+        if (current === null || current.version !== expectedVersion) return false;
+        await rm(path);
         return true;
       });
     },

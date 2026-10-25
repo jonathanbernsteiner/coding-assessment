@@ -28,6 +28,8 @@ export interface RoleCatalog {
   create(role: Role): Promise<boolean>;
   /** Replaces the record while its version still equals expectedVersion. False when someone saved first. */
   save(next: Role, expectedVersion: number): Promise<boolean>;
+  /** Removes the record while its version still equals expectedVersion. False when someone saved first. */
+  delete(id: string, expectedVersion: number): Promise<boolean>;
 }
 
 const byTitle = (a: Role, b: Role) => a.title.localeCompare(b.title);
@@ -56,6 +58,7 @@ export function createRoleCatalog(repo: RoleRepository, seeds: readonly Role[] =
       return repo.save(role, null);
     },
     save: (next, expectedVersion) => repo.save(next, expectedVersion),
+    delete: (id, expectedVersion) => repo.delete(id, expectedVersion),
   };
 }
 

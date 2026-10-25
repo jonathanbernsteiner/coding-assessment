@@ -12,5 +12,5 @@ export default async function ChallengesPage() {
   await requireReviewer(CHALLENGES_PATH);
   const stores = reviewerStores();
   const [invites, challenges, roles] = await Promise.all([stores.invites.listByStatus(ALL_INVITE_STATUSES), stores.challenges.list(), stores.roles.list()]);
-  return <ChallengesView cards={challengeCards(challenges, invites, roles)} />;
+  return <ChallengesView cards={challengeCards(challenges, invites, roles)} roles={roles.map((role) => role.title)} />;
 }

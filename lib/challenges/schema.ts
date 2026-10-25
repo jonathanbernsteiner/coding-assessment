@@ -40,6 +40,7 @@ export const CHALLENGE_FORM_MESSAGES = {
   answerSeconds: `Answer time is ${MIN_ANSWER_SECONDS} to ${MAX_ANSWER_SECONDS} seconds.`,
   questionText: "Every question needs its text.",
   questionCount: `An assessment has 1 to ${MAX_CONFIGURED_QUESTIONS} questions.`,
+  questionMax: `An assessment has ${MAX_CONFIGURED_QUESTIONS} questions at most.`,
 } as const;
 
 export const challengeIdSchema = z
@@ -142,13 +143,12 @@ export function challengeTitleLengthIssue(title: string): string | null {
   return title.trim().length > MAX_LABEL_LENGTH ? TITLE_LENGTH_MESSAGE : null;
 }
 
-/** What the Configuration form saves, checked at the boundary with the messages it shows. */
 export const challengeFormSchema = z
   .object({
     timeLimitMinutes: timeLimitSchema,
     deadlineDays: deadlineDaysSchema,
     readSeconds: readSecondsSchema,
-    questions: questionsSchema,
+    questions: z.array(questionSchema).max(MAX_CONFIGURED_QUESTIONS, CHALLENGE_FORM_MESSAGES.questionMax),
   })
   .strict();
 export type ChallengeForm = z.infer<typeof challengeFormSchema>;

@@ -1,9 +1,10 @@
 import { randomBytes } from "node:crypto";
 import { z } from "zod";
-import { ROLES } from "../challenges/roles.ts";
+import { findRoleByTitle } from "../challenges/roles.ts";
 import { type Challenge, challengeSchema, DEFAULT_DEADLINE_DAYS, DEFAULT_READ_SECONDS, DEFAULT_TIME_LIMIT_MINUTES } from "../challenges/schema.ts";
 import { checkStarterZip, freeIdFor, MAX_STARTER_ZIP_BYTES, README_NAME, slugOf, STARTER_ZIP_MESSAGES } from "../challenges/starter-zip.ts";
 import type { ChallengeCatalog } from "../challenges/store.ts";
+import type { RoleCatalog } from "../roles/store.ts";
 import { type ArtifactStore, type SignedUpload, uploadIdSchema } from "../storage/artifact-store.ts";
 
 export class UploadError extends Error {
@@ -27,7 +28,7 @@ const UPLOAD_ID_BYTES = 16;
 /** What the upload form sends, checked at the boundary. */
 export const uploadFieldsSchema = z.object({
   fileName: z.string(UPLOAD_MESSAGES.fileName).trim().min(1, UPLOAD_MESSAGES.fileName).max(MAX_FILE_NAME_LENGTH, UPLOAD_MESSAGES.fileName).regex(/\.zip$/i, UPLOAD_MESSAGES.fileName),
-  roleTitle: z.string(UPLOAD_MESSAGES.role).refine((title) => ROLES.some((role) => role.title === title), UPLOAD_MESSAGES.role),
+  roleTitle: z.string(UPLOAD_MESSAGES.role).trim().min(1, UPLOAD_MESSAGES.role).max(MAX_TITLE_LENGTH, UPLOAD_MESSAGES.role),
   title: z.preprocess((value) => (typeof value === "string" ? value.trim() : ""), z.string().max(MAX_TITLE_LENGTH, `Keep the title under ${MAX_TITLE_LENGTH} characters.`)),
 });
 export type UploadFields = z.infer<typeof uploadFieldsSchema>;
@@ -39,6 +40,8 @@ export const beginUploadSchema = uploadFieldsSchema.extend({
 
 export interface UploadDeps {
   readonly challenges: Pick<ChallengeCatalog, "list" | "create">;
+  /** The role the upload is attached to must be one of these. */
+  readonly roles: Pick<RoleCatalog, "list">;
   readonly artifacts: Pick<ArtifactStore, "putStarter" | "deleteStarter" | "signUpload" | "getUpload" | "moveUploadToStarter" | "deleteUpload">;
   readonly now: () => Date;
 }
@@ -88,6 +91,7 @@ export function isTitleTaken(title: string, challenges: readonly Pick<Challenge,
 export async function createChallengeFromUpload(deps: UploadDeps, input: UploadInput): Promise<Challenge> {
   const fields = uploadFieldsSchema.parse({ fileName: input.fileName, roleTitle: input.roleTitle, title: input.title ?? "" });
   const checked = checkStarterZip(input.zip);
+  if (findRoleByTitle(await deps.roles.list(), fields.roleTitle) === null) throw new UploadError(UPLOAD_MESSAGES.role);
   const existing = await deps.challenges.list();
   const taken = new Set(existing.map((challenge) => challenge.id));
   const title = fields.title === "" ? titleOf(checked.folderName, fields.fileName) : fields.title;

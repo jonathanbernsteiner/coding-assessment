@@ -2,7 +2,7 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { DECISION_MESSAGES, DecisionError, nextDecision } from "../lib/decisions/rules.ts";
 import { decisionInputSchema, decisionRecordSchema } from "../lib/decisions/schema.ts";
-import { countPendingDecisions, type DecisionDeps, decisionsByToken, getDecision, setDecision } from "../lib/decisions/service.ts";
+import { type DecisionDeps, decisionsByToken, getDecision, setDecision } from "../lib/decisions/service.ts";
 import { DECISION_OPTIONS, decisionViewOf } from "../lib/decisions/view.ts";
 import { historyEntries } from "../lib/history/timeline.ts";
 import { reviewIdFor } from "../lib/review/identity.ts";
@@ -109,7 +109,7 @@ describe("setting decisions", () => {
     await expect(decisions.get("not a token")).rejects.toThrow(/64 hex/);
   });
 
-  it("puts the decision on the submissions rows and counts the pending ones for the dashboard", async () => {
+  it("puts the decision on the submissions rows, where it makes a submission Reviewed", async () => {
     ctx = await createTestContext();
     const decided = await submittedInvite(ctx, 0);
     const open = await submittedInvite(ctx, 0);
@@ -119,10 +119,9 @@ describe("setting decisions", () => {
     expect(byToken).toEqual(new Map([[decided, "advance"]]));
     const invites = await ctx.deps.invites.listByStatus(["invited", "submitted"]);
     expect(invites.map((invite) => invite.token)).toEqual(expect.arrayContaining([decided, open, working.token]));
-    expect(countPendingDecisions(invites, byToken)).toBe(1);
     const rows = submissionListRows({ invites, records: [], challenges: CHALLENGE_SEEDS, timeLimitOf: () => MINUTE_MS, now: ctx.clock.now(), decisions: byToken });
     const byId = Object.fromEntries(rows.map((row) => [row.reviewId, [row.decision, row.hasSubmission, row.status.list]]));
-    expect(byId).toEqual({ [reviewIdFor(decided)]: ["advance", true, "controlled"], [reviewIdFor(open)]: ["pending", true, "completed"], [reviewIdFor(working.token)]: ["pending", false, "invited"] });
+    expect(byId).toEqual({ [reviewIdFor(decided)]: ["advance", true, "reviewed"], [reviewIdFor(open)]: ["pending", true, "review_pending"], [reviewIdFor(working.token)]: ["pending", false, "not_started"] });
     expect(submissionListRows({ invites, records: [], challenges: CHALLENGE_SEEDS, timeLimitOf: () => MINUTE_MS, now: ctx.clock.now() }).map((row) => row.decision)).toEqual(["pending", "pending", "pending"]);
   });
 });

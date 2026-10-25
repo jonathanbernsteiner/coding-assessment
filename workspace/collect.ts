@@ -1,6 +1,7 @@
 import { basename, dirname } from "node:path";
 import type { Sandbox } from "@vercel/sandbox";
 import type { Challenge } from "../lib/challenges/schema.ts";
+import { readAiSessions } from "./ai-sessions.ts";
 import { repoDirOf, SUBMISSION_TARBALL_PATH, TARBALL_EXCLUDES } from "./config.ts";
 import { readNotesFrom } from "./read-notes.ts";
 import { errorMessage, runScript } from "./run-script.ts";
@@ -17,6 +18,8 @@ export interface CollectedWork {
   readonly gitLog: string;
   /** gzip tar of the repo folder (working tree and .git, without rebuildable folders). */
   readonly tarball: Buffer;
+  /** gzip tar of the AI tools' session files (workspace/ai-sessions.ts); null when there are none. */
+  readonly aiSessions: Buffer | null;
 }
 
 /** The sandbox no longer runs (stopped or timed out): there is nothing left to collect. */
@@ -44,14 +47,14 @@ async function readTarball(sandbox: Sandbox, repoDir: string): Promise<Buffer> {
   return tarball;
 }
 
-/**
- * Reads NOTES.md, the git log and a tarball of the challenge's repo out of a running workspace.
- * Never resumes a stopped sandbox (that would boot an empty one): throws WorkspaceGoneError instead.
- */
 /** The sandbox API's answer for an id it no longer knows (stopped and gone, or never ours). */
 const NOT_FOUND = /not found|404|does not exist|no such sandbox/i;
 export const isSandboxNotFound = (error: unknown): boolean => NOT_FOUND.test(errorMessage(error));
 
+/**
+ * Reads NOTES.md, the git log, a tarball of the challenge's repo and the AI tools' session files out of a running workspace.
+ * Never resumes a stopped sandbox (that would boot an empty one): throws WorkspaceGoneError instead.
+ */
 export async function collectWork(sandboxId: string, challenge: Pick<Challenge, "id">): Promise<CollectedWork> {
   const sandbox = await getSandbox(sandboxId).catch((error: unknown) => {
     if (isSandboxNotFound(error)) throw new WorkspaceGoneError(`Sandbox ${sandboxId} is gone: ${errorMessage(error)}`, { cause: error });
@@ -62,10 +65,11 @@ export async function collectWork(sandboxId: string, challenge: Pick<Challenge, 
     throw new WorkspaceGoneError(`Sandbox ${sandboxId} is ${status}, its files are gone`);
   }
   const repoDir = repoDirOf(challenge.id);
-  const [notes, gitLog, tarball] = await Promise.all([
+  const [notes, gitLog, tarball, aiSessions] = await Promise.all([
     readNotesFrom(sandbox, challenge.id),
     runScript(sandbox, "Read git log", gitLogScript(repoDir)),
     readTarball(sandbox, repoDir),
+    readAiSessions(sandbox, challenge.id),
   ]);
-  return { notes, gitLog, tarball };
+  return { notes, gitLog, tarball, aiSessions };
 }

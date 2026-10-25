@@ -1,10 +1,11 @@
 import { REVIEW_TABS, type ReviewTab, reviewPath } from "../../lib/review/tabs.ts";
 import { CodeIcon, LayoutIcon, VideoIcon } from "../admin/board/board-icons.tsx";
 import { Tabs } from "../admin/ui/tabs.tsx";
+import { PromptsIcon } from "./ai-prompts/prompts-icons.tsx";
 import { TimelineIcon } from "./review-icons.tsx";
 import { REVIEW_TEXT } from "./texts.ts";
 
-const TAB_ICONS: Readonly<Record<ReviewTab, () => React.JSX.Element>> = { overview: LayoutIcon, code: CodeIcon, video: VideoIcon, timeline: TimelineIcon };
+const TAB_ICONS: Readonly<Record<ReviewTab, () => React.JSX.Element>> = { overview: LayoutIcon, prompts: PromptsIcon, code: CodeIcon, video: VideoIcon, timeline: TimelineIcon };
 
 interface ReviewTabsProps {
   readonly reviewId: string;

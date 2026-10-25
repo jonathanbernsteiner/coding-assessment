@@ -15,6 +15,11 @@ function fieldChanges(before: Role, after: Role): readonly string[] {
   ];
 }
 
+/** "Role qa-role: deleted (by Max)" */
+export function describeRoleDeletion(role: Role, actor: Actor | null): string {
+  return `Role ${role.id}: deleted${actor === null ? "" : ` (by ${actor.name})`}`;
+}
+
 /** "Role software-engineer: created (by Max)", "...: title A → B; marked as filled (by Max)"; "no changes" when nothing differs. */
 export function describeRoleChange(before: Role | null, after: Role, actor: Actor | null): string {
   const changes = before === null ? ["created"] : fieldChanges(before, after);

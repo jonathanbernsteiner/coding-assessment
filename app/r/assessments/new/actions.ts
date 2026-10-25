@@ -41,7 +41,7 @@ export async function finishUploadAction(rawUploadId: unknown, rawFields: unknow
   if (!fields.success) return { ok: false, message: fields.error.issues[0]?.message ?? STARTER_ZIP_MESSAGES.notZip };
   try {
     const stores = createStores(loadConfig().storage);
-    const challenge = await finishDirectUpload({ challenges: stores.challenges, artifacts: stores.artifacts, now: () => new Date() }, rawUploadId, fields.data);
+    const challenge = await finishDirectUpload({ challenges: stores.challenges, roles: stores.roles, artifacts: stores.artifacts, now: () => new Date() }, rawUploadId, fields.data);
     return { ok: true, href: challengePath(challenge.id, "configuration") };
   } catch (error: unknown) {
     return { ok: false, message: messageOf(error, "Finish a challenge upload") };

@@ -71,6 +71,10 @@ export { AI_CLIS, AIDER_VERSION, PYTHON_VERSION } from "./ai-clis.ts";
 
 /** Where the submission tarball is packed inside the sandbox before it is read out. */
 export const SUBMISSION_TARBALL_PATH = "/tmp/submission.tar.gz";
+/** The AI tools' session files, packed by workspace/ai-sessions.ts. */
+export const AI_SESSIONS_TARBALL_PATH = "/tmp/ai-sessions.tar.gz";
+/** Longest the AI session packing may take before the submit goes on without it. */
+export const AI_SESSIONS_TIMEOUT_MS = 30_000;
 /** Folders left out of the submission tarball: rebuildable and large. */
 export const TARBALL_EXCLUDES = [".venv", "node_modules", "__pycache__", ".pytest_cache"] as const;
 

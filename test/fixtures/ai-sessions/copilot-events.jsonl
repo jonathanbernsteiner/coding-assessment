@@ -1,0 +1,8 @@
+{"type":"session.start","data":{"sessionId":"7c1e2d3f-0000-4000-8000-000000000003","version":"1.0.103"},"id":"e1","timestamp":"2026-10-24T20:40:00.000Z"}
+{"type":"user.message","data":{"content":"Where is the duplicated HTTP client?"},"id":"e2","timestamp":"2026-10-24T20:40:05.000Z","parentId":"e1"}
+{"type":"assistant.turn_start","data":{},"id":"e3","timestamp":"2026-10-24T20:40:06.000Z"}
+{"type":"assistant.reasoning","data":{"content":"Searching"},"id":"e4","timestamp":"2026-10-24T20:40:07.000Z"}
+{"type":"assistant.message","data":{"content":"","toolRequests":[{"toolCallId":"t1","name":"grep","arguments":{"pattern":"httpx","path":"app"}}]},"id":"e5","timestamp":"2026-10-24T20:40:08.000Z"}
+{"type":"tool.execution_start","data":{"toolCallId":"t1","toolName":"grep","arguments":{"pattern":"httpx","path":"app"}},"id":"e6","timestamp":"2026-10-24T20:40:08.500Z"}
+{"type":"tool.execution_complete","data":{"toolCallId":"t1","result":{"content":"app/helpers/web.py\napp/core/fetcher.py"}},"id":"e7","timestamp":"2026-10-24T20:40:09.000Z"}
+{"type":"assistant.message","data":{"content":"In app/helpers/web.py and app/core/fetcher.py."},"id":"e8","timestamp":"2026-10-24T20:40:10.000Z"}

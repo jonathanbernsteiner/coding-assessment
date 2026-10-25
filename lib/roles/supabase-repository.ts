@@ -100,5 +100,10 @@ export function createSupabaseRoleRepository(client: SupabaseClient, options: Su
       const valid = roleSchema.parse(role);
       return expectedVersion === null ? create(valid) : replace(valid, expectedVersion);
     },
+    async delete(id, expectedVersion) {
+      const { data, error } = await client.from(table).delete().eq("id", roleIdSchema.parse(id)).eq("version", expectedVersion).select("id");
+      if (error !== null) throw supabaseError("Delete role", error);
+      return data.length === 1;
+    },
   };
 }

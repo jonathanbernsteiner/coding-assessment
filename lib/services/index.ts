@@ -18,7 +18,6 @@ export { type SweepResult, sweepDueInvites, syncInvite } from "./sync.ts";
 export { MAX_CHUNK_BYTES, recordWalkthroughEvent, startExploreClock, storeRecordingChunk, walkthroughProgress } from "./walkthrough.ts";
 export { bulkUpload, inviteUploaded } from "./actions/bulk-upload.ts";
 export { updateCandidateDetails } from "./actions/candidate-details.ts";
-export { generateFeedback, type FeedbackGenerator } from "./actions/feedback.ts";
 export { forceDelete } from "./actions/force-delete.ts";
 export { remindAll } from "./actions/remind-all.ts";
 export { reopenWalkthrough, requestMissingVideo } from "./actions/reopen-walkthrough.ts";

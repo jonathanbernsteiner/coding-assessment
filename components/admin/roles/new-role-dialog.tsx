@@ -5,6 +5,7 @@ import { type FormEvent, useState, useTransition } from "react";
 import { createRoleAction } from "../../../app/r/roles/actions.ts";
 import { type KnownChoices, LOCATIONS, TEAMS } from "../../../lib/roles/options.ts";
 import { type RoleForm, roleTitleLengthIssue } from "../../../lib/roles/schema.ts";
+import { showToast } from "../candidate-actions/toast-bus.ts";
 import { Button } from "../ui/button.tsx";
 import { Dialog, DialogFooter } from "../ui/dialog.tsx";
 import { RoleFields } from "./role-fields.tsx";
@@ -27,6 +28,7 @@ export function NewRoleDialog({ known, onClose }: { readonly known: KnownChoices
     startCreate(async () => {
       const result = await createRoleAction(draft);
       if (!result.ok) return setError(result.message);
+      showToast({ title: ROLE_TEXT.toastCreated, detail: result.role.title });
       router.refresh();
       onClose();
     });

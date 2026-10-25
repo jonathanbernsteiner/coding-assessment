@@ -86,6 +86,7 @@ function memoRoles(memo: ReadMemo, roles: RoleCatalog): RoleCatalog {
     },
     create: memo.write((role) => roles.create(role)),
     save: memo.write((next, expectedVersion) => roles.save(next, expectedVersion)),
+    delete: memo.write((id, expectedVersion) => roles.delete(id, expectedVersion)),
   };
 }
 

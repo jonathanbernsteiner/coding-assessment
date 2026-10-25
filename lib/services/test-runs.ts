@@ -15,7 +15,7 @@ import type { Actor } from "../team/schema.ts";
 import { tokenHint } from "./common.ts";
 
 export type TestRunDeps = Pick<Stores, "invites" | "challenges"> & { readonly now: () => Date };
-export type TestRunCleanupDeps = Pick<Stores, "invites" | "artifacts" | "recordings" | "media" | "transcripts"> & { readonly now: () => Date };
+export type TestRunCleanupDeps = Pick<Stores, "invites" | "artifacts" | "recordings" | "media" | "transcripts" | "aiPrompts"> & { readonly now: () => Date };
 
 /** Who runs: a team member under their own name and email; the shared login as "Test run". */
 export interface TestRunner {
@@ -67,7 +67,7 @@ export async function renameTestRun(invites: Stores["invites"], token: string, e
 /** Files first and the invite last: a run that fails half way leaves the invite, and the next run retries. */
 export async function deleteTestRun(deps: TestRunCleanupDeps, token: string): Promise<void> {
   await Promise.all([deps.recordings.deleteRecording(token), deps.media.deleteAll(token), deps.artifacts.deleteAll(token)]);
-  await deps.transcripts.delete(token);
+  await Promise.all([deps.transcripts.delete(token), deps.aiPrompts.delete(token)]);
   await deps.invites.delete(token);
 }
 
@@ -81,7 +81,7 @@ export async function deleteTestRunByHand(deps: TestRunCleanupDeps, token: strin
 
 /**
  * Deletes every test run older than TEST_RUN_LIFETIME_HOURS with everything stored for it:
- * submission files, recording, clips, transcript, invite. Runs hourly from /api/cron/test-runs
+ * submission files, recording, clips, transcript, AI prompts, invite. Runs hourly from /api/cron/test-runs
  * (vercel.json). One failure does not stop the rest. Candidate invites are never touched.
  */
 export async function deleteExpiredTestRuns(deps: TestRunCleanupDeps): Promise<TestRunCleanup> {

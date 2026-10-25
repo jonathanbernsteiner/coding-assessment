@@ -73,10 +73,23 @@ export async function updateRole(deps: RoleDeps, id: string, expectedVersion: nu
   return next;
 }
 
+/** Mark as filled: from then on the role refuses new invites. The last open role may be filled too. */
 export async function markFilled(deps: Pick<RoleDeps, "roles" | "now">, id: string, expectedVersion: number): Promise<Role> {
   const current = await currentAt(deps.roles, id, expectedVersion);
   if (!current.isOpen) throw new RoleError(ROLE_MESSAGES.alreadyFilled);
   return replace(deps, current, { isOpen: false });
+}
+
+/**
+ * Delete role: for a role made by mistake. Only a role no
+ * assessment names (archived ones included) goes, so no candidate loses its board, and never the last one.
+ */
+export async function deleteRole(deps: RoleDeps, id: string, expectedVersion: number): Promise<Role> {
+  const current = await currentAt(deps.roles, id, expectedVersion);
+  if ((await deps.challenges.list()).some((challenge) => challenge.role === current.title)) throw new RoleError(ROLE_MESSAGES.hasAssessments);
+  if ((await deps.roles.list()).length <= 1) throw new RoleError(ROLE_MESSAGES.lastRole);
+  if (!(await deps.roles.delete(id, expectedVersion))) throw new RoleError(ROLE_FORM_MESSAGES.savedMeanwhile);
+  return current;
 }
 
 /** Reopen role: invites work again. */
