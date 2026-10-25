@@ -13,6 +13,7 @@ export const TEAM_MESSAGES = {
   notFound: "This teammate no longer exists. Reload the page.",
   notPending: "This invitation was already accepted; the teammate is a member now.",
   wrongPassword: "That is not your current password.",
+  ownPasswordLink: "Change your own password under Settings, Individual: it asks for your current one.",
   samePassword: "The new password is the one you have now. Choose a different one.",
   emailNeedsPassword: "Enter your current password to change the email you log in with.",
   ownLoginOnly: "Log in with your own email and password to change this.",

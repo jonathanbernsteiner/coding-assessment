@@ -4,7 +4,7 @@
  * lookup); every page, route and action under /r still checks the login itself.
  */
 import { type NextRequest, NextResponse } from "next/server";
-import { FORGOT_PASSWORD_PATH, LOGIN_PATH, loginPath, REVIEWER_COOKIE } from "./lib/server/reviewer-auth.ts";
+import { FORGOT_PASSWORD_PATH, LOGIN_PATH, loginPath, REQUEST_PATH_HEADER, REVIEWER_COOKIE } from "./lib/server/reviewer-auth.ts";
 import { SETUP_PATH } from "./lib/team/paths.ts";
 /** The confirmation link of a new login email: opened from the new mailbox, maybe logged out. */
 import { EMAIL_CHANGE_PATH } from "./lib/team/auth-paths.ts";
@@ -35,12 +35,18 @@ export function isCrossSiteWrite(request: Pick<NextRequest, "method" | "headers"
   }
 }
 
+function withRequestPath(request: NextRequest): NextResponse {
+  const headers = new Headers(request.headers);
+  headers.set(REQUEST_PATH_HEADER, `${request.nextUrl.pathname}${request.nextUrl.search}`);
+  return NextResponse.next({ request: { headers } });
+}
+
 export function proxy(request: NextRequest): NextResponse {
   const { pathname } = request.nextUrl;
   if (isCrossSiteWrite(request)) return new NextResponse("Cross-site request refused.", { status: HTTP_FORBIDDEN });
-  if (isOpenPath(pathname) || request.cookies.has(REVIEWER_COOKIE)) return NextResponse.next();
+  if (isOpenPath(pathname) || request.cookies.has(REVIEWER_COOKIE)) return withRequestPath(request);
   if (!READ_METHODS.has(request.method)) return new NextResponse("Log in first.", { status: HTTP_UNAUTHORIZED });
-  return NextResponse.redirect(new URL(loginPath(pathname), request.url));
+  return NextResponse.redirect(new URL(loginPath(`${pathname}${request.nextUrl.search}`), request.url));
 }
 
 export const config = { matcher: ["/r", "/r/:path*"] };

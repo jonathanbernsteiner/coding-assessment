@@ -28,7 +28,7 @@ export function TwoFactorDialog({ status, onChanged, onClose }: TwoFactorDialogP
   if (codes !== null) {
     const done = () => (wasTurnedOn ? onChanged(TEXT.turnedOn) : onClose());
     return (
-      <Dialog title={TEXT.codesTitle} onClose={done}>
+      <Dialog title={TEXT.codesTitle} onClose={done} isDismissable={false}>
         <RecoveryCodes codes={codes} onDone={done} />
       </Dialog>
     );
