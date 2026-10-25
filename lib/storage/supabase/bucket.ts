@@ -36,6 +36,10 @@ export interface Bucket {
   removeAll(prefix: string): Promise<void>;
   signedUrl(path: string, expiresInSeconds: number): Promise<string | null>;
   readRange(path: string, range: ByteRange): Promise<ReadableStream<Uint8Array> | null>;
+  /** A URL a browser can PUT one object to, token included, without any key (valid for two hours). */
+  signUpload(path: string): Promise<string>;
+  /** Renames an object; throws when it is missing. */
+  move(from: string, to: string): Promise<void>;
 }
 
 const listedObjectSchema = z.object({ name: z.string(), metadata: z.object({ size: z.number() }).nullable() });
@@ -111,6 +115,17 @@ export function createBucket(client: SupabaseClient, options: SupabaseOptions): 
     },
 
     signedUrl,
+
+    async signUpload(path) {
+      const { data, error } = await files().createSignedUploadUrl(path, { upsert: true });
+      if (error !== null) throw supabaseError(`Sign an upload to ${path}`, error);
+      return data.signedUrl;
+    },
+
+    async move(from, to) {
+      const { error } = await files().move(from, to);
+      if (error !== null) throw supabaseError(`Move ${from} to ${to}`, error);
+    },
 
     async readRange(path, range) {
       const response = await fetchObject(path, { Range: `bytes=${range.start}-${range.end}` });

@@ -6,8 +6,12 @@ export interface SnapshotChip {
   readonly tone: ChipTone;
   /** The failure, shown on hover; null unless failed. */
   readonly hint: string | null;
+  /** A muted line beside the chip: "queued, the job picks it up within 15 minutes", "building for 3 min", or the failure. */
+  readonly detail: string | null;
   /** Retry shows next to the chip. */
   readonly canRetry: boolean;
+  /** Pending or building: the page keeps re-reading the record. */
+  readonly isInProgress: boolean;
 }
 
 export const SNAPSHOT_LABELS = {
@@ -16,8 +20,25 @@ export const SNAPSHOT_LABELS = {
   failed: "Image failed",
 } as const;
 
-export function snapshotChipOf(challenge: Pick<Challenge, "snapshotState" | "snapshotError">): SnapshotChip {
-  if (challenge.snapshotState === "ready") return { label: SNAPSHOT_LABELS.ready, tone: "good", hint: null, canRetry: false };
-  if (challenge.snapshotState === "failed") return { label: SNAPSHOT_LABELS.failed, tone: "bad", hint: challenge.snapshotError, canRetry: true };
-  return { label: SNAPSHOT_LABELS.preparing, tone: "caution", hint: null, canRetry: false };
+export const SNAPSHOT_DETAILS = {
+  queued: "Queued: the build starts within 15 minutes, candidates can be invited meanwhile.",
+  building: (minutes: number) => (minutes < 1 ? "Building now." : `Building for ${minutes} min.`),
+  failed: (reason: string) => `${/[.!?]$/.test(reason) ? reason : `${reason}.`} Retry builds it again; workspaces boot the slow way until then.`,
+} as const;
+
+const MINUTE_MS = 60_000;
+
+function buildingMinutes(challenge: Pick<Challenge, "snapshotAt">, now: Date): number {
+  if (challenge.snapshotAt === null) return 0;
+  return Math.max(0, Math.floor((now.getTime() - Date.parse(challenge.snapshotAt)) / MINUTE_MS));
+}
+
+export function snapshotChipOf(challenge: Pick<Challenge, "snapshotState" | "snapshotError" | "snapshotAt">, now: Date = new Date()): SnapshotChip {
+  if (challenge.snapshotState === "ready") return { label: SNAPSHOT_LABELS.ready, tone: "good", hint: null, detail: null, canRetry: false, isInProgress: false };
+  if (challenge.snapshotState === "failed") {
+    const reason = challenge.snapshotError ?? "The build failed.";
+    return { label: SNAPSHOT_LABELS.failed, tone: "bad", hint: reason, detail: SNAPSHOT_DETAILS.failed(reason), canRetry: true, isInProgress: false };
+  }
+  const detail = challenge.snapshotState === "building" ? SNAPSHOT_DETAILS.building(buildingMinutes(challenge, now)) : SNAPSHOT_DETAILS.queued;
+  return { label: SNAPSHOT_LABELS.preparing, tone: "caution", hint: null, detail, canRetry: false, isInProgress: true };
 }

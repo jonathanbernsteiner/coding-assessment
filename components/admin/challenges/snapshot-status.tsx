@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState, useTransition } from "react";
+import { useEffect, useState, useTransition } from "react";
 import { retrySnapshotAction } from "../../../app/r/challenges/[id]/actions.ts";
 import type { SnapshotChip } from "../../../lib/challenges/snapshot-view.ts";
 import { Button } from "../ui/button.tsx";
@@ -13,11 +13,19 @@ interface SnapshotStatusProps {
   readonly chip: SnapshotChip;
 }
 
-/** "Preparing workspace image…" / "Workspace ready" / "Image failed" with Retry, which queues the build again. */
+/** While the image is being prepared the page re-reads the record this often, so "Workspace ready" shows up by itself. */
+const POLL_MS = 20_000;
+
+/** "Preparing workspace image…" / "Workspace ready" / "Image failed" with the reason and Retry, which queues the build again. */
 export function SnapshotStatus({ challengeId, chip }: SnapshotStatusProps) {
   const router = useRouter();
   const [error, setError] = useState<string | null>(null);
   const [isPending, startRetry] = useTransition();
+  useEffect(() => {
+    if (!chip.isInProgress) return undefined;
+    const timer = setInterval(() => router.refresh(), POLL_MS);
+    return () => clearInterval(timer);
+  }, [chip.isInProgress, router]);
   const retry = () =>
     startRetry(async () => {
       setError(null);
@@ -30,6 +38,7 @@ export function SnapshotStatus({ challengeId, chip }: SnapshotStatusProps) {
       <Chip tone={chip.tone} dot title={chip.hint ?? undefined}>
         {chip.label}
       </Chip>
+      {chip.detail === null ? null : <span className="challenge-snapshot-detail">{chip.detail}</span>}
       {chip.canRetry ? (
         <Button variant="ghost" size="xs" isBusy={isPending} onClick={retry}>
           {isPending ? CHALLENGE_TEXT.snapshot.retrying : CHALLENGE_TEXT.snapshot.retry}

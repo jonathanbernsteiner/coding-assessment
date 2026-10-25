@@ -10,6 +10,7 @@ import { verdictChipsOf } from "../../../lib/admin/verdict-summary.ts";
 import { CHALLENGES_PATH } from "../../../lib/challenges/catalog.ts";
 import { choicesOf } from "../../../lib/challenges/registry.ts";
 import { firstNameOf } from "../../../lib/dashboard/cards.ts";
+import { decisionsByToken } from "../../../lib/decisions/service.ts";
 import { ROLES_PATH } from "../../../lib/challenges/roles.ts";
 import { adminContext } from "../../../lib/server/admin-context.ts";
 import { reviewerStores } from "../../../lib/server/review-page.ts";
@@ -23,9 +24,9 @@ export default async function DashboardPage() {
   const actor = await requireReviewer(DASHBOARD_PATH);
   const { deps, mail, verdicts } = adminContext();
   const stores = reviewerStores();
-  const [invites, records, allVerdicts, challenges, storedRoles] = await Promise.all([listedInvites(deps.invites), deps.transcripts.list(), verdicts.list(), stores.challenges.list(), stores.roles.list()]);
+  const [invites, records, allVerdicts, challenges, storedRoles, decisions] = await Promise.all([listedInvites(deps.invites), deps.transcripts.list(), verdicts.list(), stores.challenges.list(), stores.roles.list(), decisionsByToken(stores.decisions)]);
   const now = deps.now();
-  const { roles, recent } = dashboardOf({ invites, records, now, verdicts: verdictChipsOf(allVerdicts), roles: storedRoles, challenges });
+  const { roles, recent } = dashboardOf({ invites, records, now, verdicts: verdictChipsOf(allVerdicts), decisions, roles: storedRoles, challenges });
   const firstName = actor.kind === "member" ? firstNameOf(actor.member.name) : null;
   return (
     <div className="dx-page">

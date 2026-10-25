@@ -1,12 +1,13 @@
-import { type BoardColumn, type CandidateCard, COLUMN_TITLES } from "./board.ts";
-import { BOARD_STATUS_LABELS, type BoardStatus, columnOf } from "./status.ts";
+import type { BoardColumn, CandidateCard } from "./board.ts";
+import { LIST_STATUS_LABELS, LIST_STATUSES, listStatusOfFine } from "./list-status.ts";
+import { BOARD_STATUS_LABELS, type BoardStatus } from "./status.ts";
 import { VERDICT_FILTER_LABELS } from "./verdict-summary.ts";
 
 /** The Verdict group's choice for cards without a verdict yet. */
 export const NO_VERDICT = "none";
 const NO_VERDICT_LABEL = "No verdict yet";
 
-/** Group ids of the Filter popover. Statuses come in one group per column: "status:<column>". */
+/** Group ids of the Filter popover. The fine states come under Invited or Completed, by what the candidate has done: "status:<list status>". */
 export const FILTER_GROUP_IDS = { challenge: "challenge", verdict: "verdict", statusPrefix: "status:", withdrawn: "withdrawn" } as const;
 /** The Withdrawn group's one option: tick it to see the withdrawn candidates. */
 export const WITHDRAWN_OPTION: FilterOption = { value: "withdrawn", label: "Withdrawn candidates" };
@@ -21,7 +22,7 @@ export interface FilterOption {
 
 export interface FilterGroup {
   readonly id: string;
-  /** "Challenge", "Not Started", "Completed", "Verdict": the small heading over the tick boxes. */
+  /** "Challenge", "Invited", "Completed", "Verdict": the small heading over the tick boxes. */
   readonly label: string;
   readonly options: readonly FilterOption[];
 }
@@ -72,18 +73,22 @@ export function filterColumns(columns: readonly BoardColumn[], filter: BoardFilt
   return columns.map((column) => ({ ...column, cards: column.cards.filter((card) => cardMatches(card, filter)) }));
 }
 
-/** Every status present on the board, under its column's title, in column order. Withdrawn has its own group. */
+/**
+ * Every fine state present on the board, each once, under Invited (invited, in progress, expired) or
+ * Completed (video missing, submitted, transcribed) by what the candidate has done; a controlled card
+ * keeps its fine state, so a tick on "Submitted" finds it in Controlled too. Withdrawn has its own group.
+ */
 function statusGroups(columns: readonly BoardColumn[]): readonly FilterGroup[] {
   const present = new Set(columns.flatMap((column) => column.cards.map((card) => card.status.key)));
-  const statuses = (Object.keys(BOARD_STATUS_LABELS) as BoardStatus[]).filter((status) => present.has(status) && status !== "withdrawn");
-  return columns.flatMap((column): readonly FilterGroup[] => {
-    const own = statuses.filter((status) => columnOf(status) === column.stage);
+  const ordered = (Object.keys(BOARD_STATUS_LABELS) as readonly BoardStatus[]).filter((status) => present.has(status) && status !== "withdrawn");
+  return LIST_STATUSES.flatMap((list): readonly FilterGroup[] => {
+    const own = ordered.filter((status) => listStatusOfFine(status) === list);
     if (own.length === 0) return [];
-    return [{ id: `${FILTER_GROUP_IDS.statusPrefix}${column.stage}`, label: COLUMN_TITLES[column.stage], options: own.map((value) => ({ value, label: BOARD_STATUS_LABELS[value] })) }];
+    return [{ id: `${FILTER_GROUP_IDS.statusPrefix}${list}`, label: LIST_STATUS_LABELS[list], options: own.map((value) => ({ value, label: BOARD_STATUS_LABELS[value] })) }];
   });
 }
 
-/** The popover's groups: the role's challenges, the statuses on the board by column, and every verdict summary. */
+/** The popover's groups: the role's challenges, the fine states on the board under Invited or Completed, and every verdict summary. */
 export function filterGroupsOf(columns: readonly BoardColumn[], challenges: readonly FilterOption[]): readonly FilterGroup[] {
   const verdicts = [...Object.entries(VERDICT_FILTER_LABELS).map(([value, label]) => ({ value, label })), { value: NO_VERDICT, label: NO_VERDICT_LABEL }];
   return [

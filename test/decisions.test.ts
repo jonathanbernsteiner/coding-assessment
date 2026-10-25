@@ -121,8 +121,8 @@ describe("setting decisions", () => {
     expect(invites.map((invite) => invite.token)).toEqual(expect.arrayContaining([decided, open, working.token]));
     expect(countPendingDecisions(invites, byToken)).toBe(1);
     const rows = submissionListRows({ invites, records: [], challenges: CHALLENGE_SEEDS, timeLimitOf: () => MINUTE_MS, now: ctx.clock.now(), decisions: byToken });
-    const byId = Object.fromEntries(rows.map((row) => [row.reviewId, [row.decision, row.hasSubmission]]));
-    expect(byId).toEqual({ [reviewIdFor(decided)]: ["advance", true], [reviewIdFor(open)]: ["pending", true] });
-    expect(submissionListRows({ invites, records: [], challenges: CHALLENGE_SEEDS, timeLimitOf: () => MINUTE_MS, now: ctx.clock.now() }).map((row) => row.decision)).toEqual(["pending", "pending"]);
+    const byId = Object.fromEntries(rows.map((row) => [row.reviewId, [row.decision, row.hasSubmission, row.status.list]]));
+    expect(byId).toEqual({ [reviewIdFor(decided)]: ["advance", true, "controlled"], [reviewIdFor(open)]: ["pending", true, "completed"], [reviewIdFor(working.token)]: ["pending", false, "invited"] });
+    expect(submissionListRows({ invites, records: [], challenges: CHALLENGE_SEEDS, timeLimitOf: () => MINUTE_MS, now: ctx.clock.now() }).map((row) => row.decision)).toEqual(["pending", "pending", "pending"]);
   });
 });

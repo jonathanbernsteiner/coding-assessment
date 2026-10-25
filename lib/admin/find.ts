@@ -13,9 +13,19 @@ export function isListed(invite: Invite): boolean {
   return isOnBoard(invite) && invite.withdrawn === null && invite.state.status !== "uploaded";
 }
 
+/** The Submissions lists: everyone invited, the withdrawn included (the lists hide them until their filter is ticked), the merely uploaded not. */
+export function isSubmissionListed(invite: Invite): boolean {
+  return isOnBoard(invite) && invite.state.status !== "uploaded";
+}
+
 /** Every invite still on the board (removed candidates and test runs left out). */
 export async function listedInvites(invites: InviteRepository): Promise<readonly Invite[]> {
   return (await invites.listByStatus(ALL_INVITE_STATUSES)).filter(isListed);
+}
+
+/** Every invite of the Submissions lists: the listed ones plus the withdrawn. */
+export async function submissionInvites(invites: InviteRepository): Promise<readonly Invite[]> {
+  return (await invites.listByStatus(ALL_INVITE_STATUSES)).filter(isSubmissionListed);
 }
 
 /** The listed invites plus the withdrawn and the uploaded ones, for the role board. */

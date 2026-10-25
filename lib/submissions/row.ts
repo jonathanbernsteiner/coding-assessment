@@ -1,19 +1,17 @@
-/** One line of the reviewers' Submissions table: an invite that started, or one whose deadline passed. Pure. */
-import { type CandidateCard, candidateCardOf, NO_VERDICTS, type VerdictChip } from "../admin/board.ts";
-import { isListed } from "../admin/find.ts";
-import { type BoardStatus, boardStatusOf } from "../admin/status.ts";
+/** One line of the reviewers' Submissions table: every invited candidate, with where they stand. Pure. */
+import { type CandidateCard, candidateCardOf, NO_DECISIONS, NO_VERDICTS, type VerdictChip } from "../admin/board.ts";
+import { isSubmissionListed } from "../admin/find.ts";
+import { controlSignalsOf, type StatusView, statusViewOf } from "../admin/list-status.ts";
 import { DEFAULT_DECISION, type DecisionKey } from "../decisions/schema.ts";
 import { challengeById } from "../challenges/registry.ts";
 import type { Challenge } from "../challenges/schema.ts";
-import type { Invite } from "../invite/schema.ts";
+import { isPastDeadline } from "../invite/deadline.ts";
+import { hasStatus, type Invite } from "../invite/schema.ts";
 import { stageOf } from "../invite/stage.ts";
 import { reviewIdFor } from "../review/identity.ts";
 import { sessionFacts } from "../review/session-facts.ts";
 import type { TranscriptRecord } from "../transcription/record.ts";
-import { LIST_STATUSES, type ListStatus } from "./params.ts";
 import { NO_REVIEWERS } from "./reviewers.ts";
-
-const isListStatus = (status: BoardStatus): status is ListStatus => (LIST_STATUSES as readonly BoardStatus[]).includes(status);
 
 export interface SubmissionListRow {
   readonly reviewId: string;
@@ -21,10 +19,11 @@ export interface SubmissionListRow {
   readonly email: string;
   readonly challengeId: string;
   readonly challengeTitle: string;
-  readonly status: ListStatus;
+  /** Invited, Completed or Controlled, with the fine state as its key and detail word. */
+  readonly status: StatusView;
   readonly startedAt: string | null;
   readonly submittedAt: string | null;
-  /** What the table sorts by and the date filter reads: the submit, else the start, else the deadline that passed. */
+  /** What the table sorts by and the date filter reads: the submit, else the start, else the deadline once it passed, else the invite. */
   readonly activityAt: string;
   readonly timeUsedMs: number | null;
   readonly timeLimitMs: number;
@@ -64,14 +63,15 @@ export interface RowSources {
 
 const LOCAL_ORIGIN = "http://localhost";
 
-const NO_DECISIONS: ReadonlyMap<string, DecisionKey> = new Map();
-const SUBMITTED_STATUSES: readonly ListStatus[] = ["video_missing", "submitted", "transcribed"];
+const lastActivityOf = (invite: Invite, now: Date) => (isPastDeadline(invite.deadline, now) ? invite.deadline : invite.createdAt);
 
-function rowOf(invite: Invite, status: ListStatus, record: TranscriptRecord | null, sources: RowSources): SubmissionListRow {
+function rowOf(invite: Invite, record: TranscriptRecord | null, sources: RowSources): SubmissionListRow {
   const challenge = challengeById(sources.challenges, invite.challengeId);
   const facts = sessionFacts(invite, sources.timeLimitOf(challenge), sources.now);
   const reviewId = reviewIdFor(invite.token);
   const verdicts = sources.verdicts ?? NO_VERDICTS;
+  const decisions = sources.decisions ?? NO_DECISIONS;
+  const status = statusViewOf(invite, record, sources.now, controlSignalsOf(invite.token, decisions, verdicts));
   return {
     reviewId,
     name: invite.name,
@@ -81,26 +81,20 @@ function rowOf(invite: Invite, status: ListStatus, record: TranscriptRecord | nu
     status,
     startedAt: facts.startedAt,
     submittedAt: facts.submittedAt,
-    activityAt: facts.submittedAt ?? facts.startedAt ?? invite.deadline,
+    activityAt: facts.submittedAt ?? facts.startedAt ?? lastActivityOf(invite, sources.now),
     timeUsedMs: facts.timeUsedMs,
     timeLimitMs: facts.timeLimitMs,
     reviewHref: stageOf(invite) === "not_started" ? null : `/r/${reviewId}`,
     verdict: verdicts.get(invite.token) ?? null,
     reviewers: (sources.reviewers ?? NO_REVIEWERS).get(invite.token) ?? [],
-    decision: (sources.decisions ?? NO_DECISIONS).get(invite.token) ?? DEFAULT_DECISION,
-    hasSubmission: SUBMITTED_STATUSES.includes(status),
-    actions: candidateCardOf(invite, record, { now: sources.now, origin: sources.origin ?? LOCAL_ORIGIN, verdicts, challenges: sources.challenges, isMailReady: sources.isMailReady ?? false }),
+    decision: decisions.get(invite.token) ?? DEFAULT_DECISION,
+    hasSubmission: hasStatus(invite, "submitted"),
+    actions: candidateCardOf(invite, record, { now: sources.now, origin: sources.origin ?? LOCAL_ORIGIN, verdicts, challenges: sources.challenges, isMailReady: sources.isMailReady ?? false, decisions }),
   };
 }
 
-/** The rows in storage order; removed candidates, "Test runs" test runs and those still only invited are left out. */
+/** The rows in storage order: everyone invited, the withdrawn included (query.ts hides them until asked); removed candidates, "Test runs" test runs and the merely uploaded are left out. */
 export function submissionListRows(sources: RowSources): readonly SubmissionListRow[] {
   const byToken = new Map(sources.records.map((record) => [record.token, record]));
-  return sources.invites
-    .filter(isListed)
-    .flatMap((invite) => {
-      const record = byToken.get(invite.token) ?? null;
-      const status = boardStatusOf(invite, record, sources.now);
-      return isListStatus(status) ? [rowOf(invite, status, record, sources)] : [];
-    });
+  return sources.invites.filter(isSubmissionListed).map((invite) => rowOf(invite, byToken.get(invite.token) ?? null, sources));
 }

@@ -8,9 +8,8 @@ import {
   DECISION_FILTERS,
   type DecisionFilter,
   DEFAULT_QUERY,
+  isStatusFilter,
   LIST_SEPARATOR,
-  LIST_STATUSES,
-  type ListStatus,
   PAGE_SIZE,
   SORT_ORDERS,
   type SortOrder,
@@ -30,14 +29,13 @@ function tickedList<T extends string>(isKnown: (value: string) => value is T) {
     .catch([]);
 }
 
-const isListStatus = (value: string): value is ListStatus => (LIST_STATUSES as readonly string[]).includes(value);
 const isDecisionFilter = (value: string): value is DecisionFilter => (DECISION_FILTERS as readonly string[]).includes(value);
 const isChallengeId = (value: string): value is string => CHALLENGE_ID_PATTERN.test(value);
 
 /** Anything unreadable falls back to its default: a hand-edited URL never breaks the page. */
 const submissionsQuerySchema = z.object({
   q: z.string().trim().max(MAX_SEARCH_LENGTH).catch(DEFAULT_QUERY.q),
-  status: tickedList(isListStatus),
+  status: tickedList(isStatusFilter),
   decision: tickedList(isDecisionFilter),
   challenge: tickedList(isChallengeId),
   date: z.enum(DATE_RANGE_KEYS).catch(DEFAULT_QUERY.date),
@@ -67,10 +65,16 @@ function withinRange(row: SubmissionListRow, range: DateRange, now: Date): boole
 /** Nothing ticked lets every value through. */
 const isTicked = <T extends string>(ticked: readonly T[], value: T) => ticked.length === 0 || ticked.includes(value);
 
+/** A withdrawn row shows only while Withdrawn is ticked; the other fine states match their tick, or anything when none is ticked. */
+export function matchesStatusFilter(row: SubmissionListRow, ticked: readonly string[]): boolean {
+  if (row.status.key === "withdrawn") return ticked.includes("withdrawn");
+  return isTicked(ticked, row.status.key);
+}
+
 function matches(row: SubmissionListRow, query: SubmissionsQuery, now: Date): boolean {
   return (
     matchesSearch(row, query.q) &&
-    isTicked(query.status, row.status) &&
+    matchesStatusFilter(row, query.status) &&
     isTicked(query.decision, row.decision) &&
     isTicked(query.challenge, row.challengeId) &&
     withinRange(row, query.date, now) &&
@@ -88,7 +92,7 @@ export interface SubmissionsPage {
   /** 1-based positions of the first and last row shown; both 0 when nothing matches. */
   readonly from: number;
   readonly to: number;
-  /** What each status tile would show, counted over the whole list before any search, filter or tile. */
+  /** What each status tile would show, counted over the whole list before any search, filter or tile (the hidden withdrawn left out). */
   readonly counts: TileCounts;
 }
 
@@ -104,5 +108,6 @@ export function querySubmissions(rows: readonly SubmissionListRow[], query: Subm
   const page = Math.min(query.page, pageCount);
   const start = (page - 1) * PAGE_SIZE;
   const shown = matching.slice(start, start + PAGE_SIZE);
-  return { rows: shown, total: matching.length, page, pageCount, from: shown.length === 0 ? 0 : start + 1, to: start + shown.length, counts: tileCounts(rows) };
+  const counted = rows.filter((row) => matchesStatusFilter(row, []));
+  return { rows: shown, total: matching.length, page, pageCount, from: shown.length === 0 ? 0 : start + 1, to: start + shown.length, counts: tileCounts(counted) };
 }

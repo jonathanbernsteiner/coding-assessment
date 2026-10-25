@@ -1,9 +1,10 @@
+import { randomBytes } from "node:crypto";
 import { z } from "zod";
 import { ROLES } from "../challenges/roles.ts";
 import { type Challenge, challengeSchema, DEFAULT_DEADLINE_DAYS, DEFAULT_READ_SECONDS, DEFAULT_TIME_LIMIT_MINUTES } from "../challenges/schema.ts";
-import { checkStarterZip, freeIdFor, README_NAME, slugOf } from "../challenges/starter-zip.ts";
+import { checkStarterZip, freeIdFor, MAX_STARTER_ZIP_BYTES, README_NAME, slugOf, STARTER_ZIP_MESSAGES } from "../challenges/starter-zip.ts";
 import type { ChallengeCatalog } from "../challenges/store.ts";
-import type { ArtifactStore } from "../storage/artifact-store.ts";
+import { type ArtifactStore, type SignedUpload, uploadIdSchema } from "../storage/artifact-store.ts";
 
 export class UploadError extends Error {
   name = "UploadError";
@@ -13,10 +14,13 @@ export const UPLOAD_MESSAGES = {
   role: "Attach a role from the list.",
   fileName: "Upload a .zip file.",
   taken: "A challenge with this name was just created. Upload again.",
+  missing: "The zip did not arrive in storage. Upload it again.",
+  noDirect: "This server takes uploads through its own route, not straight into storage.",
 } as const;
 
 const FIRST_VERSION = 1;
 const MAX_FILE_NAME_LENGTH = 255;
+const UPLOAD_ID_BYTES = 16;
 
 /** What the upload form sends, checked at the boundary. */
 export const uploadFieldsSchema = z.object({
@@ -25,14 +29,21 @@ export const uploadFieldsSchema = z.object({
 });
 export type UploadFields = z.infer<typeof uploadFieldsSchema>;
 
+/** The fields plus the size the browser announced before the direct upload starts. */
+export const beginUploadSchema = uploadFieldsSchema.extend({
+  bytes: z.number(STARTER_ZIP_MESSAGES.empty).int(STARTER_ZIP_MESSAGES.empty).positive(STARTER_ZIP_MESSAGES.empty).max(MAX_STARTER_ZIP_BYTES, STARTER_ZIP_MESSAGES.tooBig),
+});
+
 export interface UploadDeps {
   readonly challenges: Pick<ChallengeCatalog, "list" | "create">;
-  readonly artifacts: Pick<ArtifactStore, "putStarter" | "deleteStarter">;
+  readonly artifacts: Pick<ArtifactStore, "putStarter" | "deleteStarter" | "signUpload" | "getUpload" | "moveUploadToStarter" | "deleteUpload">;
   readonly now: () => Date;
 }
 
 export interface UploadInput extends UploadFields {
   readonly zip: Buffer;
+  /** Set when the zip already sits in storage under this upload id (direct upload): it is moved, not written again. */
+  readonly uploadId?: string;
 }
 
 /** "Library Loans v2" from "library-loans-v2" or "Library Loans v2.zip": the folder name, spaces for dashes and underscores. */
@@ -72,9 +83,40 @@ export async function createChallengeFromUpload(deps: UploadDeps, input: UploadI
   const taken = new Set((await deps.challenges.list()).map((challenge) => challenge.id));
   const title = titleOf(checked.folderName, fields.fileName);
   const id = freeIdFor(slugOf(checked.folderName ?? fields.fileName), (candidate) => taken.has(candidate));
-  const stored = await deps.artifacts.putStarter(id, input.zip);
+  const stored = input.uploadId === undefined ? await deps.artifacts.putStarter(id, input.zip) : await deps.artifacts.moveUploadToStarter(input.uploadId, id);
   const record = newChallengeRecord(id, title, fields.roleTitle, { key: stored.key, bytes: stored.bytes, root: checked.root }, deps.now());
   if (await deps.challenges.create(record)) return record;
   await deps.artifacts.deleteStarter(id);
   throw new UploadError(UPLOAD_MESSAGES.taken);
+}
+
+export interface DirectUpload extends SignedUpload {
+  readonly uploadId: string;
+}
+
+/**
+ * Step one of a direct upload: the fields and the size are checked, an upload id is minted and the
+ * PUT URL signed. Null when the store takes no direct uploads (local files: the multipart route then).
+ */
+export async function beginDirectUpload(artifacts: Pick<ArtifactStore, "signUpload">, raw: unknown): Promise<DirectUpload | null> {
+  beginUploadSchema.parse(raw);
+  const uploadId = randomBytes(UPLOAD_ID_BYTES).toString("hex");
+  const signed = await artifacts.signUpload(uploadId);
+  return signed === null ? null : { uploadId, ...signed };
+}
+
+/**
+ * Step two: the zip the browser PUT is read back, checked and moved under the challenge's id. Whatever
+ * goes wrong, the pending upload is removed, so a refused zip leaves nothing behind.
+ */
+export async function finishDirectUpload(deps: UploadDeps, rawUploadId: unknown, fields: UploadFields): Promise<Challenge> {
+  const uploadId = uploadIdSchema.safeParse(rawUploadId);
+  if (!uploadId.success) throw new UploadError(UPLOAD_MESSAGES.missing);
+  try {
+    const zip = await deps.artifacts.getUpload(uploadId.data);
+    if (zip === null) throw new UploadError(UPLOAD_MESSAGES.missing);
+    return await createChallengeFromUpload(deps, { ...fields, zip, uploadId: uploadId.data });
+  } finally {
+    await deps.artifacts.deleteUpload(uploadId.data);
+  }
 }

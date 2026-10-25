@@ -6,7 +6,7 @@
 import { readFile } from "node:fs/promises";
 import { inviteTokenSchema } from "../../invite/schema.ts";
 import { type ChunkParams, chunkParamsSchema } from "../../walkthrough/schema.ts";
-import { ARTIFACT_NAMES, type ArtifactName, type ArtifactStore, parseArtifactKey, starterArchiveKey } from "../artifact-store.ts";
+import { ARTIFACT_NAMES, type ArtifactName, type ArtifactStore, parseArtifactKey, starterArchiveKey, uploadKey } from "../artifact-store.ts";
 import { type MediaStore, parseMediaKey } from "../media-store.ts";
 import { chunkFile, chunkOf, compareChunks, type RecordingStore, takeFolder } from "../recording-store.ts";
 import type { Bucket } from "./bucket.ts";
@@ -22,6 +22,9 @@ const ARTIFACT_TYPES: Readonly<Record<ArtifactName, string>> = {
   [ARTIFACT_NAMES.gitLog]: "text/plain; charset=utf-8",
   [ARTIFACT_NAMES.tarball]: "application/gzip",
 };
+
+/** "starters/<id>/" from "starters/<id>/starter.zip". */
+const folderOf = (key: string) => key.replace(/[^/]+$/, "");
 
 function checkedToken(token: string): string {
   const parsed = inviteTokenSchema.safeParse(token);
@@ -50,7 +53,21 @@ export function createSupabaseArtifactStore(bucket: Bucket): ArtifactStore {
       return { key, bytes: content.byteLength };
     },
     getStarter: async (challengeId) => bucket.get(starterArchiveKey(challengeId)),
-    deleteStarter: async (challengeId) => bucket.removeAll(starterArchiveKey(challengeId).replace(/[^/]+$/, "")),
+    deleteStarter: async (challengeId) => bucket.removeAll(folderOf(starterArchiveKey(challengeId))),
+    // Direct uploads (a 50 MB zip never passes through a Vercel function): the browser PUTs to the
+    // signed URL, the server reads the zip back, checks it and moves it under the challenge's id.
+    signUpload: async (uploadId) => ({ url: await bucket.signUpload(uploadKey(uploadId)), headers: { "content-type": ZIP } }),
+    getUpload: async (uploadId) => bucket.get(uploadKey(uploadId)),
+    async moveUploadToStarter(uploadId, challengeId) {
+      const from = uploadKey(uploadId);
+      const bytes = await bucket.size(from);
+      if (bytes === null) throw new Error(`Upload ${uploadId} has no zip to move`);
+      const key = starterArchiveKey(challengeId);
+      await bucket.removeAll(folderOf(key));
+      await bucket.move(from, key);
+      return { key, bytes };
+    },
+    deleteUpload: async (uploadId) => bucket.removeAll(folderOf(uploadKey(uploadId))),
   };
 }
 

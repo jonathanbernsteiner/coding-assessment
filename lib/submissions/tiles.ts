@@ -1,42 +1,19 @@
-/** The status tiles above the Submissions table: one click narrows the list; the counts are of the whole list. Pure. */
-import { DEFAULT_DECISION } from "../decisions/schema.ts";
+/** The status tiles above the Submissions table: All, Invited, Completed, Controlled; one click narrows the list, the counts are of the whole list. Pure. */
+import { LIST_STATUS_LABELS, LIST_STATUSES, type ListStatus } from "../admin/list-status.ts";
 import type { SubmissionListRow } from "./row.ts";
 
-export const TILES = ["all", "open", "decided", "video_missing", "expired"] as const;
+export const TILES = ["all", ...LIST_STATUSES] as const;
 export type Tile = (typeof TILES)[number];
 export const DEFAULT_TILE: Tile = "all";
 
-export const TILE_LABELS: Readonly<Record<Tile, string>> = {
-  all: "All",
-  /** Code and walkthrough in, the decision still Pending. */
-  open: "Open",
-  /** Advance or Reject set. */
-  decided: "Decided",
-  /** Code submitted, walkthrough not recorded. */
-  video_missing: "Video missing",
-  /** Deadline passed with nothing submitted. */
-  expired: "Expired",
-};
+export const TILE_LABELS: Readonly<Record<Tile, string>> = { all: "All", ...LIST_STATUS_LABELS };
 
-const isFullySubmitted = (row: SubmissionListRow) => row.status === "submitted" || row.status === "transcribed";
-
-export function tileMatches(row: SubmissionListRow, tile: Tile): boolean {
-  switch (tile) {
-    case "all":
-      return true;
-    case "open":
-      return isFullySubmitted(row) && row.decision === DEFAULT_DECISION;
-    case "decided":
-      return row.decision !== DEFAULT_DECISION;
-    case "video_missing":
-      return row.status === "video_missing";
-    case "expired":
-      return row.status === "expired";
-  }
-}
+export const tileMatches = (row: SubmissionListRow, tile: Tile): boolean => tile === "all" || row.status.list === tile;
 
 export type TileCounts = Readonly<Record<Tile, number>>;
 
+/** What each tile would show of the rows given (the caller leaves the hidden withdrawn out). */
 export function tileCounts(rows: readonly SubmissionListRow[]): TileCounts {
-  return Object.fromEntries(TILES.map((tile) => [tile, rows.filter((row) => tileMatches(row, tile)).length])) as TileCounts;
+  const byStatus = (status: ListStatus) => rows.filter((row) => row.status.list === status).length;
+  return { all: rows.length, ...(Object.fromEntries(LIST_STATUSES.map((status) => [status, byStatus(status)])) as Record<ListStatus, number>) };
 }

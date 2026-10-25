@@ -6,7 +6,6 @@ import { rolePath, ROLES_PATH, roleViewOf } from "../../../../lib/challenges/rol
 import { reviewerStores } from "../../../../lib/server/review-page.ts";
 import { requireReviewer } from "../../../../lib/server/reviewer-session.ts";
 import { rolePageData } from "../../../../lib/server/role-page.ts";
-import { SUBMISSIONS_PATH } from "../../../../lib/submissions/params.ts";
 import "../roles.css";
 
 export const dynamic = "force-dynamic";
@@ -33,7 +32,6 @@ export default async function RolePage({ params }: RolePageProps) {
       rolePath={path}
       board={board}
       isMailReady={isMailReady}
-      submissionsHref={SUBMISSIONS_PATH}
       challenges={choicesOf(challenges).filter((choice) => challengeIds.has(choice.id))}
       filterChallenges={roleChallengeOptions(role, challenges)}
     />

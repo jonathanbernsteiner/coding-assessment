@@ -5,6 +5,7 @@ import { useState } from "react";
 import type { Board } from "../../../lib/admin/board.ts";
 import { boardFilterOf, type FilterOption, type FilterSelection, filterColumns, filterGroupsOf } from "../../../lib/admin/board-filter.ts";
 import type { ChallengeChoice } from "../../../lib/challenges/schema.ts";
+import { DEFAULT_QUERY, submissionsHref } from "../../../lib/submissions/params.ts";
 import { AwaitingInvite } from "../candidate-actions/awaiting-invite.tsx";
 import { BulkUploadDialog } from "../candidate-actions/bulk-upload-dialog.tsx";
 import { pendingCandidatesOf, RemindAllDialog } from "../candidate-actions/remind-all-dialog.tsx";
@@ -27,15 +28,13 @@ export interface RoleBoardProps {
   readonly rolePath: string;
   readonly board: Board;
   readonly isMailReady: boolean;
-  /** Completed's "View all". */
-  readonly submissionsHref: string;
   /** What Invite and Bulk upload offer, the default first. */
   readonly challenges: readonly ChallengeChoice[];
   readonly filterChallenges: readonly FilterOption[];
 }
 
-/** The role page: the topbar with Invite and Bulk upload, the toolbar with search, Filter and the role's chips, the three columns, and the Awaiting invite list. */
-export function RoleBoard({ role, rolesHref, board, isMailReady, submissionsHref, challenges, filterChallenges }: RoleBoardProps) {
+/** The role page: the topbar with Invite and Bulk upload, the toolbar with search, Filter and the role's chips, the columns Invited, Completed and Controlled, and the Awaiting invite list. */
+export function RoleBoard({ role, rolesHref, board, isMailReady, challenges, filterChallenges }: RoleBoardProps) {
   const router = useRouter();
   const [search, setSearch] = useState("");
   const [selection, setSelection] = useState<FilterSelection>({});
@@ -67,11 +66,11 @@ export function RoleBoard({ role, rolesHref, board, isMailReady, submissionsHref
         <div className="board-columns">
           {columns.map((column) => (
             <BoardColumn
-              key={column.stage}
+              key={column.status}
               column={column}
-              viewAllHref={column.stage === "completed" ? submissionsHref : null}
-              staleCount={column.stage === "not_started" ? board.staleCount : 0}
-              onRemindAll={column.stage === "not_started" && isMailReady && pending.length > 0 ? () => setOpen("remind") : null}
+              viewAllHref={column.status === "invited" ? null : submissionsHref({ ...DEFAULT_QUERY, tile: column.status })}
+              staleCount={column.status === "invited" ? board.staleCount : 0}
+              onRemindAll={column.status === "invited" && isMailReady && pending.length > 0 ? () => setOpen("remind") : null}
             />
           ))}
         </div>
