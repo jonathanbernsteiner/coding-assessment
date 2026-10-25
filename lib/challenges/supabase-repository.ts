@@ -27,11 +27,12 @@ const rowSchema = z.object({
   snapshot_error: z.string().nullable(),
   starter_archive: z.unknown(),
   archived_at: z.string().nullable(),
+  desktop_editors: z.boolean(),
 });
 
 const ROW_COLUMNS =
   "id, title, role, time_limit_minutes, deadline_days, read_seconds, readme, transcription_hint, questions, created_on, updated_at, version, " +
-  "snapshot_id, snapshot_state, snapshot_at, snapshot_error, starter_archive, archived_at";
+  "snapshot_id, snapshot_state, snapshot_at, snapshot_error, starter_archive, archived_at, desktop_editors";
 
 const isoOrNull = (value: string | null) => (value === null ? null : new Date(value).toISOString());
 
@@ -56,6 +57,7 @@ function challengeOfRow(raw: unknown): Challenge {
     snapshotError: row.snapshot_error,
     starterArchive: row.starter_archive ?? null,
     archivedAt: isoOrNull(row.archived_at),
+    desktopEditors: row.desktop_editors,
   });
 }
 
@@ -79,6 +81,7 @@ function rowOf(challenge: Challenge) {
     snapshot_error: challenge.snapshotError,
     starter_archive: challenge.starterArchive,
     archived_at: challenge.archivedAt,
+    desktop_editors: challenge.desktopEditors,
   };
 }
 

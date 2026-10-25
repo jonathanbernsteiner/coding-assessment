@@ -30,6 +30,7 @@ export const draftOf = (challenge: Challenge): Draft => ({
   timeLimitMinutes: challenge.timeLimitMinutes,
   deadlineDays: challenge.deadlineDays,
   readSeconds: challenge.readSeconds,
+  desktopEditors: challenge.desktopEditors,
   questions: challenge.questions.map((question) => ({ text: question.text, answerSeconds: question.answerSeconds })),
 });
 export const isSameDraft = (a: Draft, b: Draft) => JSON.stringify(a) === JSON.stringify(b);

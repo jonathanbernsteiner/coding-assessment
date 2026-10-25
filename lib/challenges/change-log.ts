@@ -2,7 +2,7 @@
 import type { Actor } from "../history/actor.ts";
 import type { Challenge } from "./schema.ts";
 
-type Settings = Pick<Challenge, "id" | "timeLimitMinutes" | "deadlineDays" | "readSeconds" | "questions">;
+type Settings = Pick<Challenge, "id" | "timeLimitMinutes" | "deadlineDays" | "readSeconds" | "questions"> & Partial<Pick<Challenge, "desktopEditors">>;
 
 const arrow = (from: unknown, to: unknown) => `${String(from)} → ${String(to)}`;
 
@@ -28,6 +28,7 @@ export function describeChallengeChange(before: Settings, after: Settings, actor
     ...(before.timeLimitMinutes === after.timeLimitMinutes ? [] : [`time limit ${arrow(before.timeLimitMinutes, after.timeLimitMinutes)} min`]),
     ...(before.deadlineDays === after.deadlineDays ? [] : [`deadline ${arrow(before.deadlineDays, after.deadlineDays)} days`]),
     ...(before.readSeconds === after.readSeconds ? [] : [`read time ${arrow(before.readSeconds, after.readSeconds)} s`]),
+    ...((before.desktopEditors ?? true) === (after.desktopEditors ?? true) ? [] : [`desktop editors ${after.desktopEditors === false ? "off" : "on"}`]),
     ...questionChanges(before, after),
   ];
   const by = actor === null ? "" : ` (by ${actor.name})`;

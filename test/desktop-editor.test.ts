@@ -91,3 +91,17 @@ describe("the public key a client may register", () => {
     expect(registerKeyBodySchema.safeParse({ publicKey: "x".repeat(500) }).success).toBe(false);
   });
 });
+
+describe("Setup › Desktop editors off", () => {
+  it("refuses a desktop connect for that assessment before any key is authorized, and the clock stays unstarted", async () => {
+    ctx = await createTestContext();
+    const current = await ctx.deps.challenges.get("library-loans");
+    await ctx.deps.challenges.save({ ...current, desktopEditors: false, version: current.version + 1 }, current.version);
+    const invite = await ctx.newInvite();
+    await bootWorkspace(ctx.deps, invite.token);
+    await expect(connectDesktopEditor(ctx.deps, invite.token, KEY)).rejects.toThrow(USER_MESSAGES.browserOnly);
+    expect(ctx.fake.authorized).toEqual([]);
+    const stored = await ctx.deps.invites.findByToken(invite.token);
+    expect(stored?.state.status === "active" ? stored.state.startedAt : "not active").toBeNull();
+  });
+});
