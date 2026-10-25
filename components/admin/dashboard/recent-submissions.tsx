@@ -5,9 +5,9 @@ import { CountPill, SectionLabel } from "../page-top.tsx";
 import { DASHBOARD_TEXT } from "../texts.ts";
 import { Chip } from "../ui/chip.tsx";
 import { chipToneOf } from "../ui/chip-tones.ts";
+import { StatusChipView } from "../ui/status-chip.tsx";
 
 function SubmissionRow({ row }: { readonly row: RecentSubmission }) {
-  const chip = row.verdict ?? row.status;
   return (
     <li className="dash-submission-item">
       <Link className="dash-submission" href={row.href}>
@@ -17,7 +17,8 @@ function SubmissionRow({ row }: { readonly row: RecentSubmission }) {
         </span>
         <span className="dash-submission-side">
           <span className="dash-muted dash-submission-when">{row.submittedAt}</span>
-          <Chip tone={chipToneOf(chip.tone)}>{chip.label}</Chip>
+          <StatusChipView view={row.status} />
+          {row.verdict === null ? null : <Chip tone={chipToneOf(row.verdict.tone)}>{row.verdict.label}</Chip>}
         </span>
       </Link>
     </li>
@@ -26,12 +27,12 @@ function SubmissionRow({ row }: { readonly row: RecentSubmission }) {
 
 interface RecentSubmissionsProps {
   readonly rows: readonly RecentSubmission[];
-  /** Submitted and without a verdict, over every role. */
+  /** Completed and not controlled yet, over every role. */
   readonly pending: number;
   readonly submissionsHref: string;
 }
 
-/** The RECENT SUBMISSIONS section: the newest first with their verdict (or status while there is none), and the way to all of them. */
+/** The RECENT SUBMISSIONS section: the newest first with their status and verdict, and the way to all of them. */
 export function RecentSubmissions({ rows, pending, submissionsHref }: RecentSubmissionsProps) {
   const pill = <CountPill title={DASHBOARD_TEXT.pendingHint}>{DASHBOARD_TEXT.pendingLower(pending)}</CountPill>;
   const arrow = (
