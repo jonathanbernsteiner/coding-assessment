@@ -9,11 +9,11 @@ import { Chip } from "../ui/chip.tsx";
 
 interface BoardColumnProps {
   readonly column: Column;
-  /** "View all" in the column head (Completed and Controlled: the Submissions list on that tile). */
+  /** "View all" in the column head (all but Not started: the Submissions list on that tile). */
   readonly viewAllHref: string | null;
-  /** Invited more than 5 days ago and not started (Invited only): whom to nudge. */
+  /** Invited more than 5 days ago and not started (Not started only): whom to nudge. */
   readonly staleCount: number;
-  /** "Remind all" in the column head (Invited, while someone has not started and email is set up). */
+  /** "Remind all" in the column head (Not started, while someone has not started and email is set up). */
   readonly onRemindAll: (() => void) | null;
 }
 

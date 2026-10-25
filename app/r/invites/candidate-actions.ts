@@ -5,17 +5,13 @@ import { detailsFormSchema, firstIssue, reopenFormSchema, tokenListSchema, uploa
 import type { NewInviteEvent } from "../../../lib/history/events.ts";
 import { appendQuietly } from "../../../lib/history/logging.ts";
 import { formatDeadline } from "../../../lib/invite/deadline.ts";
-import { createOpenAiClient } from "../../../lib/model-access/openai.ts";
 import { bulkUpload, inviteUploaded } from "../../../lib/services/actions/bulk-upload.ts";
 import { updateCandidateDetails } from "../../../lib/services/actions/candidate-details.ts";
-import { generateFeedback } from "../../../lib/services/actions/feedback.ts";
-import { createOpenAiFeedbackGenerator } from "../../../lib/services/actions/feedback-generator.ts";
 import { forceDelete } from "../../../lib/services/actions/force-delete.ts";
 import { remindAll } from "../../../lib/services/actions/remind-all.ts";
 import { reopenWalkthrough } from "../../../lib/services/actions/reopen-walkthrough.ts";
 import { markWithdrawn } from "../../../lib/services/actions/withdraw.ts";
 import { createStores } from "../../../lib/storage/stores.ts";
-import { DEFAULT_SUMMARY_MODEL } from "../../../lib/transcription/models.ts";
 import { type AdminResult, failure, guarded, originOf, tokenOf } from "./guarded.ts";
 
 export type ReopenResult = { readonly ok: true; readonly name: string; readonly until: string; readonly isNotified: boolean } | { readonly ok: false; readonly message: string };
@@ -23,7 +19,6 @@ export type DetailsResult = { readonly ok: true; readonly isEmailChanged: boolea
 export type RemindResult = { readonly ok: true; readonly sent: number; readonly failed: number } | { readonly ok: false; readonly message: string };
 export type UploadResult = { readonly ok: true; readonly added: number; readonly skipped: readonly string[]; readonly problems: readonly string[] } | { readonly ok: false; readonly message: string };
 export type InviteAllResult = { readonly ok: true; readonly invited: number; readonly emailed: number } | { readonly ok: false; readonly message: string };
-export type FeedbackResult = { readonly ok: true; readonly strengths: string; readonly areasOfGrowth: string } | { readonly ok: false; readonly message: string };
 
 /** Re-record walkthrough and Request missing video: reopens the video step for `days` days, with the email when asked. */
 export async function reopenAction(rawToken: unknown, input: unknown): Promise<ReopenResult> {
@@ -99,17 +94,5 @@ export async function updateDetailsAction(rawToken: unknown, input: unknown): Pr
   return guarded("Candidate details", async (context) => {
     const { isEmailChanged } = await updateCandidateDetails(context.deps, token, form.data);
     return { ok: true, isEmailChanged } as const;
-  });
-}
-
-/** Generate feedback: the stored draft, or a fresh one through OpenAI when there is none or `regenerate` asks for it. */
-export async function generateFeedbackAction(rawToken: unknown, regenerate: unknown): Promise<FeedbackResult> {
-  const token = tokenOf(rawToken);
-  if (token === null) return failure(ADMIN_MESSAGES.notFound);
-  return guarded("Generate feedback", async (context) => {
-    const { artifacts } = createStores(context.config.storage);
-    const generator = createOpenAiFeedbackGenerator(() => createOpenAiClient(), DEFAULT_SUMMARY_MODEL);
-    const feedback = await generateFeedback({ ...context.deps, artifacts, generator }, token, regenerate === true);
-    return { ok: true, strengths: feedback.strengths, areasOfGrowth: feedback.areasOfGrowth } as const;
   });
 }

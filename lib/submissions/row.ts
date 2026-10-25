@@ -1,9 +1,10 @@
 /** One line of the reviewers' Submissions table: every invited candidate, with where they stand. Pure. */
-import { type CandidateCard, candidateCardOf, NO_DECISIONS, NO_VERDICTS, type VerdictChip } from "../admin/board.ts";
+import { type CandidateCard, candidateCardOf, NO_DECISIONS, SOURCE_LABELS } from "../admin/board.ts";
 import { isSubmissionListed } from "../admin/find.ts";
-import { controlSignalsOf, type StatusView, statusViewOf } from "../admin/list-status.ts";
-import { DEFAULT_DECISION, type DecisionKey } from "../decisions/schema.ts";
+import { decisionOf, type StatusView, statusViewOf } from "../admin/list-status.ts";
+import type { DecisionKey } from "../decisions/schema.ts";
 import { challengeById } from "../challenges/registry.ts";
+import { findRoleByTitle, type Role } from "../challenges/roles.ts";
 import type { Challenge } from "../challenges/schema.ts";
 import { isPastDeadline } from "../invite/deadline.ts";
 import { hasStatus, type Invite } from "../invite/schema.ts";
@@ -11,7 +12,7 @@ import { stageOf } from "../invite/stage.ts";
 import { reviewIdFor } from "../review/identity.ts";
 import { sessionFacts } from "../review/session-facts.ts";
 import type { TranscriptRecord } from "../transcription/record.ts";
-import { NO_REVIEWERS } from "./reviewers.ts";
+import { NO_REVIEWERS, type Reviewer } from "./reviewers.ts";
 
 export interface SubmissionListRow {
   readonly reviewId: string;
@@ -19,8 +20,16 @@ export interface SubmissionListRow {
   readonly email: string;
   readonly challengeId: string;
   readonly challengeTitle: string;
-  /** Invited, Completed or Controlled, with the fine state as its key and detail word. */
+  /** The role the challenge hires for: its title, and its id for the Role filter (null when no stored role carries that title). */
+  readonly roleTitle: string;
+  readonly roleId: string | null;
+  /** Not started, Review pending, Reviewed or Expired, with the fine state as its key and detail word. */
   readonly status: StatusView;
+  /** "Email invite" or "Bulk upload". */
+  readonly source: string;
+  /** ISO times: the invite (or upload), the deadline with any extension, the start and the submit. */
+  readonly invitedAt: string;
+  readonly deadline: string;
   readonly startedAt: string | null;
   readonly submittedAt: string | null;
   /** What the table sorts by and the date filter reads: the submit, else the start, else the deadline once it passed, else the invite. */
@@ -29,10 +38,8 @@ export interface SubmissionListRow {
   readonly timeLimitMs: number;
   /** Null for a candidate who never started: there is nothing to review. */
   readonly reviewHref: string | null;
-  /** The reviewers' verdicts in a few words ("Yes · Max", "2 Yes"); null before the first. */
-  readonly verdict: VerdictChip | null;
-  /** Who gave those verdicts, each once; empty before the first. */
-  readonly reviewers: readonly string[];
+  /** Whoever set the decision or wrote a note, oldest first, each once; empty before the first. */
+  readonly reviewers: readonly Reviewer[];
   /** The team's decision: Pending until someone sets Advance or Reject. */
   readonly decision: DecisionKey;
   /** True once the code is in: the Decision dropdown shows, and the review opens. */
@@ -49,10 +56,10 @@ export interface RowSources {
   /** Each challenge's clock, with the env overrides applied (challenges/clocks.ts timeLimitsWith). */
   readonly timeLimitOf: (challenge: Pick<Challenge, "timeLimitMinutes">) => number;
   readonly now: Date;
-  /** Verdict summaries by invite token (lib/admin/verdict-summary.ts). */
-  readonly verdicts?: ReadonlyMap<string, VerdictChip>;
-  /** Reviewer names by invite token (reviewers.ts). */
-  readonly reviewers?: ReadonlyMap<string, readonly string[]>;
+  /** The roles as stored, for the Role column of the export and the Role filter; none known leaves roleId null. */
+  readonly roles?: readonly Role[];
+  /** Reviewers by invite token (reviewers.ts reviewersOf). */
+  readonly reviewers?: ReadonlyMap<string, readonly Reviewer[]>;
   /** Decisions by invite token (lib/decisions/service.ts decisionsByToken). */
   readonly decisions?: ReadonlyMap<string, DecisionKey>;
   /** The app's origin for the candidate links the row menu copies; the links stay relative without it. */
@@ -69,27 +76,31 @@ function rowOf(invite: Invite, record: TranscriptRecord | null, sources: RowSour
   const challenge = challengeById(sources.challenges, invite.challengeId);
   const facts = sessionFacts(invite, sources.timeLimitOf(challenge), sources.now);
   const reviewId = reviewIdFor(invite.token);
-  const verdicts = sources.verdicts ?? NO_VERDICTS;
   const decisions = sources.decisions ?? NO_DECISIONS;
-  const status = statusViewOf(invite, record, sources.now, controlSignalsOf(invite.token, decisions, verdicts));
+  const decision = decisionOf(invite.token, decisions);
+  const status = statusViewOf(invite, record, sources.now, decision);
   return {
     reviewId,
     name: invite.name,
     email: invite.email,
     challengeId: invite.challengeId,
     challengeTitle: challenge.title,
+    roleTitle: challenge.role,
+    roleId: findRoleByTitle(sources.roles ?? [], challenge.role)?.id ?? null,
     status,
+    source: SOURCE_LABELS[invite.source],
+    invitedAt: invite.createdAt,
+    deadline: invite.deadline,
     startedAt: facts.startedAt,
     submittedAt: facts.submittedAt,
     activityAt: facts.submittedAt ?? facts.startedAt ?? lastActivityOf(invite, sources.now),
     timeUsedMs: facts.timeUsedMs,
     timeLimitMs: facts.timeLimitMs,
     reviewHref: stageOf(invite) === "not_started" ? null : `/r/${reviewId}`,
-    verdict: verdicts.get(invite.token) ?? null,
     reviewers: (sources.reviewers ?? NO_REVIEWERS).get(invite.token) ?? [],
-    decision: decisions.get(invite.token) ?? DEFAULT_DECISION,
+    decision,
     hasSubmission: hasStatus(invite, "submitted"),
-    actions: candidateCardOf(invite, record, { now: sources.now, origin: sources.origin ?? LOCAL_ORIGIN, verdicts, challenges: sources.challenges, isMailReady: sources.isMailReady ?? false, decisions }),
+    actions: candidateCardOf(invite, record, { now: sources.now, origin: sources.origin ?? LOCAL_ORIGIN, challenges: sources.challenges, isMailReady: sources.isMailReady ?? false, decisions }),
   };
 }
 

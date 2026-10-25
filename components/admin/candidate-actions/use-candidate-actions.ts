@@ -12,12 +12,12 @@ import { ACTIONS_TEXT, BOARD_TEXT } from "../texts.ts";
 import { showToast } from "./toast-bus.ts";
 import type { ToastMessage } from "./toast.tsx";
 
-/** The dialogs a card menu opens. */
-export type DialogKind = "details" | "reopen" | "missing_video" | "withdraw" | "force_delete" | "feedback" | "extend" | "remove";
-const DIALOG_CHOICES: readonly MenuChoice[] = ["details", "reopen", "missing_video", "withdraw", "force_delete", "feedback", "extend", "remove"];
-const isDialogChoice = (choice: MenuChoice): choice is DialogKind => DIALOG_CHOICES.includes(choice);
+/** The dialogs a card menu opens; Reopen walkthrough opens "missing_video" while the video is missing, else "reopen" (the re-record one). */
+export type DialogKind = "details" | "reopen" | "missing_video" | "withdraw" | "force_delete" | "extend" | "remove";
+const DIALOG_CHOICES: readonly MenuChoice[] = ["details", "withdraw", "force_delete", "extend", "remove"];
+const isDialogChoice = (choice: MenuChoice): choice is Exclude<DialogKind, "reopen" | "missing_video"> => DIALOG_CHOICES.includes(choice);
 
-/** What the menu does per choice: a page, a direct action with a toast, or one of the dialogs; `done` closes a dialog, toasts and refreshes. */
+/** What the menu does per choice: a direct action with a toast, or one of the dialogs; `done` closes a dialog, toasts and refreshes. */
 export function useCandidateActions(card: CandidateCard) {
   const router = useRouter();
   const [open, setOpen] = useState<DialogKind | null>(null);
@@ -48,7 +48,7 @@ export function useCandidateActions(card: CandidateCard) {
     });
 
   const choose = (choice: MenuChoice) => {
-    if (choice === "review") router.push(card.reviewHref ?? `/r/${card.reviewId}`);
+    if (choice === "reopen") setOpen(card.isVideoMissing ? "missing_video" : "reopen");
     else if (choice === "copy") copyLink();
     else if (choice === "resend") resend();
     else if (choice === "invite") invite();

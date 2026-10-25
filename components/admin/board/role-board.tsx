@@ -33,7 +33,7 @@ export interface RoleBoardProps {
   readonly filterChallenges: readonly FilterOption[];
 }
 
-/** The role page: the topbar with Invite and Bulk upload, the toolbar with search, Filter and the role's chips, the columns Invited, Completed and Controlled, and the Awaiting invite list. */
+/** The role page: the topbar with Invite and Bulk upload, the toolbar with search, Filter and the role's chips, the columns Not started, Review pending, Reviewed and Expired, and the Awaiting invite list. */
 export function RoleBoard({ role, rolesHref, board, isMailReady, challenges, filterChallenges }: RoleBoardProps) {
   const router = useRouter();
   const [search, setSearch] = useState("");
@@ -55,7 +55,7 @@ export function RoleBoard({ role, rolesHref, board, isMailReady, challenges, fil
       <RoleHeader role={role} rolesHref={rolesHref} onInvite={() => setOpen("invite")} onBulkUpload={() => setOpen("upload")} />
       <div className="board-toolbar">
         <SearchInput label={BOARD_TEXT.search} placeholder={BOARD_TEXT.search} value={search} onSearch={setSearch} className="board-search" />
-        <FilterMenu label={BOARD_TEXT.filter} groups={filterGroupsOf(board.columns, filterChallenges)} selection={selection} onChange={setSelection} />
+        <FilterMenu label={BOARD_TEXT.filter} groups={filterGroupsOf(filterChallenges, board.columns.flatMap((column) => column.cards.map((card) => card.status)))} selection={selection} onChange={setSelection} />
         <RoleChips role={role} />
       </div>
       <div className="dx-body board-body">
@@ -65,9 +65,9 @@ export function RoleBoard({ role, rolesHref, board, isMailReady, challenges, fil
             <BoardColumn
               key={column.status}
               column={column}
-              viewAllHref={column.status === "invited" ? null : submissionsHref({ ...DEFAULT_QUERY, tile: column.status })}
-              staleCount={column.status === "invited" ? board.staleCount : 0}
-              onRemindAll={column.status === "invited" && isMailReady && pending.length > 0 ? () => setOpen("remind") : null}
+              viewAllHref={column.status === "not_started" ? null : submissionsHref({ ...DEFAULT_QUERY, tile: column.status })}
+              staleCount={column.status === "not_started" ? board.staleCount : 0}
+              onRemindAll={column.status === "not_started" && isMailReady && pending.length > 0 ? () => setOpen("remind") : null}
             />
           ))}
         </div>
