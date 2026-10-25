@@ -23,7 +23,7 @@ export const SNAPSHOT_LABELS = {
 export const SNAPSHOT_DETAILS = {
   queued: "Queued: the build starts within 15 minutes, candidates can be invited meanwhile.",
   building: (minutes: number) => (minutes < 1 ? "Building now." : `Building for ${minutes} min.`),
-  failed: (reason: string) => `${reason} Retry builds it again; workspaces boot the slow way until then.`,
+  failed: (reason: string) => `${/[.!?]$/.test(reason) ? reason : `${reason}.`} Retry builds it again; workspaces boot the slow way until then.`,
 } as const;
 
 const MINUTE_MS = 60_000;
