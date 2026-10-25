@@ -79,6 +79,10 @@ export type StoredRecoveryCode = z.infer<typeof storedRecoveryCodeSchema>;
 export const storedLoginChallengeSchema = z.object({ tokenHash: sha256Hex, memberId: memberIdSchema, createdAt: isoDate, expiresAt: isoDate });
 export type StoredLoginChallenge = z.infer<typeof storedLoginChallengeSchema>;
 
+/** A login email change waiting for the new address to confirm it (lib/team/email-change.ts). The link holds the token. */
+export const storedEmailChangeSchema = z.object({ tokenHash: sha256Hex, memberId: memberIdSchema, newEmail: memberEmailSchema, createdAt: isoDate, expiresAt: isoDate });
+export type StoredEmailChange = z.infer<typeof storedEmailChangeSchema>;
+
 /** Who is behind a request: a team member, or the shared REVIEWER_PASSWORD while no owner can log in yet. */
 export type Actor =
   | { readonly kind: "member"; readonly member: TeamMember }

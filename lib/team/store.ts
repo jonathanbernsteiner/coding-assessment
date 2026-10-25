@@ -1,5 +1,5 @@
 /** Where the team lives: local JSON for dev and tests, Postgres when hosted (supabase/migrations). */
-import type { MemberChanges, StoredLink, StoredLoginChallenge, StoredSession, StoredTwoFactor, TeamMember } from "./schema.ts";
+import type { MemberChanges, StoredEmailChange, StoredLink, StoredLoginChallenge, StoredSession, StoredTwoFactor, TeamMember } from "./schema.ts";
 
 export interface MemberStore {
   /** Oldest first. */
@@ -72,6 +72,16 @@ export interface LoginChallengeStore {
   removeExpired(now: Date): Promise<void>;
 }
 
+/** Login email changes waiting for the new address to confirm; only a member's newest one works. */
+export interface EmailChangeStore {
+  /** Stores the change and drops the member's older ones. */
+  replace(change: StoredEmailChange): Promise<void>;
+  /** Removes it and hands it back if it was there and unexpired, in one atomic step. */
+  consume(tokenHash: string, now: Date): Promise<StoredEmailChange | null>;
+  find(tokenHash: string): Promise<StoredEmailChange | null>;
+  removeAllOf(memberId: string): Promise<void>;
+}
+
 export interface TeamStore {
   readonly members: MemberStore;
   readonly sessions: SessionStore;
@@ -79,6 +89,7 @@ export interface TeamStore {
   readonly attempts: AttemptStore;
   readonly twoFactor: TwoFactorStore;
   readonly challenges: LoginChallengeStore;
+  readonly emailChanges: EmailChangeStore;
 }
 
 export class MemberExistsError extends Error {

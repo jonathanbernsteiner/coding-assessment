@@ -4,17 +4,24 @@ import { clientAddress, setSessionCookie } from "../../../../lib/server/reviewer
 import { changePasswordFormSchema, firstIssue, profileFormSchema } from "../../../../lib/team/forms.ts";
 import { changePassword, updateProfile } from "../../../../lib/team/profile.ts";
 import { type Failure, failure, guardedTeam } from "../guarded.ts";
+import { emailChangeMail } from "./email-change-mail.ts";
 
-export type ProfileResult = { readonly ok: true; readonly name: string; readonly email: string } | Failure;
+/** `pendingEmail`: the new login email waits for its confirmation link; until then `email` stays. */
+export type ProfileResult = { readonly ok: true; readonly name: string; readonly email: string; readonly pendingEmail: string | null } | Failure;
 export type PasswordResult = { readonly ok: true } | Failure;
 
-/** Save on the Profile card: first name, last name and the contact email, which is the login email (a new one needs the current password). */
+/**
+ * Save on the Profile card: first name, last name and the contact email, which is the login email.
+ * A new one needs the current password and ends every other login; with email on it waits for the
+ * new address to confirm it by link (lib/team/email-change.ts).
+ */
 export async function saveProfileAction(input: unknown): Promise<ProfileResult> {
   const form = profileFormSchema.safeParse(input);
   if (!form.success) return failure(firstIssue(form.error));
   return guardedTeam("Save profile", async (deps, actor) => {
-    const member = await updateProfile(deps, actor, form.data, await clientAddress());
-    return { ok: true, name: member.name, email: member.email } as const;
+    const { member, emailChange } = await updateProfile(deps, actor, form.data, await clientAddress(), await emailChangeMail());
+    if (emailChange?.kind === "changed") await setSessionCookie(emailChange.cookie);
+    return { ok: true, name: member.name, email: member.email, pendingEmail: emailChange?.kind === "pending" ? emailChange.newEmail : null } as const;
   });
 }
 

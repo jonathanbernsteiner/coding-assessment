@@ -3,9 +3,9 @@ import { dirname, join } from "node:path";
 import { z } from "zod";
 import { withFileLock } from "../../storage/file-lock.ts";
 import { hasErrorCode } from "../../storage/fs-errors.ts";
-import { storedLinkSchema, storedLoginChallengeSchema, storedRecoveryCodeSchema, storedSessionSchema, storedTwoFactorSchema, teamMemberSchema } from "../schema.ts";
+import { storedEmailChangeSchema, storedLinkSchema, storedLoginChallengeSchema, storedRecoveryCodeSchema, storedSessionSchema, storedTwoFactorSchema, teamMemberSchema } from "../schema.ts";
 import { type AttemptStore, type LinkStore, MemberExistsError, type MemberStore, type SessionStore, type TeamStore } from "../store.ts";
-import { jsonChallenges, jsonTwoFactor } from "./json-file-two-factor.ts";
+import { jsonChallenges, jsonEmailChanges, jsonTwoFactor } from "./json-file-two-factor.ts";
 
 const TEAM_FILE = "team.json";
 const JSON_INDENT = 2;
@@ -19,11 +19,12 @@ const teamFileSchema = z.object({
   twoFactor: z.array(storedTwoFactorSchema).default([]),
   recoveryCodes: z.array(storedRecoveryCodeSchema).default([]),
   challenges: z.array(storedLoginChallengeSchema).default([]),
+  emailChanges: z.array(storedEmailChangeSchema).default([]),
 });
 export type TeamFile = z.infer<typeof teamFileSchema>;
 type Change<T> = (file: TeamFile) => { readonly next: TeamFile; readonly result: T };
 
-const EMPTY: TeamFile = { members: [], sessions: [], links: [], attempts: [], twoFactor: [], recoveryCodes: [], challenges: [] };
+const EMPTY: TeamFile = { members: [], sessions: [], links: [], attempts: [], twoFactor: [], recoveryCodes: [], challenges: [], emailChanges: [] };
 
 export interface FileAccess {
   read(): Promise<TeamFile>;
@@ -81,6 +82,7 @@ function jsonMembers({ read, modify, replace }: FileAccess): MemberStore {
           twoFactor: file.twoFactor.filter(({ memberId }) => memberId !== id),
           recoveryCodes: file.recoveryCodes.filter(({ memberId }) => memberId !== id),
           challenges: file.challenges.filter(({ memberId }) => memberId !== id),
+          emailChanges: file.emailChanges.filter(({ memberId }) => memberId !== id),
         },
         result: exists(file, id),
       })),
@@ -130,5 +132,5 @@ function jsonAttempts({ read, replace }: FileAccess): AttemptStore {
 /** Local dev and test store: the whole team in `<dataDir>/team.json`; every change holds a lock file. */
 export function createJsonFileTeamStore(dataDir: string): TeamStore {
   const access = fileAccess(join(dataDir, TEAM_FILE));
-  return { members: jsonMembers(access), sessions: jsonSessions(access), links: jsonLinks(access), attempts: jsonAttempts(access), twoFactor: jsonTwoFactor(access), challenges: jsonChallenges(access) };
+  return { members: jsonMembers(access), sessions: jsonSessions(access), links: jsonLinks(access), attempts: jsonAttempts(access), twoFactor: jsonTwoFactor(access), challenges: jsonChallenges(access), emailChanges: jsonEmailChanges(access) };
 }

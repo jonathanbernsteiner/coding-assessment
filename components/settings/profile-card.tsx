@@ -9,6 +9,7 @@ import { Field, Input } from "../admin/ui/field.tsx";
 import { joinName } from "../../lib/team/names.ts";
 import { MAX_MEMBER_NAME_LENGTH } from "../../lib/team/schema.ts";
 import { CalmLine, type SaveStatus, StatusLine } from "./status-lines.tsx";
+import { EMAIL_CHANGE_TEXT } from "../team/security-texts.ts";
 import { SETTINGS_TEXT } from "./texts.ts";
 
 export interface ProfileValues {
@@ -25,6 +26,9 @@ interface ProfileCardProps {
 }
 
 const TEXT = SETTINGS_TEXT.individual;
+
+/** After Save: the new email waits for its link, or changed at once (the other logins ended), or only the name changed. */
+const emailLine = (pendingEmail: string | null, isNewEmail: boolean) => (pendingEmail !== null ? EMAIL_CHANGE_TEXT.pending(pendingEmail) : isNewEmail ? EMAIL_CHANGE_TEXT.changed : TEXT.profileSaved);
 
 /** The Profile card: avatar initials, the name and email, then First name, Last name, Contact email and Save. */
 export function ProfileCard({ profile, role, isLocked }: ProfileCardProps) {
@@ -48,8 +52,9 @@ export function ProfileCard({ profile, role, isLocked }: ProfileCardProps) {
       const result = await saveProfileAction(isNewEmail ? { ...values, currentPassword } : values);
       if (!result.ok) return setStatus({ isOk: false, message: result.message });
       setSaved({ ...values, email: result.email });
+      setValues({ ...values, email: result.email });
       setCurrentPassword("");
-      setStatus({ isOk: true, message: TEXT.profileSaved });
+      setStatus({ isOk: true, message: emailLine(result.pendingEmail, isNewEmail) });
     });
   };
 

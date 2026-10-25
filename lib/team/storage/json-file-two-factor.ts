@@ -1,5 +1,5 @@
-/** The two-factor parts of the local team file (json-file.ts): apps, recovery codes, half done logins. */
-import type { LoginChallengeStore, TwoFactorStore } from "../store.ts";
+/** The two-factor parts of the local team file (json-file.ts): apps, recovery codes, half done logins, and pending login email changes. */
+import type { EmailChangeStore, LoginChallengeStore, TwoFactorStore } from "../store.ts";
 import type { FileAccess, TeamFile } from "./json-file.ts";
 
 type Codes = TeamFile["recoveryCodes"];
@@ -56,5 +56,19 @@ export function jsonChallenges({ read, modify, replace }: FileAccess): LoginChal
       }),
     removeAllOf: (memberId) => keep((challenge) => challenge.memberId !== memberId),
     removeExpired: (now) => keep(({ expiresAt }) => new Date(expiresAt) > now),
+  };
+}
+
+export function jsonEmailChanges({ read, modify, replace }: FileAccess): EmailChangeStore {
+  return {
+    replace: (change) => replace((file) => ({ ...file, emailChanges: [...file.emailChanges.filter(({ memberId }) => memberId !== change.memberId), change] })),
+    find: async (tokenHash) => (await read()).emailChanges.find((change) => change.tokenHash === tokenHash) ?? null,
+    consume: (tokenHash, now) =>
+      modify((file) => {
+        const change = file.emailChanges.find((candidate) => candidate.tokenHash === tokenHash);
+        const rest = file.emailChanges.filter((candidate) => candidate.tokenHash !== tokenHash);
+        return { next: { ...file, emailChanges: rest }, result: change !== undefined && new Date(change.expiresAt) > now ? change : null };
+      }),
+    removeAllOf: (memberId) => replace((file) => ({ ...file, emailChanges: file.emailChanges.filter((change) => change.memberId !== memberId) })),
   };
 }

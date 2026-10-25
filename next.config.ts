@@ -17,7 +17,10 @@ const nextConfig: NextConfig = {
   outputFileTracingIncludes: { "/c/[token]": STARTER_FILES, "/r/challenges/[id]": STARTER_FILES },
   // proxy.ts fronts /r, which caps request bodies at 10 MB by default: the local upload route takes a 50 MB zip.
   experimental: { proxyClientMaxBodySize: "60mb" },
-  // CSP, HSTS, framing, referrer and permissions on every response (lib/server/security-headers.ts).
+  async redirects() {
+    return [{ source: "/r", destination: "/r/submissions", permanent: false }];
+  },
+  // CSP, HSTS, framing, referrer, permissions and robots headers on every response (lib/server/security-headers.ts).
   async headers() {
     const options = { isDev: process.env.NODE_ENV === "development", isPreview: process.env.VERCEL_ENV === "preview", supabaseUrl: process.env.SUPABASE_URL };
     return [{ source: "/:path*", headers: [...securityHeaders(options)] }];

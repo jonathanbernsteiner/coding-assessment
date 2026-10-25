@@ -2,7 +2,8 @@
 
 import { redirect } from "next/navigation";
 import { logError } from "../../../../lib/log.ts";
-import { LOGIN_PATH, REVIEWER_HOME } from "../../../../lib/server/reviewer-auth.ts";
+import { LOGIN_PATH } from "../../../../lib/server/reviewer-auth.ts";
+import { SUBMISSIONS_PATH } from "../../../../lib/submissions/params.ts";
 import { setLoginCodeCookie, setSessionCookie } from "../../../../lib/server/reviewer-session.ts";
 import { teamDeps } from "../../../../lib/server/team-context.ts";
 import { TEAM_MESSAGES, TeamError } from "../../../../lib/team/errors.ts";
@@ -33,5 +34,6 @@ export async function setPasswordAction(token: string, _previous: FormState, for
     redirect(LOGIN_PATH);
   }
   await setSessionCookie(done.login.cookie);
-  redirect(REVIEWER_HOME);
+  // Straight to where /r would send them: /r has no page, only a redirect (next.config.ts).
+  redirect(SUBMISSIONS_PATH);
 }

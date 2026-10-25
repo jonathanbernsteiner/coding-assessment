@@ -116,9 +116,9 @@ export async function renewRecoveryCodes(deps: TeamDeps, actor: Actor, password:
   return codes;
 }
 
-/** Ends every login of a member, the half done ones waiting for a code too. */
+/** Ends every login of a member, the half done ones waiting for a code too, and drops a login email change still waiting to be confirmed. */
 export async function endLogins(deps: TeamDeps, memberId: string): Promise<void> {
-  await Promise.all([deps.store.sessions.removeAllOf(memberId), deps.store.challenges.removeAllOf(memberId)]);
+  await Promise.all([deps.store.sessions.removeAllOf(memberId), deps.store.challenges.removeAllOf(memberId), deps.store.emailChanges.removeAllOf(memberId)]);
 }
 
 /** An owner turns a teammate's two-factor off (a lost phone): they log in with their password alone, then set it up again. Their logins end. */

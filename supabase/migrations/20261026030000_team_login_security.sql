@@ -1,5 +1,5 @@
--- Two-factor for team logins (lib/team/two-factor.ts, lib/team/storage/supabase-two-factor.ts).
--- Additive only: three new tables, nothing existing changes, so the code before this keeps running.
+-- Two-factor for team logins (lib/team/two-factor.ts, lib/team/storage/supabase-two-factor.ts) and
+-- confirmed login email changes (lib/team/email-change.ts). Additive only: four new tables, nothing existing changes, so the code before this keeps running.
 -- Like every table here, only the server reads or writes them, with the service role key: RLS on,
 -- no policies, no grants for anon or authenticated. Secrets are sealed or hashed before they arrive.
 
@@ -34,11 +34,23 @@ create table public.team_login_challenges (
 create index team_login_challenges_member_idx on public.team_login_challenges (member_id);
 create index team_login_challenges_expires_idx on public.team_login_challenges (expires_at);
 
+-- A login email change waiting for the new address to confirm it by link (lib/team/email-change.ts).
+-- Only the newest one per member exists; using it is a delete ... returning, so it works once.
+create table public.team_email_changes (
+  token_hash text primary key check (token_hash ~ '^[0-9a-f]{64}$'),
+  member_id uuid not null references public.team_members (id) on delete cascade,
+  new_email text not null check (new_email = lower(btrim(new_email)) and length(new_email) between 3 and 254),
+  created_at timestamptz not null default now(),
+  expires_at timestamptz not null
+);
+create index team_email_changes_member_idx on public.team_email_changes (member_id);
+
 alter table public.team_two_factor enable row level security;
 alter table public.team_recovery_codes enable row level security;
 alter table public.team_login_challenges enable row level security;
-revoke all on table public.team_two_factor, public.team_recovery_codes, public.team_login_challenges from anon, authenticated;
-grant select, insert, update, delete on table public.team_two_factor, public.team_recovery_codes, public.team_login_challenges to service_role;
+alter table public.team_email_changes enable row level security;
+revoke all on table public.team_two_factor, public.team_recovery_codes, public.team_login_challenges, public.team_email_changes from anon, authenticated;
+grant select, insert, update, delete on table public.team_two_factor, public.team_recovery_codes, public.team_login_challenges, public.team_email_changes to service_role;
 
 -- A safety net for tables added later: nothing created by this role in public is granted to the
 -- public API keys by default any more (Supabase grants anon and authenticated everything on new

@@ -3,6 +3,7 @@
  * logged in with their own password changes these; the shared break-glass login has no profile.
  */
 import type { TeamDeps } from "./deps.ts";
+import { type EmailChangeMail, type EmailChangeOutcome, requestEmailChange } from "./email-change.ts";
 import { TEAM_MESSAGES, TeamError } from "./errors.ts";
 import type { ProfileForm } from "./forms.ts";
 import { hashPassword } from "./password.ts";
@@ -10,7 +11,6 @@ import { weakPasswordProblem } from "./password-strength.ts";
 import { confirmPassword } from "./reauth.ts";
 import type { Actor, TeamMember } from "./schema.ts";
 import { startSession } from "./session.ts";
-import { MemberExistsError } from "./store.ts";
 import { endLogins } from "./two-factor.ts";
 import { joinName, type SplitName, splitName } from "./names.ts";
 
@@ -22,25 +22,24 @@ function ownMember(actor: Actor): TeamMember {
   return actor.member;
 }
 
+export interface SavedProfile {
+  readonly member: TeamMember;
+  /** Null when the email stayed; otherwise changed at once (sending off) or waiting for the new address to confirm. */
+  readonly emailChange: EmailChangeOutcome | null;
+}
+
 /**
- * Saves the Profile card: the name from first and last name, and the contact email (which is the
- * login email). A new email needs the current password: whoever holds the login email can reset the
- * password, so a borrowed session must not be able to move it.
+ * Saves the Profile card: the name from first and last name, and the contact email, which is the
+ * login email. A new email goes through lib/team/email-change.ts first (current password, every
+ * other login ended, confirmed by link while sending is on), so a refused one changes nothing.
  */
-export async function updateProfile(deps: TeamDeps, actor: Actor, form: ProfileForm, address: string): Promise<TeamMember> {
+export async function updateProfile(deps: TeamDeps, actor: Actor, form: ProfileForm, address: string, mail: EmailChangeMail): Promise<SavedProfile> {
   const member = ownMember(actor);
-  if (form.email !== member.email) {
-    if (form.currentPassword === undefined || form.currentPassword === "") throw new TeamError(TEAM_MESSAGES.emailNeedsPassword);
-    await confirmPassword(deps, member, form.currentPassword, address);
-  }
-  const changes = { name: joinName(form), email: form.email };
-  try {
-    if (!(await deps.store.members.update(member.id, changes))) throw new TeamError(TEAM_MESSAGES.notFound);
-  } catch (error: unknown) {
-    if (error instanceof MemberExistsError) throw new TeamError(TEAM_MESSAGES.duplicate(form.email));
-    throw error;
-  }
-  return { ...member, ...changes };
+  const emailChange = form.email === member.email ? null : await requestEmailChange(deps, actor, { newEmail: form.email, currentPassword: form.currentPassword, address }, mail);
+  const name = joinName(form);
+  if (!(await deps.store.members.update(member.id, { name }))) throw new TeamError(TEAM_MESSAGES.notFound);
+  const email = emailChange?.kind === "changed" ? emailChange.member.email : member.email;
+  return { member: { ...member, name, email }, emailChange };
 }
 
 export interface ChangedPassword {

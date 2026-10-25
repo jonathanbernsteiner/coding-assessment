@@ -1,6 +1,6 @@
 /**
  * The first gate in front of /r: a request without the login cookie never reaches a page or route
- * there, except the login, forgot password and setup pages; a change from another site never does. Only checks that the cookie is there (no store
+ * there, except the login, forgot password, setup and email confirmation pages; a change from another site never does. Only checks that the cookie is there (no store
  * lookup); every page, route and action under /r still checks the login itself.
  */
 import { type NextRequest, NextResponse } from "next/server";
@@ -11,8 +11,11 @@ const HTTP_UNAUTHORIZED = 401;
 const HTTP_FORBIDDEN = 403;
 const READ_METHODS = new Set(["GET", "HEAD"]);
 
+/** The confirmation link of a new login email (lib/team/email-change.ts); opened from the new mailbox, maybe logged out. */
+const EMAIL_CHANGE_PREFIX = "/r/email/";
+
 export function isOpenPath(pathname: string): boolean {
-  return pathname === LOGIN_PATH || pathname === FORGOT_PASSWORD_PATH || pathname.startsWith(`${SETUP_PATH}/`);
+  return pathname === LOGIN_PATH || pathname === FORGOT_PASSWORD_PATH || pathname.startsWith(`${SETUP_PATH}/`) || pathname.startsWith(EMAIL_CHANGE_PREFIX);
 }
 
 /**

@@ -1,9 +1,9 @@
-/** Two-factor in Postgres (team_two_factor, team_recovery_codes, team_login_challenges), service role only. */
+/** Two-factor in Postgres (team_two_factor, team_recovery_codes, team_login_challenges) and pending email changes (team_email_changes), service role only. */
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { z } from "zod";
 import { isUniqueViolation, supabaseError } from "../../storage/supabase/client.ts";
-import { storedLoginChallengeSchema, storedTwoFactorSchema } from "../schema.ts";
-import type { LoginChallengeStore, TwoFactorStore } from "../store.ts";
+import { storedEmailChangeSchema, storedLoginChallengeSchema, storedTwoFactorSchema } from "../schema.ts";
+import type { EmailChangeStore, LoginChallengeStore, TwoFactorStore } from "../store.ts";
 import { countOf, failIf, rowOf, rowsOf } from "./supabase-rows.ts";
 
 const isoOf = (value: string) => new Date(value).toISOString();
@@ -84,5 +84,31 @@ export function supabaseChallenges(client: SupabaseClient, table: string): Login
     },
     removeAllOf: async (memberId) => failIf("End two-factor logins of a member", (await client.from(table).delete().eq("member_id", memberId)).error),
     removeExpired: async (now) => failIf("Remove expired two-factor logins", (await client.from(table).delete().lte("expires_at", now.toISOString())).error),
+  };
+}
+
+const emailChangeRowSchema = z.object({ ...challengeRowSchema.shape, new_email: z.string() });
+
+function emailChangeOf(row: unknown) {
+  const r = emailChangeRowSchema.parse(row);
+  return storedEmailChangeSchema.parse({ tokenHash: r.token_hash, memberId: r.member_id, newEmail: r.new_email, createdAt: isoOf(r.created_at), expiresAt: isoOf(r.expires_at) });
+}
+
+export function supabaseEmailChanges(client: SupabaseClient, table: string): EmailChangeStore {
+  return {
+    async replace(change) {
+      const { tokenHash, memberId, newEmail, createdAt, expiresAt } = storedEmailChangeSchema.parse(change);
+      failIf("Drop older email changes", (await client.from(table).delete().eq("member_id", memberId)).error);
+      failIf("Store email change", (await client.from(table).insert({ token_hash: tokenHash, member_id: memberId, new_email: newEmail, created_at: createdAt, expires_at: expiresAt })).error);
+    },
+    async find(tokenHash) {
+      const row = rowOf("Read email change", await client.from(table).select("*").eq("token_hash", tokenHash).maybeSingle());
+      return row === null ? null : emailChangeOf(row);
+    },
+    async consume(tokenHash, now) {
+      const [row, ...others] = rowsOf("Use email change", await client.from(table).delete().eq("token_hash", tokenHash).gt("expires_at", now.toISOString()).select("*"));
+      return row !== undefined && others.length === 0 ? emailChangeOf(row) : null;
+    },
+    removeAllOf: async (memberId) => failIf("Drop email changes of a member", (await client.from(table).delete().eq("member_id", memberId)).error),
   };
 }

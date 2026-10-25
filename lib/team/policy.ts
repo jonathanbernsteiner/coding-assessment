@@ -19,3 +19,5 @@ export const RECOVERY_CODE_COUNT = 10;
 /** Wrong two-factor codes per member in CODE_WINDOW_HOURS: a stolen password still cannot guess its way past the app (10 a day, not 480). */
 export const MAX_CODE_FAILURES_PER_DAY = 10;
 export const CODE_WINDOW_HOURS = 24;
+/** How long the link that confirms a new login email works. */
+export const EMAIL_CHANGE_LINK_HOURS = 24;
