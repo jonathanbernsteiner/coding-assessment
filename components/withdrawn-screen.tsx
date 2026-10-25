@@ -1,9 +1,8 @@
-import { SUPPORT_EMAIL } from "../lib/assessment.ts";
 import { USER_MESSAGES } from "../lib/services/errors.ts";
 import { Notice } from "./notice.tsx";
 
-export function WithdrawnScreen({ replyTo }: { readonly replyTo: string | null }) {
-  const contact = replyTo ?? SUPPORT_EMAIL;
+/** What a withdrawn candidate's link shows: a sentence and whom to write to (Settings > Organisation, Candidate contact). */
+export function WithdrawnScreen({ contact }: { readonly contact: string }) {
   return (
     <Notice title={USER_MESSAGES.withdrawnTitle}>
       <p>{USER_MESSAGES.withdrawn}</p>

@@ -5,6 +5,7 @@ import { classNames } from "./class-names.ts";
 import { CheckIcon, ChevronDownIcon } from "./icons.tsx";
 import { nextFocusIndex } from "./menu-focus.ts";
 import { optionsOfChildren, optionStartingWith, type SelectOption, selectedOption } from "./select-options.ts";
+import { useAnchoredPosition } from "./use-anchored-position.ts";
 import { useDismiss } from "./use-dismiss.ts";
 
 /** What `onChange` gets: the shape of a native change event's target, so `event.target.value` keeps working. */
@@ -76,14 +77,12 @@ function OptionButton({ option, index, isSelected, onPick }: OptionButtonProps) 
   );
 }
 
-/**
- * A single choice: a trigger in the input look that opens a list in the menu look, never the system's popup.
- * Arrows move, Enter picks, Escape closes, letters jump; a hidden input carries the value for forms.
- */
 export function Select(props: SelectProps) {
   const { name = "", value, defaultValue, onChange, options: given, children, disabled = false, required, className, size = "md", submitOnChange = false, native = false, id } = props;
   const options = given ?? optionsOfChildren(children);
   const [isOpen, setOpen] = useState(false);
+  /** The trigger's width when the list opened: the list's least width. */
+  const [listWidth, setListWidth] = useState(0);
   const [ownValue, setOwnValue] = useState(defaultValue);
   const root = useRef<HTMLDivElement>(null);
   const list = useRef<HTMLDivElement>(null);
@@ -92,17 +91,25 @@ export function Select(props: SelectProps) {
   const listId = useId();
   const close = useCallback(() => setOpen(false), []);
   useDismiss(root, isOpen, close);
+  const position = useAnchoredPosition(isOpen, "bottom-start", trigger, list);
+  const isPlaced = position !== null;
 
   const current = selectedOption(options, value ?? ownValue);
   const currentIndex = current === null ? -1 : options.indexOf(current);
 
+  // Focus waits for the placement: the list is hidden for its first frame, and a hidden option takes no focus.
   useEffect(() => {
-    if (!isOpen) return;
+    if (!isPlaced) return;
     const items = optionItems(list.current);
     (items.find((item) => item.getAttribute("aria-selected") === "true") ?? items[0])?.focus();
-  }, [isOpen]);
+  }, [isPlaced]);
 
   if (native) return <NativeSelect {...props} name={name} options={options} />;
+
+  const toggle = (next: boolean) => {
+    if (next) setListWidth(trigger.current?.offsetWidth ?? 0);
+    setOpen(next);
+  };
 
   const pick = (next: string) => {
     setOpen(false);
@@ -121,7 +128,7 @@ export function Select(props: SelectProps) {
   const onTriggerKeyDown = (event: KeyboardEvent<HTMLButtonElement>) => {
     if (event.key === "ArrowDown" || event.key === "ArrowUp" || (event.key === "Enter" && !isOpen) || event.key === " ") {
       event.preventDefault();
-      setOpen(true);
+      toggle(true);
     }
   };
 
@@ -170,14 +177,22 @@ export function Select(props: SelectProps) {
         aria-controls={isOpen ? listId : undefined}
         aria-label={props["aria-label"]}
         disabled={disabled}
-        onClick={() => setOpen(!isOpen)}
+        onClick={() => toggle(!isOpen)}
         onKeyDown={onTriggerKeyDown}
       >
         <span className="ui-select-value">{current?.label ?? ""}</span>
         <ChevronDownIcon />
       </button>
       {isOpen ? (
-        <div id={listId} className="ui-select-list" role="listbox" aria-label={props["aria-label"]} ref={list} onKeyDown={onListKeyDown}>
+        <div
+          id={listId}
+          className="ui-select-list ui-menu-list--fixed"
+          role="listbox"
+          aria-label={props["aria-label"]}
+          ref={list}
+          onKeyDown={onListKeyDown}
+          style={{ minWidth: listWidth, ...(position ?? { visibility: "hidden" }) }}
+        >
           {options.map((option, index) => (
             <OptionButton key={option.value} option={option} index={index} isSelected={option.value === current?.value} onPick={pick} />
           ))}

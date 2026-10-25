@@ -1,14 +1,15 @@
-import { initialsOf, type Reviewer } from "../../lib/submissions/reviewers.ts";
+import type { Reviewer } from "../../lib/submissions/reviewers.ts";
+import { displayNameOf } from "../../lib/team/display-name.ts";
 import { SUBMISSIONS_TEXT as TEXT } from "./texts.ts";
 
 const SHOWN_AVATARS = 3;
 const DASH = "—";
 
-/** One reviewer: a 24 px round avatar of initials, the full name on hover; screen readers get every name from the group's label. */
-function Avatar({ name }: { readonly name: string }) {
+/** One reviewer: a 24 px round avatar with their display name (the initials by default), the full name on hover; screen readers get every name from the group's label. */
+function Avatar({ reviewer }: { readonly reviewer: Reviewer }) {
   return (
-    <span className="submissions-avatar" data-tip={name} aria-hidden="true">
-      {initialsOf(name)}
+    <span className="submissions-avatar" data-tip={reviewer.name} aria-hidden="true">
+      {displayNameOf(reviewer)}
     </span>
   );
 }
@@ -28,7 +29,7 @@ export function ReviewersCell({ reviewers, className }: { readonly reviewers: re
     <td className={className}>
       <span className="submissions-reviewers" role="group" aria-label={TEXT.reviewedBy(names)}>
         {reviewers.slice(0, SHOWN_AVATARS).map((reviewer) => (
-          <Avatar key={reviewer.id} name={reviewer.name} />
+          <Avatar key={reviewer.id} reviewer={reviewer} />
         ))}
         {hidden.length > 0 ? (
           <span className="submissions-avatar is-more" data-tip={hidden.join(", ")} aria-hidden="true">

@@ -11,3 +11,14 @@
 .role-settings-status { padding-top: 12px; }
 .role-settings-note { color: var(--color-text-muted); font-size: 14px; line-height: 20px; }
 .role-settings-error { color: var(--color-danger); font-size: 14px; line-height: 20px; }
+
+.role-picker { position: relative; display: inline-flex; width: 100%; }
+.role-picker-trigger { width: 100%; }
+.role-picker .role-picker-panel { position: fixed; max-height: 360px; grid-template-rows: auto minmax(0, 1fr) auto; }
+.role-picker-options { display: grid; align-content: start; overflow-y: auto; padding: 4px 0; }
+.role-picker-options .ui-filter-option, .role-picker-options .ui-select-option { min-height: 36px; }
+.role-picker-add { color: var(--color-accent); }
+.role-picker-add .ui-icon { width: 16px; height: 16px; }
+.role-picker-empty { margin: 0; padding: 8px 12px; color: var(--color-text-muted); font-size: 14px; }
+.role-picker-count { color: var(--color-text-muted); font-size: 12px; line-height: 18px; align-self: center; }
+.ui-field--row .role-picker { width: 208px; }

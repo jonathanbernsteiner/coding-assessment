@@ -3,17 +3,17 @@
  * two ways in, the phases the form shows, and the PUT with progress. No React here.
  */
 import { z } from "zod";
-import { beginUploadAction, finishUploadAction } from "../../../app/r/challenges/new/actions.ts";
+import { beginUploadAction, finishUploadAction } from "../../../app/r/assessments/new/actions.ts";
 import { CHALLENGE_TEXT } from "./texts.ts";
 
-/** "server": the zip goes to /r/challenges/upload as multipart (local files). "direct": the browser PUTs it into storage. */
+/** "server": the zip goes to /r/assessments/upload as multipart (local files). "direct": the browser PUTs it into storage. */
 export type UploadMode = "server" | "direct";
 
 export type UploadPhase = { readonly kind: "uploading"; readonly percent: number } | { readonly kind: "checking" } | { readonly kind: "creating" };
 export type UploadOutcome = { readonly ok: true; readonly href: string } | { readonly ok: false; readonly message: string };
 
 const TEXT = CHALLENGE_TEXT.newPage;
-export const UPLOAD_PATH = "/r/challenges/upload";
+export const UPLOAD_PATH = "/r/assessments/upload";
 const PERCENT = 100;
 const HTTP_TOO_LARGE = 413;
 

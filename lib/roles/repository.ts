@@ -11,4 +11,6 @@ export interface RoleRepository {
    * expectedVersion (compare and set). False when someone saved first, or the id is taken already.
    */
   save(role: Role, expectedVersion: number | null): Promise<boolean>;
+  /** Removes the record only while its version still equals expectedVersion. False when someone saved first or it is gone. */
+  delete(id: string, expectedVersion: number): Promise<boolean>;
 }

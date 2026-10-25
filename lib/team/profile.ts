@@ -3,6 +3,7 @@
  * logged in with their own password changes these; the shared break-glass login has no profile.
  */
 import type { TeamDeps } from "./deps.ts";
+import { storedDisplayName } from "./display-name.ts";
 import { type EmailChangeMail, type EmailChangeOutcome, requestEmailChange } from "./email-change.ts";
 import { TEAM_MESSAGES, TeamError } from "./errors.ts";
 import type { ProfileForm } from "./forms.ts";
@@ -29,17 +30,19 @@ export interface SavedProfile {
 }
 
 /**
- * Saves the Profile card: the name from first and last name, and the contact email, which is the
- * login email. A new email goes through lib/team/email-change.ts first (current password, every
- * other login ended, confirmed by link while sending is on), so a refused one changes nothing.
+ * Saves the Profile card: the name from first and last name, the display name (null when empty or
+ * the same as the initials, so it follows the name) and the contact email, which is the login email.
+ * A new email goes through lib/team/email-change.ts first (current password, every other login
+ * ended, confirmed by link while sending is on), so a refused one changes nothing.
  */
 export async function updateProfile(deps: TeamDeps, actor: Actor, form: ProfileForm, address: string, mail: EmailChangeMail): Promise<SavedProfile> {
   const member = ownMember(actor);
   const emailChange = form.email === member.email ? null : await requestEmailChange(deps, actor, { newEmail: form.email, currentPassword: form.currentPassword, address }, mail);
   const name = joinName(form);
-  if (!(await deps.store.members.update(member.id, { name }))) throw new TeamError(TEAM_MESSAGES.notFound);
+  const changes = { name, displayName: storedDisplayName(form.displayName ?? "", name) };
+  if (!(await deps.store.members.update(member.id, changes))) throw new TeamError(TEAM_MESSAGES.notFound);
   const email = emailChange?.kind === "changed" ? emailChange.member.email : member.email;
-  return { member: { ...member, name, email }, emailChange };
+  return { member: { ...member, ...changes, email }, emailChange };
 }
 
 export interface ChangedPassword {

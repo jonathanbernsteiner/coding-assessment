@@ -10,12 +10,13 @@ import type { EmailChangeMail } from "../../../../lib/team/email-change.ts";
 export async function emailChangeMail(): Promise<EmailChangeMail> {
   const mail = mailSetup();
   const origin = await trustedRequestOrigin(loadConfig().appBaseUrl);
-  if (!mail.isReady) return { isMailReady: false, origin, send: async () => undefined };
-  const mailer = readyMailer(mail);
   const settings = await loadEmailSettings(settingsRepository());
+  if (!mail.isReady) return { isMailReady: false, origin, look: settings, send: async () => undefined };
+  const mailer = readyMailer(mail);
   return {
     isMailReady: true,
     origin,
+    look: settings,
     send: async (message) => {
       await mailer.send({ ...message, replyTo: settings.replyTo, fromName: settings.senderName });
     },
