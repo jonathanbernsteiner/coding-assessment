@@ -116,7 +116,7 @@
 /* Settings rows: label and hint left, the control right */
 .dx-settings-title { font-family: var(--font-sans); font-size: 24px; line-height: 32px; font-weight: 600; }
 .dx-settings-heading { font-family: var(--font-sans); font-size: 14px; line-height: 20px; font-weight: 600; padding: 24px 0 0; }
-.dx-settings-card { background: var(--color-surface); border: 1px solid var(--dx-card-border); border-radius: var(--dx-radius-surface); max-width: 672px; }
+.dx-settings-card { background: var(--color-surface); border: 0.5px solid var(--dx-card-border); border-radius: var(--dx-radius-surface); max-width: 672px; }
 .dx-settings-card--wide { max-width: none; }
 .dx-settings-rows { margin: 0; display: grid; }
 .dx-row { display: flex; align-items: center; justify-content: space-between; gap: 32px; min-height: 65px; padding: 12px 24px; border-bottom: 1px solid var(--color-border-soft); }
