@@ -1,3 +1,5 @@
+import type { Metadata } from "next";
+import { pageTitle } from "../../../../lib/admin/page-title.ts";
 import { NewChallengeForm } from "../../../../components/admin/challenges/new-challenge-form.tsx";
 import { CHALLENGE_TEXT } from "../../../../components/admin/challenges/texts.ts";
 import { PageTop } from "../../../../components/admin/page-top.tsx";
@@ -8,6 +10,8 @@ import { requireReviewer } from "../../../../lib/server/reviewer-session.ts";
 import "../challenges.css";
 
 export const dynamic = "force-dynamic";
+
+export const metadata: Metadata = { title: { absolute: pageTitle(CHALLENGE_TEXT.newPage.title, CHALLENGE_TEXT.title) } };
 
 export default async function NewChallengePage() {
   await requireReviewer(NEW_CHALLENGE_PATH);

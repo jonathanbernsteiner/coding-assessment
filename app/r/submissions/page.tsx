@@ -1,3 +1,5 @@
+import type { Metadata } from "next";
+import { SUBMISSIONS_TEXT } from "../../../components/submissions/texts.ts";
 import { SubmissionsView } from "../../../components/submissions/submissions-view.tsx";
 import { presentStatusOptions } from "../../../lib/admin/status-filter.ts";
 import { loadInviteSetup } from "../../../lib/server/invite-setup.ts";
@@ -10,6 +12,9 @@ import { everyReviewer } from "../../../lib/submissions/reviewers.ts";
 import "./submissions.css";
 
 export const dynamic = "force-dynamic";
+
+/** "Submissions · Coding Assessment" in the browser tab. */
+export const metadata: Metadata = { title: SUBMISSIONS_TEXT.title };
 
 interface SubmissionsPageProps {
   readonly searchParams: Promise<Record<string, string | string[] | undefined>>;

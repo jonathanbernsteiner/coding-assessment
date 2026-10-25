@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { InviteButton } from "../../../components/admin/invite/invite-button.tsx";
 import { RecentSubmissions } from "../../../components/admin/dashboard/recent-submissions.tsx";
 import { PageTop } from "../../../components/admin/page-top.tsx";
@@ -14,6 +15,8 @@ import { requireReviewer } from "../../../lib/server/reviewer-session.ts";
 import "./dashboard.css";
 
 export const dynamic = "force-dynamic";
+
+export const metadata: Metadata = { title: DASHBOARD_TEXT.title };
 
 export default async function DashboardPage() {
   const actor = await requireReviewer(DASHBOARD_PATH);

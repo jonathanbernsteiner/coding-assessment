@@ -1,3 +1,5 @@
+import type { Metadata } from "next";
+import { recordTitle } from "../../../../../lib/server/record-title.ts";
 import { notFound } from "next/navigation";
 import { PageTop } from "../../../../../components/admin/page-top.tsx";
 import { RoleSettingsForm } from "../../../../../components/admin/roles/role-settings-form.tsx";
@@ -11,6 +13,11 @@ import "../../../../../components/admin/roles/roles.css";
 import "../../roles.css";
 
 export const dynamic = "force-dynamic";
+
+export async function generateMetadata({ params }: RoleSettingsPageProps): Promise<Metadata> {
+  const { roleId } = await params;
+  return recordTitle(DASHBOARD_TEXT.roles, async () => (await reviewerStores().roles.find(roleId))?.title ?? null, ROLE_TEXT.settings);
+}
 
 interface RoleSettingsPageProps {
   readonly params: Promise<{ roleId: string }>;

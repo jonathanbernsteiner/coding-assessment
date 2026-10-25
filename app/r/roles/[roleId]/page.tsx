@@ -1,3 +1,6 @@
+import type { Metadata } from "next";
+import { recordTitle } from "../../../../lib/server/record-title.ts";
+import { DASHBOARD_TEXT } from "../../../../components/admin/texts.ts";
 import { notFound } from "next/navigation";
 import { RoleBoard } from "../../../../components/admin/board/role-board.tsx";
 import { roleChallengeOptions } from "../../../../lib/admin/role-board.ts";
@@ -9,6 +12,12 @@ import { rolePageData } from "../../../../lib/server/role-page.ts";
 import "../roles.css";
 
 export const dynamic = "force-dynamic";
+
+/** "<role> · Roles · Coding Assessment" in the browser tab. */
+export async function generateMetadata({ params }: RolePageProps): Promise<Metadata> {
+  const { roleId } = await params;
+  return recordTitle(DASHBOARD_TEXT.roles, async () => (await reviewerStores().roles.find(roleId))?.title ?? null);
+}
 
 interface RolePageProps {
   readonly params: Promise<{ roleId: string }>;
