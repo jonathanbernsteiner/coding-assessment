@@ -4,24 +4,15 @@
  */
 import { randomInt } from "node:crypto";
 import { CHALLENGE_ID_PATTERN } from "./schema.ts";
+import { MAX_STARTER_ZIP_BYTES, README_NAME, STARTER_ZIP_MESSAGES } from "./starter-limits.ts";
 import { readZipEntries, type ZipEntry, ZipError } from "./zip.ts";
 
-export const MAX_STARTER_ZIP_BYTES = 50 * 1024 * 1024;
-export const README_NAME = "README.md";
+export { MAX_STARTER_ZIP_BYTES, README_NAME, STARTER_ZIP_MESSAGES };
 /** Folders and files a zip made on a laptop carries that must never land in a candidate's repo. */
 const SKIPPED_NAMES: ReadonlySet<string> = new Set(["__MACOSX", ".DS_Store", ".git", ".venv", "node_modules", "__pycache__", ".pytest_cache"]);
 const MAX_ID_LENGTH = 40;
 const SUFFIX_LENGTH = 5;
 
-export const STARTER_ZIP_MESSAGES = {
-  notZip: "Upload a .zip file.",
-  tooBig: "The zip is over 50 MB. Zip a smaller folder.",
-  empty: "The zip holds no files.",
-  noReadme: `The zip needs a ${README_NAME} at its root or one folder deep.`,
-  symlink: (name: string) => `${name} is a symbolic link. Zip the real files.`,
-  absolute: (name: string) => `${name} is an absolute path. Zip a folder, not the whole disk.`,
-  outside: (name: string) => `${name} points outside the folder.`,
-} as const;
 
 export class StarterZipError extends Error {
   name = "StarterZipError";

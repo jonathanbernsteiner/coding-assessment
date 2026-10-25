@@ -5,9 +5,9 @@ import type { Invite } from "../invite/schema.ts";
 import { inviteTokenSchema } from "../invite/schema.ts";
 import type { Deps } from "../services/deps.ts";
 import { syncInvite } from "../services/sync.ts";
-import { createStores } from "../storage/stores.ts";
 import { createSandboxGateway } from "../workspace-gateway.ts";
 import { notifyTeamAfterResponse } from "./notification-trigger.ts";
+import { requestStores } from "./request-stores.ts";
 
 export interface AppContext {
   readonly config: AppConfig;
@@ -17,7 +17,7 @@ export interface AppContext {
 /** Wires config, storage and the sandbox gateway for one request. Cheap: nothing here opens a connection. */
 export function appContext(): AppContext {
   const config = loadConfig();
-  const stores = createStores(config.storage);
+  const stores = requestStores();
   const deps: Deps = {
     ...stores,
     workspaces: createSandboxGateway({ snapshotIds: config.snapshotIds, starter: createStarterSource(stores.artifacts) }),

@@ -31,6 +31,10 @@
     "spike": "node --env-file=.env.local scripts/spike.ts",
     "snapshots": "node --env-file=.env.local scripts/prepare-snapshots.ts",
     "typecheck": "tsc --noEmit && tsc -p cli/tsconfig.json --noEmit",
+    "speed:session": "node --env-file-if-exists=.env.local scripts/speed/session.ts",
+    "speed:targets": "node --env-file-if-exists=.env.local scripts/speed/targets.ts",
+    "speed:bench": "node scripts/speed/bench.ts",
+    "speed:client-imports": "node scripts/speed/client-imports.ts"
   },
   "dependencies": {
     "@supabase/supabase-js": "2.117.3",

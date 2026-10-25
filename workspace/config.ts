@@ -67,19 +67,7 @@ export function starterAuthorOf(challenge: Pick<Challenge, "id" | "title">): { r
 }
 export const CANDIDATE_GIT_IDENTITY = { name: "Candidate", email: "candidate@workspace.invalid" } as const;
 
-export const PYTHON_VERSION = "3.12";
-export const AIDER_VERSION = "0.86.2";
-
-export const AI_CLIS = [
-  { bin: "claude", label: "Claude Code", install: "npm install -g --silent @anthropic-ai/claude-code" },
-  { bin: "codex", label: "Codex", install: "npm install -g --silent @openai/codex" },
-  { bin: "copilot", label: "GitHub Copilot", install: "npm install -g --silent @github/copilot" },
-  {
-    bin: "aider",
-    label: "Aider",
-    install: `uv tool install --quiet --python ${PYTHON_VERSION} aider-chat==${AIDER_VERSION}`,
-  },
-] as const;
+export { AI_CLIS, AIDER_VERSION, PYTHON_VERSION } from "./ai-clis.ts";
 
 /** Where the submission tarball is packed inside the sandbox before it is read out. */
 export const SUBMISSION_TARBALL_PATH = "/tmp/submission.tar.gz";

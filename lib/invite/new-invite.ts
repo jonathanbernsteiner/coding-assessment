@@ -1,10 +1,10 @@
-import { randomBytes } from "node:crypto";
 import type { Challenge } from "../challenges/schema.ts";
 import { inviteDeadline } from "./deadline.ts";
 import { INVITE_TOKEN_BYTES, type Invite, type NewInviteInput } from "./schema.ts";
 
 export function newInviteToken(): string {
-  return randomBytes(INVITE_TOKEN_BYTES).toString("hex");
+  // Web Crypto (Node and browsers alike): node:crypto here would land in every client bundle that imports the board.
+  return Array.from(globalThis.crypto.getRandomValues(new Uint8Array(INVITE_TOKEN_BYTES)), (byte) => byte.toString(16).padStart(2, "0")).join("");
 }
 
 /** A fresh invite: not started, deadline the challenge's deadlineDays out at 11:59 PM PT. */

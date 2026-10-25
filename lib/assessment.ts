@@ -1,4 +1,4 @@
-import { AI_CLIS } from "../workspace/config.ts";
+import { AI_CLIS } from "../workspace/ai-clis.ts";
 
 /** Who assigns every assessment; the challenge itself (title, clocks, questions) comes from challenges/<id>/. */
 export const COMPANY = "Coding Assessment";

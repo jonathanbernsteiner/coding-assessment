@@ -2,6 +2,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { z } from "zod";
 import type { ByteRange } from "../media-store.ts";
 import { DEFAULT_BUCKET, isMissingObject, supabaseError, type SupabaseOptions } from "./client.ts";
+import { storageFetch } from "./debug-fetch.ts";
 
 const LIST_PAGE_SIZE = 1_000;
 /** Storage removes at most this many objects per request. */
@@ -29,6 +30,12 @@ export interface Bucket {
   /** Writes the object, replacing what is stored under the path. */
   put(path: string, content: Buffer, contentType: string): Promise<void>;
   get(path: string): Promise<Buffer | null>;
+  /**
+   * The object in one round trip through the Storage API (get() signs a URL first, two round trips).
+   * For objects written once under their path: Storage caches an object for as long as its own
+   * Cache-Control says, and put() stores every object with max-age=0.
+   */
+  download(path: string): Promise<Buffer | null>;
   size(path: string): Promise<number | null>;
   /** Every object under `prefix`, at any depth, across all pages. */
   list(prefix: string): Promise<readonly StoredObject[]>;
@@ -80,7 +87,7 @@ export function createBucket(client: SupabaseClient, options: SupabaseOptions): 
   async function fetchObject(path: string, headers: Readonly<Record<string, string>>): Promise<Response | null> {
     const url = await signedUrl(path, READ_URL_SECONDS);
     if (url === null) return null;
-    const response = await fetch(url, { headers: { ...headers }, cache: "no-store" });
+    const response = await storageFetch(url, { headers: { ...headers }, cache: "no-store" });
     if (response.ok) return response;
     if (await isGoneResponse(response)) return null;
     throw new Error(`Read ${path} from bucket ${name}: HTTP ${response.status}`);
@@ -95,6 +102,13 @@ export function createBucket(client: SupabaseClient, options: SupabaseOptions): 
     async get(path) {
       const response = await fetchObject(path, {});
       return response === null ? null : Buffer.from(await response.arrayBuffer());
+    },
+
+    async download(path) {
+      const { data, error } = await files().download(path);
+      if (error !== null && isMissingObject(error)) return null;
+      if (error !== null) throw supabaseError(`Download ${path} from bucket ${name}`, error);
+      return Buffer.from(await data.arrayBuffer());
     },
 
     async size(path) {

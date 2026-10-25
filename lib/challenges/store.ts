@@ -24,6 +24,7 @@ export interface ChallengeCatalog {
   create(challenge: Challenge): Promise<boolean>;
   /** Replaces the record while its version still equals expectedVersion. False when someone saved first. */
   save(next: Challenge, expectedVersion: number): Promise<boolean>;
+  /** Removes a record for good (tests; the app archives). */
   delete(id: string): Promise<void>;
 }
 
@@ -44,9 +45,17 @@ export function createChallengeCatalog(repo: ChallengeRepository): ChallengeCata
     if (found === null) throw new UnknownChallengeError(`Unknown challenge "${id}"`);
     return found;
   }
+  /** One read for everything; a registered id with no row yet (a fresh store) is seeded on the way. */
   async function list(): Promise<readonly Challenge[]> {
-    const registered = await Promise.all(REGISTERED_CHALLENGE_IDS.map(get));
-    const uploaded = (await repo.list()).filter((challenge) => !isKnownChallenge(challenge.id)).toSorted(byNewest);
+    const stored = await repo.list();
+    const storedIds = new Set(stored.map((challenge) => challenge.id));
+    const seeded = await Promise.all(REGISTERED_CHALLENGE_IDS.filter((id) => !storedIds.has(id)).map(get));
+    const byId = new Map([...stored, ...seeded].map((challenge) => [challenge.id, challenge]));
+    const registered = REGISTERED_CHALLENGE_IDS.flatMap((id) => {
+      const challenge = byId.get(id);
+      return challenge === undefined ? [] : [challenge];
+    });
+    const uploaded = stored.filter((challenge) => !isKnownChallenge(challenge.id)).toSorted(byNewest);
     return [...registered, ...uploaded];
   }
   return {

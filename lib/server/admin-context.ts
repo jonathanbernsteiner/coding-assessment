@@ -5,8 +5,8 @@ import { createMailer } from "../mail/create-mailer.ts";
 import { mailSetup, type MailSetup } from "../mail/setup.ts";
 import { createSettingsRepository } from "../settings/store.ts";
 import type { EventRepository } from "../storage/event-repository.ts";
-import { createStores } from "../storage/stores.ts";
 import type { VerdictRepository } from "../storage/verdict-repository.ts";
+import { requestStores } from "./request-stores.ts";
 
 export interface AdminContext {
   readonly config: AppConfig;
@@ -24,7 +24,7 @@ export function adminContext(actor: Actor | null = null): AdminContext {
   const config = loadConfig();
   const mail = mailSetup();
   const mailer = createMailer(mail);
-  const { invites, transcripts, verdicts, events, challenges, roles } = createStores(config.storage, actor);
+  const { invites, transcripts, verdicts, events, challenges, roles } = requestStores(actor);
   const settings = createSettingsRepository(config.storage);
   return { config, mail, deps: { invites, challenges, roles, transcripts, mailer, settings, now: () => new Date() }, verdicts, events };
 }
