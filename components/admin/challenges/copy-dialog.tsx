@@ -20,7 +20,7 @@ interface CopyDialogProps {
   readonly onClose: () => void;
 }
 
-/** Copy to role: the role it should also serve and the copy's title, then the copy's Setup tab. */
+/** Copy to role: the role it should also serve and the copy's title; the list then shows the copy's card and a toast says where it went (a toast before a page change would be gone before the next page shows). */
 export function CopyDialog({ id, title, roles, onClose }: CopyDialogProps) {
   const router = useRouter();
   const [role, setRole] = useState(roles[0] ?? "");
@@ -39,8 +39,9 @@ export function CopyDialog({ id, title, roles, onClose }: CopyDialogProps) {
       setError(null);
       const result = await copyChallengeAction(id, { roleTitle: role, title: name });
       if (!result.ok) return setError(result.message);
-      showToast({ title: TEXT.toast, detail: TEXT.toastDetail(role) });
-      router.push(result.href);
+      showToast({ title: TEXT.toast, detail: TEXT.toastDetail(name.trim(), role) });
+      onClose();
+      router.refresh();
     });
   };
   return (
