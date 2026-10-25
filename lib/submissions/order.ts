@@ -7,6 +7,8 @@ import type { SubmissionListRow } from "./row.ts";
 type Compare = (a: SubmissionListRow, b: SubmissionListRow) => number;
 
 const oldestFirst: Compare = (a, b) => Date.parse(a.activityAt) - Date.parse(b.activityAt);
+/** The last word on a tie, so the order never depends on how the store listed the rows (the review's previous / next read the same order on every load). */
+const byId: Compare = (a, b) => a.reviewId.localeCompare(b.reviewId);
 const submittedOldestFirst: Compare = (a, b) => Date.parse(a.submittedAt ?? "") - Date.parse(b.submittedAt ?? "");
 const notSubmittedLast: Compare = (a, b) => Number(a.submittedAt === null) - Number(b.submittedAt === null);
 /** Statuses in the chips' order (Not started, In progress, Review pending, Reviewed, Expired); decisions Pending, Advance, Reject. */
@@ -20,6 +22,6 @@ const ASCENDING: Readonly<Record<SortColumn, Compare>> = { submitted: submittedO
 export function orderOf(column: SortColumn, direction: SortDirection): Compare {
   const primary = ASCENDING[column];
   const sign = direction === "asc" ? 1 : -1;
-  if (column === "submitted") return (a, b) => notSubmittedLast(a, b) || sign * (primary(a, b) || 0) || oldestFirst(b, a);
-  return (a, b) => sign * primary(a, b) || oldestFirst(b, a);
+  if (column === "submitted") return (a, b) => notSubmittedLast(a, b) || sign * (primary(a, b) || 0) || oldestFirst(b, a) || byId(a, b);
+  return (a, b) => sign * primary(a, b) || oldestFirst(b, a) || byId(a, b);
 }

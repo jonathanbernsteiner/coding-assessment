@@ -19,8 +19,10 @@ export interface WalkEntry {
 }
 
 export interface ReviewWalk {
-  /** Every candidate of the list with a review, in the list's order (the switcher lists the others). */
+  /** Every candidate of the list whose review opens, in the list's order (the switcher lists the others). */
   readonly entries: readonly WalkEntry[];
+  /** Every row of the list, the ones that never started (no review to open) included. */
+  readonly listTotal: number;
   /** 1-based; null when the open candidate is not in the list. */
   readonly position: number | null;
   readonly total: number;
@@ -50,19 +52,28 @@ export function listContextOf(rawFrom: unknown, rawBack: unknown = undefined): L
   return { from, back, query, closeHref: back ?? listHref };
 }
 
-function walkOf(rows: readonly SubmissionListRow[], currentReviewId: string, hrefOf: (reviewId: string) => string): ReviewWalk {
-  const entries = rows.filter((row) => row.reviewHref !== null).map((row) => ({ reviewId: row.reviewId, name: row.name, decision: row.decision, href: hrefOf(row.reviewId) }));
+function walkOf(rows: readonly SubmissionListRow[], currentReviewId: string, canOpen: (reviewId: string) => boolean, hrefOf: (reviewId: string) => string): ReviewWalk {
+  const entries = rows.filter((row) => row.reviewHref !== null && canOpen(row.reviewId)).map((row) => ({ reviewId: row.reviewId, name: row.name, decision: row.decision, href: hrefOf(row.reviewId) }));
   const index = entries.findIndex((entry) => entry.reviewId === currentReviewId);
-  if (index === -1) return { entries, position: null, total: entries.length, previous: null, next: null };
-  return { entries, position: index + 1, total: entries.length, previous: entries[index - 1] ?? null, next: entries[index + 1] ?? null };
+  const base = { entries, listTotal: rows.length, total: entries.length };
+  if (index === -1) return { ...base, position: null, previous: null, next: null };
+  return { ...base, position: index + 1, previous: entries[index - 1] ?? null, next: entries[index + 1] ?? null };
 }
 
 /**
- * The candidates before and after the open one in the list the reviewer came from. When the open one
- * is not in that list (its filters leave them out, or they came from elsewhere), the plain list is walked.
+ * The candidates before and after the open one in the list the reviewer came from, counting only the
+ * reviews that open (`canOpen`: the candidate started; a row that never started has nothing to show). When
+ * the open one is not in that list (its filters leave them out, or they came from elsewhere), the plain list is walked.
  */
-export function reviewWalk(rows: readonly SubmissionListRow[], context: ListContext, currentReviewId: string, now: Date, hrefOf: (reviewId: string, list: ReviewList) => string): ReviewWalk {
-  const inList = walkOf(matchingSubmissions(rows, context.query, now), currentReviewId, (reviewId) => hrefOf(reviewId, { from: context.from, back: context.back }));
+export function reviewWalk(
+  rows: readonly SubmissionListRow[],
+  context: ListContext,
+  currentReviewId: string,
+  now: Date,
+  hrefOf: (reviewId: string, list: ReviewList) => string,
+  canOpen: (reviewId: string) => boolean = () => true,
+): ReviewWalk {
+  const inList = walkOf(matchingSubmissions(rows, context.query, now), currentReviewId, canOpen, (reviewId) => hrefOf(reviewId, { from: context.from, back: context.back }));
   if (inList.position !== null) return inList;
-  return walkOf(matchingSubmissions(rows, DEFAULT_QUERY, now), currentReviewId, (reviewId) => hrefOf(reviewId, PLAIN_LIST));
+  return walkOf(matchingSubmissions(rows, DEFAULT_QUERY, now), currentReviewId, canOpen, (reviewId) => hrefOf(reviewId, PLAIN_LIST));
 }

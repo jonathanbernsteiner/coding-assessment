@@ -7,7 +7,7 @@ import { DEFAULT_DECISION, type DecisionKey } from "../decisions/schema.ts";
 import type { InviteEvent } from "../history/events.ts";
 import { hasStatus, type Invite } from "../invite/schema.ts";
 import { logError } from "../log.ts";
-import { reviewRepo, submittedTexts } from "../server/review-page.ts";
+import { reviewRepo, startedInvites, submittedTexts } from "../server/review-page.ts";
 import { loadSubmissionRows } from "../server/submissions-page.ts";
 import { teamDeps } from "../server/team-context.ts";
 import { displayNamesById } from "../team/display-name.ts";
@@ -62,7 +62,7 @@ const earliestBoot = (events: readonly InviteEvent[]) =>
 
 /** The head: quick reads only, so the name, status and panel show before the repo is opened. */
 export async function loadReviewHead(stores: Stores, invite: Invite, context: ListContext, hrefOf: (reviewId: string, list: ReviewList) => string, now: Date): Promise<ReviewHead> {
-  const [record, notes, events, challenge, decisions, rows, team] = await Promise.all([
+  const [record, notes, events, challenge, decisions, rows, team, started] = await Promise.all([
     stores.transcripts.get(invite.token),
     stores.verdicts.listByToken(invite.token),
     stores.events.listByToken(invite.token),
@@ -70,7 +70,10 @@ export async function loadReviewHead(stores: Stores, invite: Invite, context: Li
     decisionsByToken(stores.decisions),
     loadSubmissionRows(now),
     listTeam(teamDeps()),
+    // The reviews that open: the same memoised list findInviteByReviewId read.
+    startedInvites(stores),
   ]);
+  const openable = new Set(started.map((other) => reviewIdFor(other.token)));
   const isSubmitted = hasStatus(invite, "submitted");
   const isVideoMissing = !isSubmitted || invite.state.walkthrough?.status !== "submitted";
   return {
@@ -79,7 +82,7 @@ export async function loadReviewHead(stores: Stores, invite: Invite, context: Li
     events,
     challenge,
     decision: decisions.get(invite.token) ?? DEFAULT_DECISION,
-    walk: reviewWalk(rows, context, reviewIdFor(invite.token), now, hrefOf),
+    walk: reviewWalk(rows, context, reviewIdFor(invite.token), now, hrefOf, (reviewId) => openable.has(reviewId)),
     bootedAt: earliestBoot(events),
     answers: isSubmitted ? { ...walkthroughAnswers(invite, challenge.questions.length), isVideoMissing } : null,
     displayNames: displayNamesById(team),
