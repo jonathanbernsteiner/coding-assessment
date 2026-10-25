@@ -1,6 +1,7 @@
 import { basename, dirname } from "node:path";
 import type { Sandbox } from "@vercel/sandbox";
 import type { Challenge } from "../lib/challenges/schema.ts";
+import { COMMIT_LOG_FORMAT } from "../lib/review/commit-log.ts";
 import { readAiSessions } from "./ai-sessions.ts";
 import { repoDirOf, SUBMISSION_TARBALL_PATH, TARBALL_EXCLUDES } from "./config.ts";
 import { readNotesFrom } from "./read-notes.ts";
@@ -18,6 +19,8 @@ export interface CollectedWork {
   readonly gitLog: string;
   /** gzip tar of the repo folder (working tree and .git, without rebuildable folders). */
   readonly tarball: Buffer;
+  /** Each commit with its date and changed lines (lib/review/commit-log.ts); empty when git has no history. Since Oct 25. */
+  readonly commitLog?: string;
   /** gzip tar of the AI tools' session files (workspace/ai-sessions.ts); null when there are none. */
   readonly aiSessions: Buffer | null;
 }
@@ -29,6 +32,8 @@ export class WorkspaceGoneError extends Error {
 
 // A broken history must not block the rest of the submission, so git's error is kept as the log.
 const gitLogScript = (repoDir: string) => `git -C ${repoDir} log --oneline 2>&1 || true`;
+/** The review's Session timeline: per commit its hash, own date and subject, then its --numstat lines. */
+const commitLogScript = (repoDir: string) => `git -C ${repoDir} log --format='${COMMIT_LOG_FORMAT}' --numstat 2>/dev/null || true`;
 
 const tarScript = (repoDir: string) =>
   [
@@ -65,11 +70,13 @@ export async function collectWork(sandboxId: string, challenge: Pick<Challenge, 
     throw new WorkspaceGoneError(`Sandbox ${sandboxId} is ${status}, its files are gone`);
   }
   const repoDir = repoDirOf(challenge.id);
-  const [notes, gitLog, tarball, aiSessions] = await Promise.all([
+  const [notes, gitLog, tarball, aiSessions, commitLog] = await Promise.all([
     readNotesFrom(sandbox, challenge.id),
     runScript(sandbox, "Read git log", gitLogScript(repoDir)),
     readTarball(sandbox, repoDir),
     readAiSessions(sandbox, challenge.id),
+    // Only the timeline reads it: it never holds up a submit.
+    runScript(sandbox, "Read commit log", commitLogScript(repoDir)).catch(() => ""),
   ]);
-  return { notes, gitLog, tarball, aiSessions };
+  return { notes, gitLog, tarball, aiSessions, commitLog };
 }

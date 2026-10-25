@@ -1,31 +1,39 @@
-/** The verdicts as the review page lists them. Pure. */
+/** The reviewers' notes as the review page's Feedback panel lists them. Pure. */
 import type { Actor } from "../history/actor.ts";
-import { formatSubmitted } from "../walkthrough/submitted.ts";
+import { formatShortDateTime } from "../submissions/format.ts";
+import { initialsOf } from "../team/display-name.ts";
 import { canEdit } from "./rules.ts";
-import { VERDICT_LABELS, type Verdict, type VerdictDecision } from "./schema.ts";
+import { VERDICT_LABELS, type Verdict } from "./schema.ts";
 
-export interface VerdictView {
+export interface NoteView {
   readonly reviewerId: string;
   readonly name: string;
-  readonly decision: VerdictDecision;
-  readonly label: string;
-  readonly note: string;
-  /** When it was given or last changed: "Oct 23, 2026 at 2:45 PM PDT". */
+  /** What the round avatar shows: the member's display name ("JB"), else the initials of the name. */
+  readonly initials: string;
+  readonly text: string;
+  /** When it was written or last changed: "Oct 23, 2:45 PM PDT". */
   readonly when: string;
+  readonly at: string;
   readonly isEdited: boolean;
   /** The logged in reviewer's own: the one they can change. */
   readonly isMine: boolean;
+  /** "Yes" or "No" on a row saved before Oct 25, when the panel still asked for a verdict; null on a note. */
+  readonly earlierVerdict: string | null;
 }
 
-export function verdictViews(verdicts: readonly Verdict[], reviewer: Actor | null): readonly VerdictView[] {
-  return verdicts.map((verdict) => ({
-    reviewerId: verdict.reviewer.id,
-    name: verdict.reviewer.name,
-    decision: verdict.decision,
-    label: VERDICT_LABELS[verdict.decision],
-    note: verdict.note,
-    when: formatSubmitted(new Date(verdict.updatedAt)),
-    isEdited: verdict.updatedAt !== verdict.createdAt,
-    isMine: reviewer !== null && canEdit(verdict, reviewer),
+const newestFirst = (a: Verdict, b: Verdict) => Date.parse(b.updatedAt) - Date.parse(a.updatedAt);
+
+/** Every note, newest first; old verdict rows show as notes with their Yes or No beside them. `displayNames` by member id (lib/team/display-name.ts displayNamesById). */
+export function noteViews(notes: readonly Verdict[], reviewer: Actor | null, displayNames: ReadonlyMap<string, string> = new Map()): readonly NoteView[] {
+  return notes.toSorted(newestFirst).map((note) => ({
+    reviewerId: note.reviewer.id,
+    name: note.reviewer.name,
+    initials: displayNames.get(note.reviewer.id) ?? initialsOf(note.reviewer.name),
+    text: note.note,
+    when: formatShortDateTime(note.updatedAt),
+    at: note.updatedAt,
+    isEdited: note.updatedAt !== note.createdAt,
+    isMine: reviewer !== null && canEdit(note, reviewer),
+    earlierVerdict: note.decision === undefined ? null : VERDICT_LABELS[note.decision],
   }));
 }

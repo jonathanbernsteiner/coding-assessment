@@ -36,6 +36,8 @@ async function storeArtifacts(deps: Deps, token: string, work: CollectedWork): P
     deps.artifacts.put(token, ARTIFACT_NAMES.gitLog, Buffer.from(work.gitLog, "utf8")),
     deps.artifacts.put(token, ARTIFACT_NAMES.tarball, work.tarball),
     storeAiSessionsArchive(deps, token, work.aiSessions),
+    // The commit log has no field on the submission: the review reads it under its fixed key (artifactKeyOf); older submissions have none.
+    work.commitLog === undefined || work.commitLog.trim() === "" ? null : deps.artifacts.put(token, ARTIFACT_NAMES.commitLog, Buffer.from(work.commitLog, "utf8")),
   ]);
   return { notes, gitLog, tarball, aiSessions };
 }

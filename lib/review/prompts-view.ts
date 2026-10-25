@@ -6,10 +6,15 @@
 import { AI_TOOL_LABELS, AI_TOOLS, type AiPromptsRecord, type AiSession, type AiTool } from "../ai-prompts/schema.ts";
 import { formatShortDateTime } from "../submissions/format.ts";
 import { candidatePromptCount, candidatePromptsPerTool } from "./prompts-count.ts";
-import { NOT_YET, type SessionStat } from "./session-stats.ts";
 import { reviewPath } from "./tabs.ts";
 
 export const AI_PROMPTS_STAT_LABEL = "AI prompts";
+
+/** The summary card's AI prompts number (lib/review/stat-tiles.ts): the count and the tools under it. */
+export interface PromptsStat {
+  readonly value: string;
+  readonly sub: string | null;
+}
 const SEPARATOR = " · ";
 
 export type SessionPick = "all" | number;
@@ -74,9 +79,8 @@ export function sessionBreakText(index: number, startedAt: string | null): strin
   return startedAt === null ? sessionLabel(index) : `${sessionLabel(index)}${SEPARATOR}${formatShortDateTime(startedAt)}`;
 }
 
-/** The summary tile: the candidate's prompts over every tool with the tools under it; a dash when nothing was collected. */
-export function aiPromptsStat(record: Pick<AiPromptsRecord, "sessions"> | null): SessionStat {
-  if (record === null) return { label: AI_PROMPTS_STAT_LABEL, value: NOT_YET, detail: null };
+export function aiPromptsStat(record: Pick<AiPromptsRecord, "sessions"> | null): PromptsStat | null {
+  if (record === null) return null;
   const tools = candidatePromptsPerTool(record).map(({ tool }) => AI_TOOL_LABELS[tool]);
-  return { label: AI_PROMPTS_STAT_LABEL, value: String(candidatePromptCount(record)), detail: tools.length === 0 ? null : tools.join(", ") };
+  return { value: String(candidatePromptCount(record)), sub: tools.length === 0 ? null : tools.join(", ") };
 }

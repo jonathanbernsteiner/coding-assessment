@@ -1,5 +1,3 @@
-/** What the review page reads for one candidate, in one go. Server only. */
-import { switcherEntries, type SwitcherEntry } from "../admin/review-switcher.ts";
 import type { AiPromptsRecord } from "../ai-prompts/schema.ts";
 import { starterFilesOf } from "../challenges/starter-files.ts";
 import type { Challenge } from "../challenges/schema.ts";
@@ -7,34 +5,85 @@ import { createStarterSource } from "../challenges/starter-source.ts";
 import { decisionsByToken } from "../decisions/service.ts";
 import { DEFAULT_DECISION, type DecisionKey } from "../decisions/schema.ts";
 import type { InviteEvent } from "../history/events.ts";
-import type { Actor } from "../history/actor.ts";
 import { hasStatus, type Invite } from "../invite/schema.ts";
 import { logError } from "../log.ts";
-import { reviewRepo, startedInvites, submittedTexts } from "../server/review-page.ts";
-import type { Stores } from "../storage/stores.ts";
+import { reviewRepo, submittedTexts } from "../server/review-page.ts";
+import { loadSubmissionRows } from "../server/submissions-page.ts";
+import { teamDeps } from "../server/team-context.ts";
+import { displayNamesById } from "../team/display-name.ts";
+import { listTeam } from "../team/members.ts";
 import type { SubmittedRepo } from "../services/submitted-files.ts";
+import { ARTIFACT_NAMES, artifactKeyOf } from "../storage/artifact-store.ts";
+import type { Stores } from "../storage/stores.ts";
 import type { SubmittedFile } from "../submission/files.ts";
 import type { TranscriptRecord } from "../transcription/record.ts";
 import type { Verdict } from "../verdicts/schema.ts";
-import { commitsOf, filesTouched, walkthroughAnswers } from "./overview-stats.ts";
+import { parseCommitLog, type SessionCommit } from "./commit-log.ts";
+import { type ListContext, type ReviewWalk, reviewWalk } from "./list-context.ts";
+import type { ReviewList } from "./tabs.ts";
+import { type AnswerCount, commitCount, filesTouched, walkthroughAnswers } from "./overview-stats.ts";
+import { reviewIdFor } from "./identity.ts";
 
-export interface ReviewPageData {
+export interface ReviewHead {
   readonly record: TranscriptRecord | null;
-  readonly notes: string | null;
-  readonly gitLog: string | null;
-  /** The submitted repo for the Code tab and the files touched: its files, none, or unreadable with the reason. */
-  readonly repo: SubmittedRepo;
-  readonly verdicts: readonly Verdict[];
-  readonly reviewer: Actor | null;
+  /** The reviewers' notes (old verdict rows among them). */
+  readonly notes: readonly Verdict[];
   readonly events: readonly InviteEvent[];
   readonly challenge: Challenge;
   readonly decision: DecisionKey;
-  readonly others: readonly SwitcherEntry[];
-  readonly commits: number;
+  readonly walk: ReviewWalk;
+  /** When the workspace came up ("Assessment started"), from the history; null when not logged. */
+  readonly bootedAt: string | null;
+  /** Null until the walkthrough started. */
+  readonly answers: AnswerCount | null;
+  /** Each team member's avatar text by id (lib/team/display-name.ts): the notes' avatars. */
+  readonly displayNames: ReadonlyMap<string, string>;
+}
+
+export interface ReviewWork {
+  /** The candidate's NOTES.md. */
+  readonly notesFile: string | null;
+  readonly gitLog: string | null;
+  /** The session's commits with dates and changed lines; null for submissions before Oct 25 (no commit log stored). */
+  readonly commitLog: readonly SessionCommit[] | null;
+  /** The submitted repo for the Code tab and the files touched: its files, none, or unreadable with the reason. */
+  readonly repo: SubmittedRepo;
+  /** Null when the git log is missing or unreadable. */
+  readonly commits: number | null;
   readonly filesTouched: number | null;
-  readonly answers: { readonly answered: number; readonly total: number };
-  /** The AI conversations collected at submit (the AI Prompts tab and tile); null when none were collected. */
+  /** The AI conversations collected at submit (the AI Prompts tab, its number and the Session rows); null when none were collected. */
   readonly aiPrompts: AiPromptsRecord | null;
+}
+
+const earliestBoot = (events: readonly InviteEvent[]) =>
+  events
+    .filter((event) => event.type === "workspace_booted")
+    .map((event) => event.at)
+    .toSorted()[0] ?? null;
+
+/** The head: quick reads only, so the name, status and panel show before the repo is opened. */
+export async function loadReviewHead(stores: Stores, invite: Invite, context: ListContext, hrefOf: (reviewId: string, list: ReviewList) => string, now: Date): Promise<ReviewHead> {
+  const [record, notes, events, challenge, decisions, rows, team] = await Promise.all([
+    stores.transcripts.get(invite.token),
+    stores.verdicts.listByToken(invite.token),
+    stores.events.listByToken(invite.token),
+    stores.challenges.get(invite.challengeId),
+    decisionsByToken(stores.decisions),
+    loadSubmissionRows(now),
+    listTeam(teamDeps()),
+  ]);
+  const hasWalkthrough = hasStatus(invite, "submitted") && invite.state.walkthrough !== null;
+  return {
+    record,
+    notes,
+    events,
+    challenge,
+    decision: decisions.get(invite.token) ?? DEFAULT_DECISION,
+    walk: reviewWalk(rows, context, reviewIdFor(invite.token), now, hrefOf),
+    bootedAt: earliestBoot(events),
+    answers: hasWalkthrough ? walkthroughAnswers(invite, challenge.questions.length) : null,
+    displayNames: displayNamesById(team),
+  };
 }
 
 /** The starter files (the repo folder or the uploaded archive), or none when they cannot be read (every submitted file then counts as touched). */
@@ -47,40 +96,32 @@ async function starterOrNone(stores: Pick<Stores, "artifacts">, challenge: Chall
   }
 }
 
+/** The stored commit log; null when there is none (older submissions) or it cannot be read. */
+async function commitLogOf(stores: Pick<Stores, "artifacts">, invite: Invite): Promise<readonly SessionCommit[] | null> {
+  if (!hasStatus(invite, "submitted") || invite.state.submission === null) return null;
+  try {
+    const stored = await stores.artifacts.get(artifactKeyOf(invite.token, ARTIFACT_NAMES.commitLog));
+    return parseCommitLog(stored === null ? null : stored.toString("utf8"));
+  } catch (error: unknown) {
+    logError("Read the commit log for the review", error);
+    return null;
+  }
+}
+
 const filesOf = (repo: SubmittedRepo): readonly SubmittedFile[] | null => (repo.kind === "files" ? repo.files : null);
 
-/** Every tab reads the repo: the summary card's "Files touched" must read the same on all of them. */
-export async function loadReviewPage(stores: Stores, invite: Invite, reviewer: Actor | null): Promise<ReviewPageData> {
-  // The started invites were read to find this one (findInviteByReviewId); the switcher reads the same memoised list.
-  const [record, texts, repo, verdicts, events, challenge, started, decisions, aiPrompts] = await Promise.all([
-    stores.transcripts.get(invite.token),
-    submittedTexts(stores, invite),
-    reviewRepo(stores, invite),
-    stores.verdicts.listByToken(invite.token),
-    stores.events.listByToken(invite.token),
-    stores.challenges.get(invite.challengeId),
-    startedInvites(stores),
-    decisionsByToken(stores.decisions),
-    stores.aiPrompts.get(invite.token),
-  ]);
+/** The work: every tab reads the repo, so the summary's "Files touched" reads the same on all of them. */
+export async function loadReviewWork(stores: Stores, invite: Invite, challenge: Challenge): Promise<ReviewWork> {
+  const [texts, repo, commitLog, aiPrompts] = await Promise.all([submittedTexts(stores, invite), reviewRepo(stores, invite), commitLogOf(stores, invite), stores.aiPrompts.get(invite.token)]);
   const files = filesOf(repo);
-  const decision = decisions.get(invite.token) ?? DEFAULT_DECISION;
-  const submitted = started.filter((other) => hasStatus(other, "submitted"));
   const starter = files === null ? [] : await starterOrNone(stores, challenge);
   return {
-    record,
-    notes: texts.notes,
+    notesFile: texts.notes,
     gitLog: texts.gitLog,
+    commitLog,
     repo,
-    verdicts,
-    reviewer,
-    events,
-    challenge,
-    decision,
-    others: switcherEntries(submitted, decisions, invite.token),
-    commits: commitsOf(texts.gitLog).length,
+    commits: commitLog?.length ?? commitCount(texts.gitLog),
     filesTouched: hasStatus(invite, "submitted") ? filesTouched(files, starter) : null,
-    answers: walkthroughAnswers(invite, challenge.questions.length),
     aiPrompts,
   };
 }

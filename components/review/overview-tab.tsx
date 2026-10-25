@@ -1,27 +1,14 @@
-import type { VerdictView } from "../../lib/verdicts/view.ts";
 import { FileTextIcon } from "../admin/board/board-icons.tsx";
 import { Card } from "../admin/ui/card.tsx";
 import { MarkdownView } from "../markdown-view.tsx";
-import { VerdictsCard } from "../verdicts/verdicts-card.tsx";
 import { REVIEW_TEXT } from "./texts.ts";
 
-interface OverviewTabProps {
-  readonly notes: string | null;
-  readonly verdicts: readonly VerdictView[];
-}
-
-function Notes({ notes }: { readonly notes: string | null }) {
-  if (notes === null || notes.trim() === "") return <p className="dx-muted">{REVIEW_TEXT.noNotes}</p>;
-  return <MarkdownView text={notes} />;
-}
-
-export function OverviewTab({ notes, verdicts }: OverviewTabProps) {
+export function OverviewTab({ notesFile }: { readonly notesFile: string | null }) {
   return (
     <div className="overview">
-      <Card title={REVIEW_TEXT.notes} icon={<FileTextIcon />} label={REVIEW_TEXT.notes} className="review-notes">
-        <Notes notes={notes} />
+      <Card title={REVIEW_TEXT.notesFile} icon={<FileTextIcon />} label={REVIEW_TEXT.notesFile} className="review-notes">
+        {notesFile === null || notesFile.trim() === "" ? <p className="dx-muted">{REVIEW_TEXT.noNotesFile}</p> : <MarkdownView text={notesFile} />}
       </Card>
-      <VerdictsCard views={verdicts} />
     </div>
   );
 }

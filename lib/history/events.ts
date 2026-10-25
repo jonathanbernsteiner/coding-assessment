@@ -6,7 +6,7 @@
 import { z } from "zod";
 import { DECISIONS } from "../decisions/schema.ts";
 import { inviteTokenSchema, MAX_EXTENSION_DAYS, MAX_EXTENSION_REASON_LENGTH, MAX_REOPEN_REASON_LENGTH, MAX_WITHDRAW_REASON_LENGTH, MIN_EXTENSION_DAYS, SUBMIT_REASONS } from "../invite/schema.ts";
-import { MAX_VERDICT_NOTE_LENGTH, VERDICT_DECISIONS } from "../verdicts/schema.ts";
+import { MAX_NOTE_LENGTH, VERDICT_DECISIONS } from "../verdicts/schema.ts";
 import { actorSchema } from "./actor.ts";
 
 const MAX_KEY_LENGTH = 300;
@@ -53,19 +53,20 @@ export const inviteEventSchema = z.discriminatedUnion("type", [
   plain("walkthrough_started"),
   plain("walkthrough_finished"),
   plain("transcribed"),
+  /** A reviewer's note saved (lib/verdicts); events from an older version also carry the Yes or No given then. */
   z.object({
     ...base,
     type: z.literal("verdict"),
-    decision: z.enum(VERDICT_DECISIONS),
-    note: z.string().max(MAX_VERDICT_NOTE_LENGTH),
-    /** True when the reviewer changed a verdict they had given before. */
+    decision: z.enum(VERDICT_DECISIONS).optional(),
+    note: z.string().max(MAX_NOTE_LENGTH),
+    /** True when the reviewer changed a note they had written before. */
     isEdit: z.boolean(),
   }),
   /** The team's Pending / Advance / Reject on the submission (lib/decisions). */
   z.object({ ...base, type: z.literal("decision"), decision: z.enum(DECISIONS) }),
-  /** "Re-record walkthrough": the video step reopened until `until`. */
+  /** "Record the walkthrough again": the video step reopened until `until`. */
   z.object({ ...base, type: z.literal("walkthrough_reopened"), ...reopened }),
-  /** "Request missing video": the same window, with the incomplete-assessment email. */
+  /** "Ask for the missing video": the same window, with the incomplete-assessment email. */
   z.object({ ...base, type: z.literal("missing_video_requested"), ...reopened }),
   z.object({ ...base, type: z.literal("withdrawn"), reason: z.string().max(MAX_WITHDRAW_REASON_LENGTH) }),
   /** The invitation sent again from "Remind all". */
