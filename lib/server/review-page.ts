@@ -2,9 +2,8 @@
 import { loadConfig } from "../config.ts";
 import { hasStatus, type Invite, type InviteStatus } from "../invite/schema.ts";
 import { reviewIdFor } from "../review/identity.ts";
-import { loadSubmittedFiles } from "../services/submitted-files.ts";
+import { loadSubmittedRepo, type SubmittedRepo } from "../services/submitted-files.ts";
 import { createStores, type Stores } from "../storage/stores.ts";
-import type { SubmittedFile } from "../submission/files.ts";
 
 /** Storage for the reviewer pages. Cheap: nothing here opens a connection. */
 export function reviewerStores(): Stores {
@@ -38,7 +37,7 @@ export async function submittedTexts(stores: Pick<Stores, "artifacts">, invite: 
   return { notes, gitLog };
 }
 
-/** The submitted repo; null when the invite has none or its tarball cannot be read. */
-export async function reviewFiles(stores: Pick<Stores, "artifacts">, invite: Invite): Promise<readonly SubmittedFile[] | null> {
-  return hasStatus(invite, "submitted") ? loadSubmittedFiles(stores, invite) : null;
+/** The submitted repo: its files, none before a submit, or unreadable with the reason. */
+export async function reviewRepo(stores: Pick<Stores, "artifacts">, invite: Invite): Promise<SubmittedRepo> {
+  return hasStatus(invite, "submitted") ? loadSubmittedRepo(stores, invite) : { kind: "none" };
 }

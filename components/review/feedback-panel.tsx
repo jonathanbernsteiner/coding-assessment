@@ -37,7 +37,9 @@ export function FeedbackPanel({ reviewId, name, decision, verdicts, canGive, his
       </section>
       <section className="dx-panel-section" aria-label={REVIEW_TEXT.history}>
         <h3>{REVIEW_TEXT.history}</h3>
-        <CandidateHistory entries={history} />
+        <div className="review-history-box">
+          <CandidateHistory entries={history} />
+        </div>
       </section>
     </>
   );

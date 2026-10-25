@@ -3,7 +3,7 @@
  * members (once email sending is on) and the Slack webhook. A channel that is not set up is
  * skipped quietly; a failing one is logged. Never throws.
  */
-import { logError } from "../log.ts";
+import { logWarning } from "../log.ts";
 import { loadEmailSettings } from "../mail/email-settings.ts";
 import type { Mailer } from "../mail/mailer.ts";
 import type { SettingsRepository } from "../settings/repository.ts";
@@ -11,6 +11,8 @@ import { openSecret, SecretUnreadableError } from "../settings/secret-box.ts";
 import type { TeamEvent } from "./events.ts";
 import { type MessageOptions, slackText, teamEmail } from "./messages.ts";
 import { loadNotificationSettings, type NotificationSettings, SLACK_SECRET_PURPOSE } from "./settings.ts";
+import { recordDelivery } from "./delivery-log.ts";
+import { NotificationSendError } from "./errors.ts";
 import { NOTIFICATION_MESSAGES } from "./texts.ts";
 import { postToSlack } from "./slack.ts";
 
@@ -60,7 +62,7 @@ async function emailChannel(deps: NotifyDeps, settings: NotificationSettings, ev
   const sender = await loadEmailSettings(deps.settings);
   const sends = await Promise.allSettled(recipients.map((to) => mailer.send(teamEmail(event, to, sender, options))));
   const failures = sends.filter((send) => send.status === "rejected");
-  failures.forEach((failure) => logError("Notify the team by email", failure.reason));
+  failures.forEach((failure) => logWarning("Notify the team by email", failure.reason));
   return failures.length === 0 ? result("email", "sent", CHANNEL_TEXT.emailSent(sends.length)) : result("email", "failed", CHANNEL_TEXT.emailFailed);
 }
 
@@ -71,9 +73,19 @@ async function slackChannel(deps: NotifyDeps, settings: NotificationSettings, ev
     await postToSlack(openSecret(settings.slack.sealed, deps.secretKey, SLACK_SECRET_PURPOSE), slackText(event, options), deps.fetch);
     return result("slack", "sent", CHANNEL_TEXT.slackSent);
   } catch (error: unknown) {
-    logError("Notify the team on Slack", error);
-    return result("slack", "failed", error instanceof SecretUnreadableError ? CHANNEL_TEXT.slackUnreadable : CHANNEL_TEXT.slackFailed);
+    logWarning("Notify the team on Slack", error);
+    return result("slack", "failed", slackFailure(error));
   }
+}
+
+const NO_TEAM = /\b404\b.*no_team/;
+
+/** Slack's answer in words the settings page can show: never the webhook, never a stack. */
+function slackFailure(error: unknown): string {
+  if (error instanceof SecretUnreadableError) return CHANNEL_TEXT.slackUnreadable;
+  if (!(error instanceof NotificationSendError)) return CHANNEL_TEXT.slackFailed;
+  if (NO_TEAM.test(error.message)) return NOTIFICATION_MESSAGES.slackGone;
+  return NOTIFICATION_MESSAGES.slackRefused(error.message);
 }
 
 export interface DispatchOptions extends MessageOptions {
@@ -83,14 +95,20 @@ export interface DispatchOptions extends MessageOptions {
 
 const LIVE: DispatchOptions = { isTest: false, ignoreToggle: false };
 
-/** Sends one event to every channel set up. Empty when the event is turned off or the settings cannot be read. */
+/**
+ * Sends one event to every channel set up and records what each did for the settings page. Empty
+ * when the event is turned off or the settings cannot be read. Never throws: a candidate's request
+ * must not fail because Slack or email did.
+ */
 export async function dispatchTeamEvent(deps: NotifyDeps, event: TeamEvent, options: DispatchOptions = LIVE): Promise<readonly ChannelResult[]> {
   try {
     const settings = await loadNotificationSettings(deps.settings);
     if (!options.ignoreToggle && !settings.events[event.kind]) return [];
-    return await Promise.all([emailChannel(deps, settings, event, options), slackChannel(deps, settings, event, options)]);
+    const results = await Promise.all([emailChannel(deps, settings, event, options), slackChannel(deps, settings, event, options)]);
+    await recordDelivery(deps.settings, results, new Date(), options.isTest);
+    return results;
   } catch (error: unknown) {
-    logError(`Notify the team (${event.kind})`, error);
+    logWarning(`Notify the team (${event.kind})`, error);
     return [];
   }
 }
