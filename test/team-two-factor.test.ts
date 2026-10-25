@@ -173,3 +173,29 @@ describe("two-factor", () => {
     await expect(beginEnrolment(ctx.deps, { kind: "break-glass" })).rejects.toThrow(TEAM_MESSAGES.ownLoginOnly);
   });
 });
+
+describe("two-factor over a day", () => {
+  let ctx: TeamTestContext;
+  beforeEach(async () => {
+    ctx = await createTeamContext();
+  });
+  afterEach(() => ctx.cleanup());
+
+  it("stops taking codes after ten wrong ones in a day, also across 15 minute windows, until a day has passed", async () => {
+    const reviewer = await addActiveMember(ctx.deps, REVIEWER);
+    const { secret } = await beginEnrolment(ctx.deps, asMember(reviewer));
+    await confirmEnrolment(ctx.deps, asMember(reviewer), totpCode(secret, stepAt(ctx.clock.now())), ADDRESS);
+    const challenge = async () => {
+      const outcome = await logIn(ctx.deps, { email: REVIEWER.email, password: REVIEWER.password, address: ADDRESS });
+      return !outcome.ok && outcome.reason === "code-needed" ? outcome.challenge : "";
+    };
+    for (let round = 0; round < 2; round += 1) {
+      for (let attempt = 0; attempt < 5; attempt += 1) expect((await logInWithCode(ctx.deps, { challenge: await challenge(), code: "000000", address: ADDRESS })).ok).toBe(false);
+      ctx.clock.advance(16 * 60_000);
+    }
+    const right = { challenge: await challenge(), code: totpCode(secret, stepAt(ctx.clock.now())), address: ADDRESS };
+    expect(await logInWithCode(ctx.deps, right)).toEqual({ ok: false, reason: "code-locked" });
+    ctx.clock.advance(24 * 3_600_000);
+    expect((await logInWithCode(ctx.deps, { challenge: await challenge(), code: totpCode(secret, stepAt(ctx.clock.now())), address: ADDRESS })).ok).toBe(true);
+  });
+});

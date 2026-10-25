@@ -16,3 +16,6 @@ export const SELF_RESET_LINK_HOURS = 2;
 /** Between a matching password and the code from the app. */
 export const LOGIN_CODE_MINUTES = 5;
 export const RECOVERY_CODE_COUNT = 10;
+/** Wrong two-factor codes per member in CODE_WINDOW_HOURS: a stolen password still cannot guess its way past the app (10 a day, not 480). */
+export const MAX_CODE_FAILURES_PER_DAY = 10;
+export const CODE_WINDOW_HOURS = 24;

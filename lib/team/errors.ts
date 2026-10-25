@@ -21,6 +21,7 @@ export const TEAM_MESSAGES = {
   unexpected: "Something went wrong on our side. Please try again.",
   wrongCode: "That code doesn't match. Use the newest code from your authenticator app, or a recovery code.",
   codeExpired: "This login took too long. Enter your email and password again.",
+  codeLocked: "Too many wrong codes for this account today. Try again tomorrow, or ask an owner to reset your two-factor.",
   twoFactorUnavailable: "Two-factor can't be turned on here yet: the server has no SETTINGS_ENCRYPTION_KEY. Ask the person who runs the app.",
   twoFactorAlreadyOn: "Two-factor is already on. Turn it off first to set up a new app.",
   twoFactorNotStarted: "Start again: the setup expired or was finished in another tab.",

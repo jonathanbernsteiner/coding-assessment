@@ -7,7 +7,7 @@ import { breakGlassCookie, isBreakGlassOpen, isBreakGlassPassword } from "./brea
 import type { TeamDeps } from "./deps.ts";
 import { dummyHash, verifyPassword } from "./password.ts";
 import { LOGIN_CODE_MINUTES } from "./policy.ts";
-import { clearAccountFailures, isRateLimited, type LoginKeys, recordFailure } from "./rate-limit.ts";
+import { clearAccountFailures, clearCodeFailures, isCodeLocked, isRateLimited, type LoginKeys, recordCodeFailure, recordFailure } from "./rate-limit.ts";
 import type { TeamMember } from "./schema.ts";
 import { startSession } from "./session.ts";
 import { hashToken, isSecretToken, newSecretToken } from "./tokens.ts";
@@ -88,7 +88,7 @@ export interface CodeInput {
 
 export type CodeOutcome =
   | { readonly ok: true; readonly cookie: string; readonly factor: SecondFactor }
-  | { readonly ok: false; readonly reason: "expired" | "wrong-code" | "rate-limited" };
+  | { readonly ok: false; readonly reason: "expired" | "wrong-code" | "rate-limited" | "code-locked" };
 
 /** The code step: the challenge must be live, the code must match (a wrong one counts as a failed login), then the session starts. */
 export async function logInWithCode(deps: TeamDeps, input: CodeInput): Promise<CodeOutcome> {
@@ -100,13 +100,14 @@ export async function logInWithCode(deps: TeamDeps, input: CodeInput): Promise<C
   if (member === null || member.passwordHash === null) return { ok: false, reason: "expired" };
   const keys: LoginKeys = { email: member.email, address: input.address };
   if (await isRateLimited(deps, keys)) return { ok: false, reason: "rate-limited" };
+  if (await isCodeLocked(deps, member.id)) return { ok: false, reason: "code-locked" };
   const factor = await checkSecondFactor(deps, member.id, input.code);
   if (factor === null) {
-    await recordFailure(deps, keys);
+    await Promise.all([recordFailure(deps, keys), recordCodeFailure(deps, member.id)]);
     return { ok: false, reason: "wrong-code" };
   }
   if ((await deps.store.challenges.consume(tokenHash, deps.now())) === null) return { ok: false, reason: "expired" };
-  await clearAccountFailures(deps, member.email);
+  await Promise.all([clearAccountFailures(deps, member.email), clearCodeFailures(deps, member.id)]);
   return { ok: true, cookie: await finishLogin(deps, member), factor };
 }
 
