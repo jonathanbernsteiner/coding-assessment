@@ -1,6 +1,6 @@
 "use client";
 
-import { type KeyboardEvent, type PointerEvent, type RefObject, useCallback, useEffect, useState } from "react";
+import { type KeyboardEvent, type PointerEvent, type RefObject, useCallback, useEffect, useState, useSyncExternalStore } from "react";
 
 export const PANEL_MIN_WIDTH = 300;
 export const PANEL_MAX_WIDTH = 900;
@@ -12,6 +12,19 @@ const DRAG_THRESHOLD_PX = 3;
 /** One arrow key press on the edge. */
 const KEY_STEP_PX = 16;
 const VIEWPORT_FRACTION = 0.5;
+const COLLAPSE_BELOW_PX = 1280;
+const PHONE_QUERY = "(max-width: 900px)";
+
+function subscribePhone(onChange: () => void): () => void {
+  const query = window.matchMedia(PHONE_QUERY);
+  query.addEventListener("change", onChange);
+  return () => query.removeEventListener("change", onChange);
+}
+
+/** True on a phone-width window; false while rendering on the server. */
+export function useIsPhone(): boolean {
+  return useSyncExternalStore(subscribePhone, () => window.matchMedia(PHONE_QUERY).matches, () => false);
+}
 
 const maxWidth = () => Math.max(PANEL_MIN_WIDTH, Math.min(PANEL_MAX_WIDTH, Math.round(window.innerWidth * VIEWPORT_FRACTION)));
 export const clampWidth = (px: number, max: number = PANEL_MAX_WIDTH) => Math.round(Math.min(Math.max(px, PANEL_MIN_WIDTH), max));
@@ -36,9 +49,13 @@ function write(store: Store, key: string, value: string): void {
 }
 
 export interface ReviewPanel {
-  readonly isOpen: boolean;
+  /** Whether the panel shows: beside the page, or on a phone as the drawer. */
+  readonly isShown: boolean;
+  readonly isPhone: boolean;
   readonly width: number;
   readonly toggle: () => void;
+  /** Closes the phone drawer (its ×, the backdrop, Escape). */
+  readonly closeDrawer: () => void;
   readonly edge: {
     readonly onPointerDown: (event: PointerEvent<HTMLElement>) => void;
     readonly onKeyDown: (event: KeyboardEvent<HTMLElement>) => void;
@@ -46,24 +63,33 @@ export interface ReviewPanel {
 }
 
 /**
- * Open or closed (for the session, open by default) and how wide (kept). Dragging the panel's left edge
- * resizes it; a click on the edge closes it; the arrow keys resize it from the keyboard.
+ * Open or closed (for the session; open by default on a window of 1280 px or more) and how wide (kept).
+ * Dragging the panel's left edge resizes it; a click on the edge closes it; the arrow keys resize it
+ * from the keyboard. On a phone the panel is a drawer, closed until the topbar's toggle opens it.
  */
 export function useReviewPanel(frame: RefObject<HTMLElement | null>): ReviewPanel {
   const [isOpen, setOpen] = useState(true);
+  const [isDrawerOpen, setDrawerOpen] = useState(false);
   const [width, setWidth] = useState(PANEL_MIN_WIDTH);
+  const isPhone = useIsPhone();
   useEffect(() => {
-    setOpen(read("session", OPEN_KEY) !== "closed");
+    const chosen = read("session", OPEN_KEY);
+    setOpen(chosen === null ? window.innerWidth >= COLLAPSE_BELOW_PX : chosen !== "closed");
     const stored = Number(read("local", WIDTH_KEY));
     if (Number.isFinite(stored) && stored > 0) setWidth(clampWidth(stored));
   }, []);
 
   const toggle = useCallback(() => {
+    if (window.matchMedia(PHONE_QUERY).matches) {
+      setDrawerOpen((was) => !was);
+      return;
+    }
     setOpen((was) => {
       write("session", OPEN_KEY, was ? "closed" : "open");
       return !was;
     });
   }, []);
+  const closeDrawer = useCallback(() => setDrawerOpen(false), []);
 
   // The drag already wrote the value on the frame; the frame's own style prop takes over from the same value.
   const commit = useCallback((px: number) => {
@@ -119,5 +145,5 @@ export function useReviewPanel(frame: RefObject<HTMLElement | null>): ReviewPane
     [width, commit],
   );
 
-  return { isOpen, width, toggle, edge: { onPointerDown, onKeyDown } };
+  return { isShown: isPhone ? isDrawerOpen : isOpen, isPhone, width, toggle, closeDrawer, edge: { onPointerDown, onKeyDown } };
 }

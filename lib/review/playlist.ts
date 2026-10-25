@@ -58,6 +58,17 @@ export function clipSrc(reviewId: string, clip: MediaRef | null): string | null 
   return clip === null ? null : `/r/${reviewId}/media/${clip.key.split("/").at(-1)}?v=${clip.bytes}`;
 }
 
+/** A question the record has no answer for: the candidate never reached it. */
+function notReached(question: number): QuestionTranscript {
+  return { question, status: "not_answered", take: null, startMs: null, endMs: null, endReason: null, durationSeconds: null, clips: { screen: null, camera: null, audio: null }, text: "", segments: [], error: null, summary: null };
+}
+
+export function everyQuestion(answers: readonly QuestionTranscript[], total: number): readonly QuestionTranscript[] {
+  const byQuestion = new Map(answers.map((answer) => [answer.question, answer]));
+  const count = Math.max(total, ...answers.map((answer) => answer.question));
+  return Array.from({ length: count }, (_, index) => byQuestion.get(index + 1) ?? notReached(index + 1));
+}
+
 /** One clip per answer in question order; answers without a screen clip take no time on the timeline. */
 export function buildPlaylist({ reviewId, answers, questions, summaryOf, noteOf }: PlaylistSource): Playlist {
   const clips = answers.reduce<readonly PlaylistClip[]>((done, answer) => {

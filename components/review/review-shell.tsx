@@ -47,7 +47,16 @@ interface ReviewShellProps {
 
 export function ReviewShell({ name, path, closeHref, walk, children, panel }: ReviewShellProps) {
   const frame = useRef<HTMLDivElement>(null);
-  const { isOpen, width, toggle, edge } = useReviewPanel(frame);
+  const { isShown, isPhone, width, toggle, closeDrawer, edge } = useReviewPanel(frame);
+  useEffect(() => {
+    if (!isPhone || !isShown) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") closeDrawer();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [isPhone, isShown, closeDrawer]);
+  const toggleLabel = isShown ? REVIEW_TEXT.panelClose : REVIEW_TEXT.panelOpen;
   const breadcrumbs = [{ label: REVIEW_TEXT.submissions, href: closeHref }, { label: name, chip: <EntityChip icon={<UserIcon />}>{name}</EntityChip> }];
   const actions = (
     <>
@@ -57,19 +66,22 @@ export function ReviewShell({ name, path, closeHref, walk, children, panel }: Re
         <CloseIcon />
       </Link>
       <span className="review-topbar-divider" aria-hidden="true" />
-      <button type="button" className="dx-icon-button" aria-label={isOpen ? REVIEW_TEXT.panelClose : REVIEW_TEXT.panelOpen} title={isOpen ? REVIEW_TEXT.panelClose : REVIEW_TEXT.panelOpen} aria-pressed={isOpen} onClick={toggle}>
+      <button type="button" className="dx-icon-button review-panel-toggle" aria-label={toggleLabel} title={toggleLabel} aria-pressed={isShown} onClick={toggle}>
         <PanelRightIcon />
+        {/* On a phone the toggle names what it opens: the panel is a drawer there. */}
+        <span className="review-panel-toggle-label" aria-hidden="true">{REVIEW_TEXT.panelTitle}</span>
       </button>
     </>
   );
   const style = { [PANEL_WIDTH_VAR]: `${width}px` } as CSSProperties;
   return (
-    <div className="dx-page review" ref={frame} style={style} data-panel={isOpen ? "open" : "closed"}>
+    <div className="dx-page review" ref={frame} style={style} data-panel={isShown ? "open" : "closed"} data-drawer={isPhone && isShown ? "open" : undefined}>
       <div className="review-main">
         <PageHeader breadcrumbs={breadcrumbs} actions={actions} isCrumbHeading={false} />
         <div className="dx-body review-body">{children}</div>
       </div>
-      <aside className="review-panel" aria-label={REVIEW_TEXT.panelTitle} hidden={!isOpen}>
+      {isPhone && isShown ? <div className="review-panel-backdrop" aria-hidden="true" onClick={closeDrawer} /> : null}
+      <aside className="review-panel" aria-label={REVIEW_TEXT.panelTitle} hidden={!isShown}>
         <div
           className="review-panel-edge"
           role="separator"
@@ -85,6 +97,11 @@ export function ReviewShell({ name, path, closeHref, walk, children, panel }: Re
         />
         <header className="review-panel-head">
           <h2>{REVIEW_TEXT.panelTitle}</h2>
+          {isPhone ? (
+            <button type="button" className="dx-icon-button review-panel-close" aria-label={REVIEW_TEXT.panelClose} onClick={closeDrawer}>
+              <CloseIcon />
+            </button>
+          ) : null}
         </header>
         <div className="review-panel-body">{panel}</div>
       </aside>

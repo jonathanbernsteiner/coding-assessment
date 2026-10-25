@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { type FormEvent, useId, useLayoutEffect, useRef, useState, useTransition } from "react";
+import { type FormEvent, useEffect, useId, useLayoutEffect, useRef, useState, useTransition } from "react";
 import { type NoteResult, saveNoteAction } from "../../app/r/[reviewId]/note-actions.ts";
 import { MAX_NOTE_LENGTH } from "../../lib/verdicts/schema.ts";
 import type { NoteView } from "../../lib/verdicts/view.ts";
@@ -17,15 +17,31 @@ interface NoteBoxProps {
   readonly me: { readonly name: string; readonly initials: string };
 }
 
-/** Grows the box with its text (no drag grip: CSS resize is off). */
+function fitHeight(element: HTMLTextAreaElement): void {
+  // A hidden box (the closed phone drawer) has no height to measure; it is fitted once it shows.
+  if (element.clientWidth === 0) return;
+  element.style.height = "auto";
+  element.style.height = `${element.scrollHeight + element.offsetHeight - element.clientHeight}px`;
+}
+
+/** Grows the box with its text (no drag grip: CSS resize is off), also when it first shows or its width changes. */
 function useAutoGrow(text: string) {
   const box = useRef<HTMLTextAreaElement>(null);
   useLayoutEffect(() => {
+    if (box.current !== null) fitHeight(box.current);
+  }, [text]);
+  useEffect(() => {
     const element = box.current;
     if (element === null) return;
-    element.style.height = "auto";
-    element.style.height = `${element.scrollHeight + element.offsetHeight - element.clientHeight}px`;
-  }, [text]);
+    let width = element.clientWidth;
+    const observer = new ResizeObserver(() => {
+      if (element.clientWidth === width) return;
+      width = element.clientWidth;
+      fitHeight(element);
+    });
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, []);
   return box;
 }
 
