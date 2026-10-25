@@ -20,7 +20,7 @@ const nextConfig: NextConfig = {
   redirects: async () => [
     { source: "/r/challenges", destination: "/r/assessments", permanent: true },
     { source: "/r/challenges/:path*", destination: "/r/assessments/:path*", permanent: true },
-    { source: "/r", destination: "/r/submissions", permanent: false },
+    { source: "/r", destination: "/r/dashboard", permanent: false },
   ],
   // CSP, HSTS, framing, referrer, permissions and robots headers on every response (lib/server/security-headers.ts).
   async headers() {
