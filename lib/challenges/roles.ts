@@ -74,8 +74,8 @@ export function roleOfChallenge(challenge: Challenge, roles: readonly Role[] = R
   return role;
 }
 
-/** The chips under the role title: "Remote", "Full Time", "Engineering". */
-export const roleChipsOf = (role: Role): readonly string[] => [role.location, employmentTypeLabel(role.employmentType), role.team];
+/** The chips under the role title: every location ("Remote", "Munich"), "Full Time", "Engineering". */
+export const roleChipsOf = (role: Role): readonly string[] => [...role.locations, employmentTypeLabel(role.employmentType), role.team];
 
 /** The page of the default challenge's role: where the old invite page and the Invite shortcut lead. */
 export const defaultRolePath = () => rolePath(roleOfChallenge(seedOf(DEFAULT_CHALLENGE_ID)).id);

@@ -11,7 +11,8 @@ import { MapPinIcon, UserPlusIcon } from "./board-icons.tsx";
 
 export interface RoleHeaderView {
   readonly title: string;
-  readonly location: string;
+  /** Every place the role can be done from; one chip each. */
+  readonly locations: readonly string[];
   readonly employmentType: string;
   readonly team: string;
   readonly isOpen: boolean;
@@ -54,11 +55,13 @@ export function RoleHeader({ role, rolesHref, settingsHref, onInvite, onBulkUplo
   );
 }
 
-/** The role's facts as chips: location with a pin, employment type, team. */
+/** The role's facts as chips: each location with a pin, employment type, team. */
 export function RoleChips({ role }: { readonly role: RoleHeaderView }) {
   return (
     <span className="role-chips">
-      <Chip icon={<MapPinIcon />}>{role.location}</Chip>
+      {role.locations.map((place) => (
+        <Chip key={place} icon={<MapPinIcon />}>{place}</Chip>
+      ))}
       <Chip>{role.employmentType}</Chip>
       <Chip>{role.team}</Chip>
     </span>

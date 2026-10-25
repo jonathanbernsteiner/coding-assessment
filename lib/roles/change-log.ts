@@ -9,7 +9,7 @@ function fieldChanges(before: Role, after: Role): readonly string[] {
   return [
     ...(before.title === after.title ? [] : [`title ${arrow(before.title, after.title)}`]),
     ...(before.team === after.team ? [] : [`team ${arrow(before.team, after.team)}`]),
-    ...(before.location === after.location ? [] : [`location ${arrow(before.location, after.location)}`]),
+    ...(before.locations.join(", ") === after.locations.join(", ") ? [] : [`locations ${arrow(before.locations.join(", "), after.locations.join(", "))}`]),
     ...(before.employmentType === after.employmentType ? [] : [`employment type ${arrow(employmentTypeLabel(before.employmentType), employmentTypeLabel(after.employmentType))}`]),
     ...(before.isOpen === after.isOpen ? [] : [after.isOpen ? "reopened" : "marked as filled"]),
   ];
