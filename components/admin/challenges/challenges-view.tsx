@@ -1,6 +1,5 @@
 "use client";
 
-import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { type ChallengeCard as Card, matchesCardSearch, NEW_CHALLENGE_PATH } from "../../../lib/challenges/catalog.ts";
 import { PlusIcon } from "../board/board-icons.tsx";
@@ -35,7 +34,6 @@ function EmptyChallenges({ total, archivedCount, showsArchived, query, onShowArc
 }
 
 export function ChallengesView({ cards, roles }: { readonly cards: readonly Card[]; readonly roles: readonly string[] }) {
-  const router = useRouter();
   const [query, setQuery] = useState("");
   const [showsArchived, setShowsArchived] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -66,7 +64,7 @@ export function ChallengesView({ cards, roles }: { readonly cards: readonly Card
         ) : (
           <div className="challenge-grid">
             {shown.map((card) => (
-              <ChallengeCard key={card.id} card={card} roles={roles} onChanged={() => router.refresh()} onError={setError} />
+              <ChallengeCard key={card.id} card={card} roles={roles} onError={setError} />
             ))}
           </div>
         )}

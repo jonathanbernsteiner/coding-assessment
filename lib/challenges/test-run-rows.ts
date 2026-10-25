@@ -1,5 +1,6 @@
 /** The "Your runs" table of the Test runs tab (ref 27): one row per test run of the signed-in reviewer. Pure. */
 import { type BoardStatus, boardStatusOf } from "../admin/status.ts";
+import { candidatePath } from "../assessment.ts";
 import { formatDateTime } from "../format/dates.ts";
 import { hasStatus, type Invite } from "../invite/schema.ts";
 import { reviewIdFor } from "../review/identity.ts";
@@ -16,6 +17,10 @@ export interface TestRunRow {
   readonly dateLabel: string;
   /** The review page once the run started; null before. */
   readonly reportHref: string | null;
+  /** The run's candidate page while it can still be taken (not ended, not submitted): a closed tab is not a lost run. */
+  readonly openHref: string | null;
+  /** Ended from the table (End run): its link no longer works; the row and report stay. */
+  readonly isEnded: boolean;
 }
 
 /** "Oct 23, 2026, 2:02 PM PT" */
@@ -44,6 +49,8 @@ export function testRunRows(runs: readonly Invite[], records: readonly Transcrip
         date: formatRunDate(activity.at),
         dateLabel: activity.label,
         reportHref: hasStatus(invite, "invited") ? null : `/r/${reviewIdFor(invite.token)}`,
+        openHref: invite.withdrawn !== null || hasStatus(invite, "submitted") ? null : candidatePath(invite.token),
+        isEnded: invite.withdrawn !== null,
       };
     });
 }

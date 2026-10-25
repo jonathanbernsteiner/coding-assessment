@@ -47,8 +47,9 @@ export function BoardColumn({ column, viewAllHref, onRemindAll }: BoardColumnPro
           <CountPill>{column.cards.length}</CountPill>
         </h2>
         {onRemindAll === null ? null : (
-          <button type="button" className="board-column-remind" aria-label={BOARD_TEXT.remindAll} title={BOARD_TEXT.remindAll} onClick={onRemindAll}>
+          <button type="button" className="board-column-remind dx-link" onClick={onRemindAll}>
             <BellIcon />
+            {BOARD_TEXT.remindAll}
           </button>
         )}
         {viewAllHref === null ? null : (
