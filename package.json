@@ -30,6 +30,7 @@
     "test:e2e": "playwright test",
     "spike": "node --env-file=.env.local scripts/spike.ts",
     "snapshots": "node --env-file=.env.local scripts/prepare-snapshots.ts",
+    "challenges:seed-archive": "node --env-file=.env.local scripts/seed-starter-archive.ts",
     "typecheck": "tsc --noEmit && tsc -p cli/tsconfig.json --noEmit",
     "speed:session": "node --env-file-if-exists=.env.local scripts/speed/session.ts",
     "speed:targets": "node --env-file-if-exists=.env.local scripts/speed/targets.ts",
