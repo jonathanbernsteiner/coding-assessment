@@ -11,6 +11,14 @@ export const UploadIcon = () => (
   </Icon>
 );
 
+export const DownloadIcon = () => (
+  <Icon className={ICON_CLASS}>
+    <path d="M12 15V3" />
+    <path d="m7 10 5 5 5-5" />
+    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+  </Icon>
+);
+
 export const SendIcon = () => (
   <Icon className={ICON_CLASS}>
     <path d="M14.5 9.5 9 15" />
