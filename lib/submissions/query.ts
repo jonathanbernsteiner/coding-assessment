@@ -85,6 +85,8 @@ function withinRange(row: SubmissionListRow, range: DateRange, now: Date): boole
 /** Nothing ticked lets every value through. */
 const isTicked = <T extends string>(ticked: readonly T[], value: T) => ticked.length === 0 || ticked.includes(value);
 
+const hasTickedDecision = (row: SubmissionListRow, ticked: readonly string[]) => ticked.length === 0 || (row.hasSubmission && ticked.includes(row.decision));
+
 /** Nobody reviewed it yet: only a filter without reviewers lets it through. */
 const hasTickedReviewer = (row: SubmissionListRow, ticked: readonly string[]) => ticked.length === 0 || row.reviewers.some((reviewer) => ticked.includes(reviewer.id));
 
@@ -95,7 +97,7 @@ function matches(row: SubmissionListRow, query: SubmissionsQuery, now: Date, ign
     isTicked(query.challenge, row.challengeId) &&
     (query.role.length === 0 || (row.roleId !== null && query.role.includes(row.roleId))) &&
     matchesStatusFilter(row.status, ignoring === "status" ? [] : query.status) &&
-    isTicked(query.decision, row.decision) &&
+    hasTickedDecision(row, query.decision) &&
     hasTickedReviewer(row, query.reviewer) &&
     withinRange(row, query.date, now) &&
     (query.flag === null || ignoring === "flag" || hasFlag(row, query.flag, now))
