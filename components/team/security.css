@@ -9,9 +9,6 @@
 .team-auth-link:hover { color: inherit; }
 .team-auth-link:disabled { opacity: 0.6; cursor: default; }
 
-/* The two-factor row of the Security card: the label, then its state on the right */
-.security-row-state { margin-left: auto; color: var(--color-text-muted); font-size: var(--text-sm); }
-.security-row-note { color: var(--color-text-muted); font-size: var(--text-xs); margin: 0; padding: 0 var(--space-1); }
 
 /* Enrolment: the QR code beside the setup key */
 .two-factor-setup { display: grid; grid-template-columns: auto 1fr; gap: var(--space-4); align-items: center; }

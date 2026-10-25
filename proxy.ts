@@ -6,16 +6,16 @@
 import { type NextRequest, NextResponse } from "next/server";
 import { FORGOT_PASSWORD_PATH, LOGIN_PATH, loginPath, REVIEWER_COOKIE } from "./lib/server/reviewer-auth.ts";
 import { SETUP_PATH } from "./lib/team/paths.ts";
+/** The confirmation link of a new login email: opened from the new mailbox, maybe logged out. */
+import { EMAIL_CHANGE_PATH } from "./lib/team/auth-paths.ts";
 
 const HTTP_UNAUTHORIZED = 401;
 const HTTP_FORBIDDEN = 403;
 const READ_METHODS = new Set(["GET", "HEAD"]);
 
-/** The confirmation link of a new login email (lib/team/email-change.ts); opened from the new mailbox, maybe logged out. */
-const EMAIL_CHANGE_PREFIX = "/r/email/";
 
 export function isOpenPath(pathname: string): boolean {
-  return pathname === LOGIN_PATH || pathname === FORGOT_PASSWORD_PATH || pathname.startsWith(`${SETUP_PATH}/`) || pathname.startsWith(EMAIL_CHANGE_PREFIX);
+  return pathname === LOGIN_PATH || pathname === FORGOT_PASSWORD_PATH || pathname.startsWith(`${SETUP_PATH}/`) || pathname.startsWith(`${EMAIL_CHANGE_PATH}/`);
 }
 
 /**

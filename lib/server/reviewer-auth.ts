@@ -29,8 +29,13 @@ const NEXT_PATH_PATTERN = new RegExp(
   `^/r(?:/[0-9a-f]{24}|/invites|/submissions|/dashboard|/roles(?:/[a-z0-9-]{1,60}(?:/settings)?)?|/(?:assessments|challenges)(?:/new|/[a-z0-9-]{1,40})?|/settings(?:/(?:${SETTINGS_PAGES})|/emails/[a-z_]{1,40})?)?$`,
 );
 
+const REVIEW_SUBPATH = /^(\/r\/[0-9a-f]{24})\/(?:download|media\/[a-z0-9.-]{1,40})$/;
+
 export function safeNextPath(next: unknown): string {
-  return typeof next === "string" && NEXT_PATH_PATTERN.test(next) ? next : REVIEWER_HOME;
+  if (typeof next !== "string") return REVIEWER_HOME;
+  const review = REVIEW_SUBPATH.exec(next)?.[1];
+  if (review !== undefined) return review;
+  return NEXT_PATH_PATTERN.test(next) ? next : REVIEWER_HOME;
 }
 
 export function loginPath(next: string): string {
