@@ -8,7 +8,7 @@ export const BUFFER_MINUTES = 5;
 
 /**
  * A candidate sandbox stops itself after the challenge's time limit plus the buffer, whatever
- * happens. Hobby allows 45 min, which caps timeLimitMinutes (lib/challenges/schema.ts).
+ * happens. A Pro sandbox runs 5 hours at most, which caps timeLimitMinutes (lib/challenges/schema.ts).
  */
 export function sandboxTimeoutMsOf(challenge: Pick<Challenge, "timeLimitMinutes">): number {
   return (challenge.timeLimitMinutes + BUFFER_MINUTES) * MINUTE_MS;

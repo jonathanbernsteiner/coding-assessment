@@ -8,9 +8,12 @@ import { z } from "zod";
 export const CHALLENGE_ID_PATTERN = /^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/;
 const MAX_ID_LENGTH = 40;
 const MAX_LABEL_LENGTH = 80;
-/** A workspace sandbox lives the time limit plus 5 minutes, and Vercel Hobby stops sandboxes at 45. */
+/** A workspace sandbox lives the time limit plus 5 minutes, and a Vercel Pro sandbox runs 5 hours at most: 4 h 55 min (Oct 25; 40 min on Hobby before). */
 export const MIN_TIME_LIMIT_MINUTES = 1;
-export const MAX_TIME_LIMIT_MINUTES = 40;
+export const MAX_TIME_LIMIT_MINUTES = 295;
+export const MINUTES_PER_HOUR = 60;
+/** "4 h 55 min" */
+export const MAX_TIME_LIMIT_LABEL = `${Math.floor(MAX_TIME_LIMIT_MINUTES / MINUTES_PER_HOUR)} h ${MAX_TIME_LIMIT_MINUTES % MINUTES_PER_HOUR} min`;
 export const MIN_DEADLINE_DAYS = 1;
 export const MAX_DEADLINE_DAYS = 60;
 export const MIN_READ_SECONDS = 5;
@@ -31,7 +34,7 @@ const MAX_HINT_LENGTH = 900;
 const MAX_QUESTION_LENGTH = 2_000;
 
 export const CHALLENGE_FORM_MESSAGES = {
-  timeLimit: `Time limit is ${MIN_TIME_LIMIT_MINUTES} to ${MAX_TIME_LIMIT_MINUTES} minutes.`,
+  timeLimit: `Time limit is ${MIN_TIME_LIMIT_MINUTES} minute to ${MAX_TIME_LIMIT_LABEL}.`,
   deadline: `Submission deadline is ${MIN_DEADLINE_DAYS} to ${MAX_DEADLINE_DAYS} days after the invite.`,
   readSeconds: `Reading time is ${MIN_READ_SECONDS} to ${MAX_READ_SECONDS} seconds.`,
   answerSeconds: `Answer time is ${MIN_ANSWER_SECONDS} to ${MAX_ANSWER_SECONDS} seconds.`,

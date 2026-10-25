@@ -13,6 +13,7 @@ export class UploadError extends Error {
 export const UPLOAD_MESSAGES = {
   role: "Attach a role from the list.",
   fileName: "Upload a .zip file.",
+  titleTaken: (title: string) => `A challenge called "${title}" exists already. Enter another title.`,
   taken: "A challenge with this name was just created. Upload again.",
   missing: "The zip did not arrive in storage. Upload it again.",
   noDirect: "This server takes uploads through its own route, not straight into storage.",
@@ -20,12 +21,14 @@ export const UPLOAD_MESSAGES = {
 
 const FIRST_VERSION = 1;
 const MAX_FILE_NAME_LENGTH = 255;
+const MAX_TITLE_LENGTH = 80;
 const UPLOAD_ID_BYTES = 16;
 
 /** What the upload form sends, checked at the boundary. */
 export const uploadFieldsSchema = z.object({
   fileName: z.string(UPLOAD_MESSAGES.fileName).trim().min(1, UPLOAD_MESSAGES.fileName).max(MAX_FILE_NAME_LENGTH, UPLOAD_MESSAGES.fileName).regex(/\.zip$/i, UPLOAD_MESSAGES.fileName),
   roleTitle: z.string(UPLOAD_MESSAGES.role).refine((title) => ROLES.some((role) => role.title === title), UPLOAD_MESSAGES.role),
+  title: z.preprocess((value) => (typeof value === "string" ? value.trim() : ""), z.string().max(MAX_TITLE_LENGTH, `Keep the title under ${MAX_TITLE_LENGTH} characters.`)),
 });
 export type UploadFields = z.infer<typeof uploadFieldsSchema>;
 
@@ -40,7 +43,8 @@ export interface UploadDeps {
   readonly now: () => Date;
 }
 
-export interface UploadInput extends UploadFields {
+export interface UploadInput extends Omit<UploadFields, "title"> {
+  readonly title?: string;
   readonly zip: Buffer;
   /** Set when the zip already sits in storage under this upload id (direct upload): it is moved, not written again. */
   readonly uploadId?: string;
@@ -76,13 +80,19 @@ export function newChallengeRecord(id: string, title: string, roleTitle: string,
   });
 }
 
+export function isTitleTaken(title: string, challenges: readonly Pick<Challenge, "title">[]): boolean {
+  return challenges.some((challenge) => challenge.title.toLowerCase() === title.toLowerCase());
+}
+
 /** Checks the zip, stores it, creates the record. The archive is removed again when the record cannot be created. */
 export async function createChallengeFromUpload(deps: UploadDeps, input: UploadInput): Promise<Challenge> {
-  const fields = uploadFieldsSchema.parse({ fileName: input.fileName, roleTitle: input.roleTitle });
+  const fields = uploadFieldsSchema.parse({ fileName: input.fileName, roleTitle: input.roleTitle, title: input.title ?? "" });
   const checked = checkStarterZip(input.zip);
-  const taken = new Set((await deps.challenges.list()).map((challenge) => challenge.id));
-  const title = titleOf(checked.folderName, fields.fileName);
-  const id = freeIdFor(slugOf(checked.folderName ?? fields.fileName), (candidate) => taken.has(candidate));
+  const existing = await deps.challenges.list();
+  const taken = new Set(existing.map((challenge) => challenge.id));
+  const title = fields.title === "" ? titleOf(checked.folderName, fields.fileName) : fields.title;
+  if (isTitleTaken(title, existing)) throw new UploadError(UPLOAD_MESSAGES.titleTaken(title));
+  const id = freeIdFor(slugOf(fields.title === "" ? (checked.folderName ?? fields.fileName) : title), (candidate) => taken.has(candidate));
   const stored = input.uploadId === undefined ? await deps.artifacts.putStarter(id, input.zip) : await deps.artifacts.moveUploadToStarter(input.uploadId, id);
   const record = newChallengeRecord(id, title, fields.roleTitle, { key: stored.key, bytes: stored.bytes, root: checked.root }, deps.now());
   if (await deps.challenges.create(record)) return record;

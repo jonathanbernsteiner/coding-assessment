@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { type ChallengeCard as Card, matchesCardSearch, NEW_CHALLENGE_PATH } from "../../../lib/challenges/catalog.ts";
 import { PlusIcon } from "../board/board-icons.tsx";
+import { ToastHost } from "../candidate-actions/toast-host.tsx";
 import { PageTop } from "../page-top.tsx";
 import { Button, ButtonLink } from "../ui/button.tsx";
 import { EmptyState } from "../ui/empty-state.tsx";
@@ -14,6 +15,25 @@ import { ChallengeCard } from "./challenge-card.tsx";
 import { CHALLENGE_TEXT } from "./texts.ts";
 
 const TEXT = CHALLENGE_TEXT.list;
+
+interface EmptyProps {
+  readonly total: number;
+  readonly archivedCount: number;
+  readonly showsArchived: boolean;
+  readonly query: string;
+  readonly onShowArchived: () => void;
+}
+
+/** Why nothing is shown: no challenge yet, every one archived (with the way to see them), or the search matched nothing. */
+function EmptyChallenges({ total, archivedCount, showsArchived, query, onShowArchived }: EmptyProps) {
+  if (total === 0) return <EmptyState title={TEXT.none} text={TEXT.noneText} />;
+  if (!showsArchived && query.trim() === "" && archivedCount === total) {
+    return (
+      <EmptyState title={TEXT.allArchived} text={TEXT.allArchivedText} action={<Button variant="secondary" size="sm" onClick={onShowArchived}>{TEXT.showArchived}</Button>} />
+    );
+  }
+  return <EmptyState title={TEXT.empty} text={TEXT.emptyText} />;
+}
 
 /** The Challenges list (ref 24): crumb, search and "+" in the topbar, the cards; archived ones under "Show archived". */
 export function ChallengesView({ cards }: { readonly cards: readonly Card[] }) {
@@ -32,8 +52,8 @@ export function ChallengesView({ cards }: { readonly cards: readonly Card[] }) {
         current={CHALLENGE_TEXT.title}
         actions={
           <>
-            <Button variant="ghost" size="sm" icon={<SearchIcon />} aria-label={TEXT.searchToggle} aria-pressed={isSearching} onClick={() => setSearching(!isSearching)} />
-            <ButtonLink href={NEW_CHALLENGE_PATH} variant="primary" size="sm" icon={<PlusIcon />} aria-label={TEXT.add} />
+            <Button variant="ghost" size="sm" icon={<SearchIcon />} aria-label={TEXT.searchToggle} title={TEXT.searchToggle} aria-pressed={isSearching} onClick={() => setSearching(!isSearching)} />
+            <ButtonLink href={NEW_CHALLENGE_PATH} variant="primary" size="sm" icon={<PlusIcon />} aria-label={TEXT.add} title={TEXT.add} />
           </>
         }
       />
@@ -47,7 +67,7 @@ export function ChallengesView({ cards }: { readonly cards: readonly Card[] }) {
       <div className="dx-body challenges-page">
         {error === null ? null : <p className="error" role="alert">{error}</p>}
         {shown.length === 0 ? (
-          <EmptyState title={TEXT.empty} text={TEXT.emptyText} />
+          <EmptyChallenges total={cards.length} archivedCount={archivedCount} showsArchived={showsArchived} query={query} onShowArchived={() => setShowsArchived(true)} />
         ) : (
           <div className="challenge-grid">
             {shown.map((card) => (
@@ -56,6 +76,7 @@ export function ChallengesView({ cards }: { readonly cards: readonly Card[] }) {
           </div>
         )}
       </div>
+      <ToastHost />
     </div>
   );
 }

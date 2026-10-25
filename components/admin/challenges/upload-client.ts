@@ -47,11 +47,12 @@ export function putWithProgress(url: string, headers: Readonly<Record<string, st
 }
 
 /** The multipart route: the whole zip in one request, no progress beyond "Uploading…". */
-export async function uploadThroughServer(file: File, roleTitle: string, onPhase: (phase: UploadPhase) => void): Promise<UploadOutcome> {
+export async function uploadThroughServer(file: File, roleTitle: string, title: string, onPhase: (phase: UploadPhase) => void): Promise<UploadOutcome> {
   onPhase({ kind: "uploading", percent: 0 });
   const body = new FormData();
   body.set("file", file);
   body.set("role", roleTitle);
+  body.set("title", title);
   try {
     const response = await fetch(UPLOAD_PATH, { method: "POST", body });
     const parsed = responseSchema.safeParse(await response.json().catch(() => null));
@@ -63,8 +64,8 @@ export async function uploadThroughServer(file: File, roleTitle: string, onPhase
 }
 
 /** Direct: begin (sign), PUT with progress, finish (check and register). Every failure comes back as one sentence. */
-export async function uploadDirect(file: File, roleTitle: string, onPhase: (phase: UploadPhase) => void): Promise<UploadOutcome> {
-  const fields = { fileName: file.name, roleTitle };
+export async function uploadDirect(file: File, roleTitle: string, title: string, onPhase: (phase: UploadPhase) => void): Promise<UploadOutcome> {
+  const fields = { fileName: file.name, roleTitle, title };
   const begun = await beginUploadAction({ ...fields, bytes: file.size });
   if (!begun.ok) return begun;
   onPhase({ kind: "uploading", percent: 0 });
@@ -77,6 +78,6 @@ export async function uploadDirect(file: File, roleTitle: string, onPhase: (phas
   return finishUploadAction(begun.uploadId, fields);
 }
 
-export function uploadChallenge(mode: UploadMode, file: File, roleTitle: string, onPhase: (phase: UploadPhase) => void): Promise<UploadOutcome> {
-  return mode === "direct" ? uploadDirect(file, roleTitle, onPhase) : uploadThroughServer(file, roleTitle, onPhase);
+export function uploadChallenge(mode: UploadMode, file: File, roleTitle: string, title: string, onPhase: (phase: UploadPhase) => void): Promise<UploadOutcome> {
+  return mode === "direct" ? uploadDirect(file, roleTitle, title, onPhase) : uploadThroughServer(file, roleTitle, title, onPhase);
 }
