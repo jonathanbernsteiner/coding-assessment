@@ -1,6 +1,5 @@
 import type { ReactNode } from "react";
 import { COMPANY } from "../lib/assessment.ts";
-import { SmallScreenNote } from "./small-screen-note.tsx";
 
 const BRAND_MARK = "/brand/logo.svg";
 const BRAND_WORDMARK = "/brand/wordmark.svg";
@@ -15,10 +14,7 @@ export function CandidateFrame({ children }: { readonly children: ReactNode }) {
           <img className="brand-wordmark" src={BRAND_WORDMARK} alt="" />
         </span>
       </header>
-      <main className="page">
-        <SmallScreenNote />
-        {children}
-      </main>
+      <main className="page">{children}</main>
     </>
   );
 }

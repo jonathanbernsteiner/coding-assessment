@@ -1,4 +1,5 @@
 import { redirect } from "next/navigation";
+import { SmallScreenNote } from "../../../../components/small-screen-note.tsx";
 import { RecordRoom } from "../../../../components/walkthrough/record-room.tsx";
 import { donePath } from "../../../../lib/assessment.ts";
 import { challengeSetup } from "../../../../lib/challenges/clocks.ts";
@@ -42,6 +43,7 @@ export default async function RecordPage({ params }: RecordPageProps) {
 
   return (
     <div className="walkthrough-page">
+      <SmallScreenNote />
       <RecordRoom
         token={invite.token}
         files={files}

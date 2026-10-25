@@ -1,29 +1,24 @@
-"use client";
-
-import { Fragment, useRef } from "react";
-import { useScrollEdges } from "./use-scroll-edges.ts";
+import { Fragment } from "react";
 
 const WORD_SEPARATOR = " ";
+/** Words this long are a URL or the token: they may break inside, so a phone shows them whole. */
+const LONG_WORD_CHARS = 24;
 
 /**
- * The command word by word, each word unbreakable: a narrow box wraps only at the spaces (never
- * inside a flag such as `--ide` or the token), and a word wider than the box scrolls sideways in it,
- * with a fade at the edge that hides the rest (`data-more-start`, `data-more-end`). Selecting the
- * text gives the command back exactly, spaces included.
+ * The command word by word. Short words never break (never inside a flag such as `--ide`), so a
+ * narrow box wraps at the spaces; a long word (the URL, the token) breaks inside only when it is
+ * wider than the box on a line of its own.
+ * Selecting the text gives the command back exactly, spaces included.
  */
 export function CommandText({ command }: { readonly command: string }) {
-  const box = useRef<HTMLElement>(null);
-  const edges = useScrollEdges(box);
   return (
-    <div className="command-scroll" data-more-start={edges.hasMoreAtStart || undefined} data-more-end={edges.hasMoreAtEnd || undefined}>
-      <code className="command-text" ref={box}>
-        {command.split(WORD_SEPARATOR).map((word, index) => (
-          <Fragment key={index}>
-            {index === 0 ? null : WORD_SEPARATOR}
-            <span className="command-word">{word}</span>
-          </Fragment>
-        ))}
-      </code>
-    </div>
+    <code className="command-text">
+      {command.split(WORD_SEPARATOR).map((word, index) => (
+        <Fragment key={index}>
+          {index === 0 ? null : WORD_SEPARATOR}
+          <span className={word.length >= LONG_WORD_CHARS ? "command-word is-long" : "command-word"}>{word}</span>
+        </Fragment>
+      ))}
+    </code>
   );
 }
