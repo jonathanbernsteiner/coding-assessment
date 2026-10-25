@@ -1,6 +1,7 @@
 import type { ChallengeQuestion } from "../challenges/schema.ts";
 import { DECISION_LABELS, type DecisionKey } from "../decisions/schema.ts";
-import { DEADLINE_TIME_ZONE, formatDeadline } from "../invite/deadline.ts";
+import { formatDate, formatTime } from "../format/dates.ts";
+import { formatDeadline } from "../invite/deadline.ts";
 import { hasStatus, type Invite } from "../invite/schema.ts";
 import { commitsOf } from "../review/overview-stats.ts";
 import type { TranscriptRecord } from "../transcription/record.ts";
@@ -20,9 +21,9 @@ export interface TimelineEntry {
   readonly key: string;
   /** Null for a commit: the stored log has no times. */
   readonly at: string | null;
-  /** "Oct 6", shown on the first entry of a day. */
+  /** "Oct 6, 2026", shown on the first entry of a day. */
   readonly day: string | null;
-  /** "01:24 PM" */
+  /** "1:24 PM" */
   readonly clock: string | null;
   readonly isNewDay: boolean;
   readonly title: string;
@@ -90,9 +91,6 @@ export const TIMELINE_TEXT = {
 } as const;
 
 const MS_PER_SECOND = 1_000;
-const dayFormatter = new Intl.DateTimeFormat("en-US", { timeZone: DEADLINE_TIME_ZONE, month: "short", day: "numeric" });
-const clockFormatter = new Intl.DateTimeFormat("en-US", { timeZone: DEADLINE_TIME_ZONE, hour: "2-digit", minute: "2-digit", hour12: true });
-const pacificDay = (iso: string) => dayFormatter.format(new Date(iso));
 
 type Draft = Omit<TimelineEntry, "day" | "clock" | "isNewDay"> & { readonly group: TimelineGroupId };
 
@@ -207,8 +205,8 @@ function orderWork(entries: readonly Draft[]): readonly Draft[] {
 function withDays(entries: readonly Draft[]): readonly TimelineEntry[] {
   return entries.reduce<readonly TimelineEntry[]>((done, entry) => {
     const lastDay = done.findLast((previous) => previous.day !== null)?.day ?? null;
-    const day = entry.at === null ? null : pacificDay(entry.at);
-    const clock = entry.at === null ? null : clockFormatter.format(new Date(entry.at));
+    const day = entry.at === null ? null : formatDate(entry.at);
+    const clock = entry.at === null ? null : formatTime(entry.at);
     const { group: _group, ...rest } = entry;
     return [...done, { ...rest, day, clock, isNewDay: day !== null && day !== lastDay }];
   }, []);

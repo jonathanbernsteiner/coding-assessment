@@ -1,5 +1,6 @@
 import { dashboardPath } from "../../lib/dashboard/cards.ts";
-import { feedbackHref, formatSubmitted } from "../../lib/walkthrough/submitted.ts";
+import { formatDateAtTime } from "../../lib/format/dates.ts";
+import { feedbackHref } from "../../lib/walkthrough/submitted.ts";
 import { CheckIcon } from "../icons.tsx";
 import { DONE_TEXT } from "./done-screen.tsx";
 
@@ -16,7 +17,7 @@ export function SubmittedCard({ token, challengeTitle, submittedAt, contact }: S
     <section className="card">
       <p className="submitted-line">
         <CheckIcon />
-        <span>Submitted {formatSubmitted(submittedAt)}</span>
+        <span>Submitted {formatDateAtTime(submittedAt)}</span>
       </p>
       <div className="button-row">
         <a className="button" href={feedbackHref(challengeTitle, contact)}>{DONE_TEXT.feedback}</a>

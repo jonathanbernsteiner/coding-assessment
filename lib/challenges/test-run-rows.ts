@@ -1,6 +1,6 @@
 /** The "Your runs" table of the Test runs tab (ref 27): one row per test run of the signed-in reviewer. Pure. */
 import { type BoardStatus, boardStatusOf } from "../admin/status.ts";
-import { DEADLINE_TIME_ZONE } from "../invite/deadline.ts";
+import { formatDateTime } from "../format/dates.ts";
 import { hasStatus, type Invite } from "../invite/schema.ts";
 import { reviewIdFor } from "../review/identity.ts";
 import type { TranscriptRecord } from "../transcription/record.ts";
@@ -18,8 +18,8 @@ export interface TestRunRow {
   readonly reportHref: string | null;
 }
 
-const DATE_FORMAT = new Intl.DateTimeFormat("en-US", { timeZone: DEADLINE_TIME_ZONE, month: "short", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit" });
-export const formatRunDate = (iso: string) => DATE_FORMAT.format(new Date(iso));
+/** "Oct 23, 2026, 2:02 PM PT" */
+export const formatRunDate = (iso: string): string => formatDateTime(iso);
 
 export const RUN_DATE_LABELS = { submitted: "Submitted", started: "Started", created: "Created" } as const;
 

@@ -4,7 +4,7 @@
  * the order they came), and the page of turns shown (the first PROMPTS_PAGE prompts, then Load more). Pure.
  */
 import type { AiMessage, AiSession, AiToolCall } from "../ai-prompts/schema.ts";
-import { formatClock } from "../submissions/format.ts";
+import { formatTime } from "../format/dates.ts";
 import { isCandidatePrompt } from "./prompts-count.ts";
 
 export const PROMPTS_PAGE = 40;
@@ -98,8 +98,8 @@ export function conversationPage(sessions: ReadonlyArray<{ readonly index: numbe
 /** The turn's prose, for the Show more decision. */
 export const turnText = (turn: Pick<Turn, "parts">) => turn.parts.flatMap((part) => (part.kind === "text" ? [part.text] : [])).join(PART_SEPARATOR);
 
-/** "9:33 AM PDT" when the tool logged a time. */
-export const turnTime = (turn: Pick<Turn, "at">): string | null => (turn.at === null ? null : formatClock(turn.at));
+/** "9:33 AM" when the tool logged a time (the session's line above says the day and the zone). */
+export const turnTime = (turn: Pick<Turn, "at">): string | null => (turn.at === null ? null : formatTime(turn.at));
 
 /** The folded line of a tool block: the call's name when it is one, else "3 tool calls". */
 export function toolsSummary(calls: readonly AiToolCall[]): string {

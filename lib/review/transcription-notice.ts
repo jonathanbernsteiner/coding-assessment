@@ -3,7 +3,7 @@ import { hasStatus, type Invite } from "../invite/schema.ts";
 import { retryAction } from "../services/transcription-sweep.ts";
 import { TRANSCRIPTION_STALE_MS } from "../services/transcription.ts";
 import type { TranscriptRecord } from "../transcription/record.ts";
-import { formatSubmitted } from "../walkthrough/submitted.ts";
+import { formatDateAtTime } from "../format/dates.ts";
 import { walkthroughVersionOf } from "./identity.ts";
 
 /**
@@ -48,5 +48,5 @@ export function transcriptionNotice(invite: Invite, record: TranscriptRecord | n
 export function transcriptionNoticeView(invite: Invite, record: TranscriptRecord | null, now: Date): TranscriptionNoticeView | null {
   const kind = transcriptionNotice(invite, record, now);
   if (kind === null || record === null) return null;
-  return { kind, since: formatSubmitted(new Date(record.startedAt)), reason: record.error, canRetry: kind !== "transcribing" };
+  return { kind, since: formatDateAtTime(record.startedAt), reason: record.error, canRetry: kind !== "transcribing" };
 }
