@@ -10,6 +10,7 @@ export interface SessionFacts {
   readonly timeLimitMs: number;
   /** True when the clock ran out rather than the candidate pressing Submit. */
   readonly submittedByTimeUp: boolean;
+  readonly stoppedAt?: string | null;
 }
 
 /** Null while the clock never started (the candidate never entered the workspace). */
@@ -26,8 +27,10 @@ export function sessionFacts(invite: Invite, timeLimitMs: number, now: Date): Se
       return none;
     case "active":
     case "resetting":
-    case "submitting":
-      return { ...none, startedAt: state.startedAt, timeUsedMs: usedBetween(state.startedAt, now, timeLimitMs) };
+    case "submitting": {
+      const stoppedAt = invite.withdrawn?.at ?? null;
+      return { ...none, startedAt: state.startedAt, timeUsedMs: usedBetween(state.startedAt, stoppedAt === null ? now : new Date(stoppedAt), timeLimitMs), stoppedAt };
+    }
     case "submitted":
       return {
         startedAt: state.startedAt,

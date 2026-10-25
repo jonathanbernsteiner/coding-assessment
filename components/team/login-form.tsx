@@ -27,6 +27,7 @@ const INITIAL: FormState = { error: null };
 export function LoginForm({ next, isBreakGlassOpen, isCodeStep }: LoginFormProps) {
   const [state, action, isPending] = useActionState(logInAction, INITIAL);
   const [isAskingCode, setAskingCode] = useState(isCodeStep);
+  const [email, setEmail] = useState("");
   const router = useRouter();
   const { redirectTo, step } = state;
   useEffect(() => {
@@ -41,7 +42,7 @@ export function LoginForm({ next, isBreakGlassOpen, isCodeStep }: LoginFormProps
       <h1 className="team-auth-title">{TEAM_TEXT.loginTitle}</h1>
       <input type="hidden" name="next" value={next} />
       <Field label={TEAM_TEXT.email}>
-        <Input type="email" name="email" autoComplete="username" required={!isBreakGlassOpen} autoFocus />
+        <Input type="email" name="email" autoComplete="username" required={!isBreakGlassOpen} autoFocus value={email} onChange={(event) => setEmail(event.target.value)} />
       </Field>
       <Field label={TEAM_TEXT.password}>
         <Input type="password" name="password" autoComplete="current-password" required />

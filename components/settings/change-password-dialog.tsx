@@ -34,7 +34,7 @@ export function ChangePasswordDialog({ onDone, onClose }: ChangePasswordDialogPr
 
   return (
     <Dialog title={TEXT.changePassword} description={TEXT.changePasswordText} onClose={onClose}>
-      <form className="team-form" onSubmit={submit}>
+      <form className="team-form" onSubmit={submit} onChange={() => setError(null)}>
         <Field label={TEXT.currentPassword}>
           <Input name="current" type="password" autoComplete="current-password" required autoFocus />
         </Field>

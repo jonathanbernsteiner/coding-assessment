@@ -14,18 +14,22 @@ interface DialogProps {
   readonly onClose: () => void;
   /** sm 448 px (details), md 512 px (invite), lg 640 px. */
   readonly size?: "sm" | "md" | "lg";
+  /** False: no X and Escape does nothing; only the dialog's own button closes it (the one-time recovery codes). */
+  readonly isDismissable?: boolean;
   readonly children: ReactNode;
 }
 
 /** A native modal dialog, open while mounted: focus stays inside and Escape closes it. */
-export function Dialog({ title, description, onClose, size = "md", children }: DialogProps) {
+export function Dialog({ title, description, onClose, size = "md", isDismissable = true, children }: DialogProps) {
   const ref = useRef<HTMLDialogElement>(null);
   const onCloseRef = useRef(onClose);
+  const isDismissableRef = useRef(isDismissable);
   const titleId = useId();
   const descriptionId = useId();
 
   useEffect(() => {
     onCloseRef.current = onClose;
+    isDismissableRef.current = isDismissable;
   });
 
   useEffect(() => {
@@ -35,17 +39,26 @@ export function Dialog({ title, description, onClose, size = "md", children }: D
     const handleClose = () => {
       if (!dialog.open) onCloseRef.current();
     };
+    const handleCancel = (event: Event) => {
+      if (!isDismissableRef.current) event.preventDefault();
+    };
     dialog.addEventListener("close", handleClose);
+    dialog.addEventListener("cancel", handleCancel);
     if (!dialog.open) dialog.showModal();
-    return () => dialog.removeEventListener("close", handleClose);
+    return () => {
+      dialog.removeEventListener("close", handleClose);
+      dialog.removeEventListener("cancel", handleCancel);
+    };
   }, []);
 
   return (
     <dialog ref={ref} className={classNames("ui-dialog", `ui-dialog--${size}`)} aria-labelledby={titleId} aria-describedby={description === undefined ? undefined : descriptionId}>
       <div className="ui-dialog-body">
-        <button type="button" className="ui-dialog-dismiss" aria-label={DISMISS_LABEL} onClick={onClose}>
-          <CloseIcon />
-        </button>
+        {isDismissable ? (
+          <button type="button" className="ui-dialog-dismiss" aria-label={DISMISS_LABEL} onClick={onClose}>
+            <CloseIcon />
+          </button>
+        ) : null}
         <div className="ui-dialog-head">
           <h2 id={titleId}>{title}</h2>
           {description === undefined ? null : <p id={descriptionId} className="ui-dialog-description">{description}</p>}

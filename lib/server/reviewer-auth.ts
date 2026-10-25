@@ -10,6 +10,8 @@ import { SESSION_DAYS } from "../team/policy.ts";
 export { breakGlassCookie as sessionToken } from "../team/break-glass.ts";
 
 export const REVIEWER_COOKIE = "reviewer_session";
+/** Set by proxy.ts on every request under /r (any copy the client sent is replaced): the path with its query, for the way back after the login. */
+export const REQUEST_PATH_HEADER = "x-reviewer-path";
 export const REVIEWER_COOKIE_PATH = "/r";
 export const REVIEWER_HOME = "/r";
 export const REVIEWER_LANDING = "/r/dashboard";
@@ -32,11 +34,18 @@ const NEXT_PATH_PATTERN = new RegExp(
 
 const REVIEW_SUBPATH = /^(\/r\/[0-9a-f]{24})\/(?:download|media\/[a-z0-9.-]{1,40})$/;
 
+const QUERY_PATTERN = /^[A-Za-z0-9_.~%&=+,:-]{1,500}$/;
+
+/** An allowed admin path, with its query kept when the query is plain; anything else is /r. */
 export function safeNextPath(next: unknown): string {
   if (typeof next !== "string") return REVIEWER_HOME;
-  const review = REVIEW_SUBPATH.exec(next)?.[1];
+  const queryAt = next.indexOf("?");
+  const path = queryAt < 0 ? next : next.slice(0, queryAt);
+  const query = queryAt < 0 ? "" : next.slice(queryAt + 1);
+  const review = REVIEW_SUBPATH.exec(path)?.[1];
   if (review !== undefined) return review;
-  return NEXT_PATH_PATTERN.test(next) ? next : REVIEWER_HOME;
+  if (!NEXT_PATH_PATTERN.test(path)) return REVIEWER_HOME;
+  return query !== "" && QUERY_PATTERN.test(query) ? `${path}?${query}` : path;
 }
 
 export function loginPath(next: string): string {

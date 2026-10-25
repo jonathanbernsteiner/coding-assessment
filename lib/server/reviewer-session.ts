@@ -5,7 +5,7 @@ import { cache } from "react";
 import { z } from "zod";
 import { canManageTeam, type Actor } from "../team/schema.ts";
 import { actorOf } from "../team/session.ts";
-import { LOGIN_CODE_COOKIE, LOGIN_CODE_COOKIE_MAX_AGE_SECONDS, LOGIN_PATH, loginPath, REVIEWER_COOKIE, REVIEWER_COOKIE_MAX_AGE_SECONDS, REVIEWER_COOKIE_PATH } from "./reviewer-auth.ts";
+import { LOGIN_CODE_COOKIE, LOGIN_CODE_COOKIE_MAX_AGE_SECONDS, LOGIN_PATH, loginPath, REQUEST_PATH_HEADER, REVIEWER_COOKIE, REVIEWER_COOKIE_MAX_AGE_SECONDS, REVIEWER_COOKIE_PATH } from "./reviewer-auth.ts";
 import { SUBMISSIONS_PATH } from "../submissions/params.ts";
 import { teamDeps } from "./team-context.ts";
 
@@ -17,10 +17,16 @@ export async function hasReviewerSession(): Promise<boolean> {
   return (await currentActor()) !== null;
 }
 
-/** For reviewer pages: sends anyone without a valid login to the login page, then back to `path`. */
+/** `path` with the query the request carried (proxy.ts), when the request was for that very path. */
+async function pathWithQuery(path: string): Promise<string> {
+  const requested = (await headers()).get(REQUEST_PATH_HEADER);
+  return requested !== null && requested.startsWith(`${path}?`) ? requested : path;
+}
+
+/** For reviewer pages: sends anyone without a valid login to the login page, then back to `path` with its query. */
 export async function requireReviewer(path: string): Promise<Actor> {
   const actor = await currentActor();
-  if (actor === null) redirect(loginPath(path));
+  if (actor === null) redirect(loginPath(await pathWithQuery(path)));
   return actor;
 }
 

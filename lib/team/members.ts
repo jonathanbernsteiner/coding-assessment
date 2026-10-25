@@ -98,8 +98,8 @@ export async function addMember(deps: TeamDeps, actor: Actor, input: NewMember, 
   return { member, purpose: "setup", delivery: await send(member, await issueLink(deps, member, "setup", origin)) };
 }
 
-/** A new link to set a password (an owner's own too). The old password keeps working until the link is used. */
 export async function sendPasswordLink(deps: TeamDeps, actor: Actor, memberId: string, origin: string, send: LinkSender): Promise<LinkResult> {
+  if (isSelf(actor, memberId)) throw new TeamError(TEAM_MESSAGES.ownPasswordLink);
   const member = await memberFor(deps, actor, memberId);
   const link = await issueLink(deps, member, hasPassword(member) ? "reset" : "setup", origin);
   return { member, purpose: link.purpose, delivery: await send(member, link) };
