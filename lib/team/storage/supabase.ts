@@ -19,6 +19,8 @@ const memberRowSchema = z.object({
   password_hash: z.string().nullable(),
   created_at: z.string(),
   last_login_at: z.string().nullable(),
+  /** Nullish: a database without the Oct 26 migration has no such column. */
+  display_name: z.string().nullish(),
 });
 const sessionRowSchema = z.object({ token_hash: z.string(), member_id: z.string(), created_at: z.string(), expires_at: z.string() });
 const linkRowSchema = z.object({ ...sessionRowSchema.shape, purpose: z.string(), used_at: z.string().nullable() });
@@ -27,7 +29,7 @@ const sessionWithMemberRowSchema = z.object({ ...sessionRowSchema.shape, member:
 
 const memberOf = (row: unknown): TeamMember => {
   const r = memberRowSchema.parse(row);
-  return teamMemberSchema.parse({ id: r.id, email: r.email, name: r.name, role: r.role, passwordHash: r.password_hash, createdAt: isoOf(r.created_at), lastLoginAt: isoOrNull(r.last_login_at) });
+  return teamMemberSchema.parse({ id: r.id, email: r.email, name: r.name, role: r.role, passwordHash: r.password_hash, createdAt: isoOf(r.created_at), lastLoginAt: isoOrNull(r.last_login_at), displayName: r.display_name ?? null });
 };
 const sessionOf = (row: unknown) => {
   const r = sessionRowSchema.parse(row);
@@ -45,6 +47,7 @@ function memberChangesRow(changes: MemberChanges): Record<string, string | null>
     ...(changes.role === undefined ? {} : { role: changes.role }),
     ...(changes.passwordHash === undefined ? {} : { password_hash: changes.passwordHash }),
     ...(changes.lastLoginAt === undefined ? {} : { last_login_at: changes.lastLoginAt }),
+    ...(changes.displayName === undefined ? {} : { display_name: changes.displayName }),
   };
 }
 

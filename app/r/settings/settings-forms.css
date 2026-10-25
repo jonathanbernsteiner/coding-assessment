@@ -10,14 +10,15 @@
 .settings-delivery-failed { font-size: 14px; line-height: 20px; margin: 0; }
 .settings-unsaved { color: var(--color-text-muted); font-size: 12px; }
 
-.settings-group { border: 0; padding: 12px 24px; margin: 0; display: grid; gap: 8px; min-width: 0; }
+.settings-group { border: 0; padding: 12px 24px; margin: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; min-width: 0; }
 .settings-group legend { padding: 0; margin-bottom: 8px; float: left; width: 100%; }
 .settings-check { display: flex; align-items: center; gap: 8px; cursor: pointer; font-size: 14px; }
 .settings-check input { accent-color: var(--color-accent); width: 16px; height: 16px; margin: 0; }
-.settings-check .settings-note { margin-left: auto; }
+.settings-check .settings-note { margin-left: 0; }
 .settings-secret { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; font-size: 14px; }
 .settings-group .ui-field { gap: 6px; }
-.settings-group .ui-input { border-radius: 2px; box-shadow: none; }
+.settings-group .ui-input { border-radius: 2px; box-shadow: none; width: 100%; }
+.settings-group .ui-field { width: 100%; max-width: 480px; }
 
 .settings-chip { background: var(--color-surface); border: 1px solid var(--dx-card-border); border-radius: 4px; padding: 2px 6px; cursor: pointer; color: var(--color-text); font: inherit; font-size: 12px; }
 .settings-chip:hover { background: var(--dx-subtle); }
@@ -29,3 +30,8 @@
 .settings-test--sent { color: var(--color-success); }
 .settings-test--failed { color: var(--color-danger); }
 .settings-test--off { color: var(--color-text-muted); }
+
+/* A value the page cannot change (Emails > From): the value with a lock, on the subtle fill (FixedValue) */
+.settings-content .dx-fixed-value { display: inline-flex; align-items: center; gap: 8px; height: 40px; padding: 0 12px; min-width: 176px; max-width: 100%; border: 1px solid var(--color-border); border-radius: 2px; background: var(--color-surface-subtle); color: var(--color-text-muted); font-size: 14px; }
+.settings-content .dx-fixed-value > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.settings-content .dx-fixed-value svg { width: 14px; height: 14px; flex: none; color: var(--color-text-subtle); }
