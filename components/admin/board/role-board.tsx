@@ -66,7 +66,6 @@ export function RoleBoard({ role, rolesHref, board, isMailReady, challenges, fil
               key={column.status}
               column={column}
               viewAllHref={column.status === "not_started" ? null : submissionsHref({ ...DEFAULT_QUERY, tile: column.status })}
-              staleCount={column.status === "not_started" ? board.staleCount : 0}
               onRemindAll={column.status === "not_started" && isMailReady && pending.length > 0 ? () => setOpen("remind") : null}
             />
           ))}

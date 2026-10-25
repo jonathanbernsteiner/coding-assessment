@@ -20,9 +20,8 @@ export const BOARD_STATUS_LABELS = {
 } as const;
 export type BoardStatus = keyof typeof BOARD_STATUS_LABELS;
 
-/** Invited candidates this long after their invite count as stale (the "Stale > 5d" tile). */
+/** Invited candidates this long after their invite count as stale (the Submissions page's "Stale > 5d" tile, lib/submissions/flags.ts). */
 export const STALE_AFTER_DAYS = 5;
-const DAY_MS = 86_400_000;
 
 /**
  * Withdrawn and uploaded first. Then submitted code wins: Video missing until the walkthrough is in,
@@ -41,8 +40,6 @@ export function boardStatusOf(invite: Invite, record: TranscriptRecord | null, n
 /** The code is in (the video may still be missing, the transcripts may still run). */
 export const isSubmittedStatus = (status: BoardStatus): boolean => status === "video_missing" || status === "submitted" || status === "transcribed";
 
-export const isStale = (invite: Invite, status: BoardStatus, now: Date) =>
-  status === "invited" && now.getTime() - Date.parse(invite.createdAt) > STALE_AFTER_DAYS * DAY_MS;
 
 export interface MenuOffer {
   readonly copy: boolean;
