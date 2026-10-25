@@ -1,6 +1,6 @@
 export const SETTINGS_PATH = "/r/settings";
 
-export const SETTINGS_SECTION_IDS = ["individual", "team", "organisation", "email", "retention", "notifications", "challenges"] as const;
+export const SETTINGS_SECTION_IDS = ["individual", "team", "organisation", "emails", "retention", "notifications", "challenges"] as const;
 export type SettingsSectionId = (typeof SETTINGS_SECTION_IDS)[number];
 
 export interface SettingsSection {
@@ -15,13 +15,13 @@ const LABELS: Readonly<Record<SettingsSectionId, string>> = {
   individual: "Individual",
   team: "Team",
   organisation: "Organisation",
-  email: "Email",
+  emails: "Emails",
   retention: "Retention",
   notifications: "Notifications",
   challenges: "Challenges",
 };
 
-const NAV_IDS: readonly SettingsSectionId[] = ["individual", "team", "organisation"];
+const NAV_IDS: readonly SettingsSectionId[] = ["individual", "team", "organisation", "emails"];
 
 export const settingsPath = (id: SettingsSectionId) => `${SETTINGS_PATH}/${id}`;
 
@@ -37,7 +37,7 @@ export function settingsSectionOf(raw: unknown): SettingsSection | null {
   return SETTINGS_SECTIONS.find((section) => section.id === raw) ?? null;
 }
 
-/** The section a pathname is in ("/r/settings/email/sender" is Email); null outside Settings. */
+/** The section a pathname is in ("/r/settings/emails/x" is Emails); null outside Settings. */
 export function activeSettingsSection(pathname: string): SettingsSectionId | null {
   return SETTINGS_SECTIONS.find((section) => pathname === section.href || pathname.startsWith(`${section.href}/`))?.id ?? null;
 }

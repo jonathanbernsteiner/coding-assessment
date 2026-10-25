@@ -8,7 +8,6 @@
 .settings-saved { color: var(--color-success); font-size: 12px; }
 .settings-failed { color: var(--color-danger); font-size: 12px; }
 .settings-unsaved { color: var(--color-text-muted); font-size: 12px; }
-.settings-content .settings-body.ui-input { width: 100%; height: auto; border-radius: 2px; box-shadow: none; font-family: var(--font-mono); font-size: 13px; }
 
 .settings-group { border: 0; padding: 12px 24px; margin: 0; display: grid; gap: 8px; min-width: 0; }
 .settings-group legend { padding: 0; margin-bottom: 8px; float: left; width: 100%; }
@@ -19,19 +18,9 @@
 .settings-group .ui-field { gap: 6px; }
 .settings-group .ui-input { border-radius: 2px; box-shadow: none; }
 
-.settings-placeholders { display: grid; gap: 8px; }
-.settings-placeholders .ui-field-label { font-size: 12px; color: var(--color-text-muted); font-weight: 500; }
-.settings-placeholders ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
-.settings-placeholders li { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
 .settings-chip { background: var(--color-surface); border: 1px solid var(--dx-card-border); border-radius: 4px; padding: 2px 6px; cursor: pointer; color: var(--color-text); font: inherit; font-size: 12px; }
 .settings-chip:hover { background: var(--dx-subtle); }
 .settings-chip:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 1px; }
-
-.settings-preview { display: grid; gap: 12px; padding: 16px 24px; }
-.settings-preview-headers { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 4px 12px; margin: 0; font-size: 14px; }
-.settings-preview-headers dt { color: var(--color-text-muted); }
-.settings-preview-headers dd { margin: 0; overflow-wrap: anywhere; }
-.settings-preview-frame { width: 100%; height: 480px; border: 1px solid var(--color-border); border-radius: 2px; background: var(--dx-subtle); }
 
 .settings-test { display: grid; gap: 8px; border-top: 1px solid var(--color-border); padding-top: 16px; }
 .settings-test-row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }

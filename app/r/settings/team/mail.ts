@@ -19,9 +19,7 @@ export async function invitationSender(actor: Actor, wantsEmail: boolean): Promi
   if (!wantsEmail || !mail.isReady) return copyLinkSender;
   const settings = await loadEmailSettings(settingsRepository());
   const mailer = readyMailer(mail);
-  return emailLinkSender(mailer, (member, link) =>
-    teammateInvitationEmail({ to: member.email, name: member.name, inviter: senderNameOf(actor), role: ROLE_LABELS[member.role], link: link.url, replyTo: settings.replyTo, fromName: settings.senderName }),
-  );
+  return emailLinkSender(mailer, (member, link) => teammateInvitationEmail({ to: member.email, name: member.name, inviter: senderNameOf(actor), role: ROLE_LABELS[member.role], link: link.url }, settings));
 }
 
 /** The reset sender: emails the password link when set up, else the copy fallback. */
@@ -30,5 +28,5 @@ export async function resetSender(actor: Actor, wantsEmail: boolean): Promise<Li
   if (!wantsEmail || !mail.isReady) return copyLinkSender;
   const settings = await loadEmailSettings(settingsRepository());
   const mailer = readyMailer(mail);
-  return emailLinkSender(mailer, (member, link) => passwordResetEmail({ to: member.email, name: member.name, sender: senderNameOf(actor), link: link.url, replyTo: settings.replyTo, fromName: settings.senderName }));
+  return emailLinkSender(mailer, (member, link) => passwordResetEmail({ to: member.email, name: member.name, inviter: senderNameOf(actor), link: link.url }, settings));
 }
