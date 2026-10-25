@@ -3,13 +3,16 @@ import { PageTop } from "../page-top.tsx";
 import { UploadIcon } from "../candidate-actions/icons.tsx";
 import { ROLE_MESSAGES } from "../../../lib/roles/texts.ts";
 import { BOARD_TEXT } from "../texts.ts";
-import { Button } from "../ui/button.tsx";
+import { ROLE_TEXT } from "../roles/texts.ts";
+import { Button, ButtonLink } from "../ui/button.tsx";
 import { Chip } from "../ui/chip.tsx";
-import { MapPinIcon, UserPlusIcon } from "./board-icons.tsx";
+import { SettingsIcon } from "../ui/icons.tsx";
+import { ClockIcon, MapPinIcon, UserPlusIcon, UsersIcon } from "./board-icons.tsx";
 
 export interface RoleHeaderView {
   readonly title: string;
-  readonly location: string;
+  /** Every place the role can be done from; one chip each. */
+  readonly locations: readonly string[];
   readonly employmentType: string;
   readonly team: string;
   readonly isOpen: boolean;
@@ -18,12 +21,13 @@ export interface RoleHeaderView {
 interface RoleHeaderProps {
   readonly role: RoleHeaderView;
   readonly rolesHref: string;
+  /** The role's Settings tab, behind the gear at the right. */
+  readonly settingsHref: string;
   readonly onInvite: () => void;
   readonly onBulkUpload: () => void;
 }
 
-/** The topbar of a role's page: crumbs "Roles › <role>", Invite (primary) and Bulk upload at the right (ref 11); both off, with the reason as their title, while the role is filled. */
-export function RoleHeader({ role, rolesHref, onInvite, onBulkUpload }: RoleHeaderProps) {
+export function RoleHeader({ role, rolesHref, settingsHref, onInvite, onBulkUpload }: RoleHeaderProps) {
   const crumbs: readonly Crumb[] = [{ label: BOARD_TEXT.roles, href: rolesHref }];
   const closedTitle = role.isOpen ? undefined : ROLE_MESSAGES.closed;
   const actions = (
@@ -34,18 +38,31 @@ export function RoleHeader({ role, rolesHref, onInvite, onBulkUpload }: RoleHead
       <Button size="sm" icon={<UploadIcon />} onClick={onBulkUpload} disabled={!role.isOpen} title={closedTitle}>
         {BOARD_TEXT.bulkUpload}
       </Button>
+      <ButtonLink href={settingsHref} variant="ghost" size="sm" icon={<SettingsIcon />} aria-label={ROLE_TEXT.settingsLabel} title={ROLE_TEXT.settingsLabel} />
     </>
   );
-  return <PageTop crumbs={crumbs} current={role.title} actions={actions} />;
+  return (
+    <>
+      <PageTop crumbs={crumbs} current={role.title} isPageTitle={false} actions={actions} />
+      <header className="role-board-head">
+        <div className="role-board-title">
+          <h1>{role.title}</h1>
+          <RoleChips role={role} />
+        </div>
+        <p className="role-purpose">{ROLE_TEXT.boardPurpose}</p>
+      </header>
+    </>
+  );
 }
 
-/** The role's facts as chips: location with a pin, employment type, team. */
 export function RoleChips({ role }: { readonly role: RoleHeaderView }) {
   return (
     <span className="role-chips">
-      <Chip icon={<MapPinIcon />}>{role.location}</Chip>
-      <Chip>{role.employmentType}</Chip>
-      <Chip>{role.team}</Chip>
+      {role.locations.map((place) => (
+        <Chip key={place} icon={<MapPinIcon />} title={ROLE_TEXT.location}>{place}</Chip>
+      ))}
+      <Chip icon={<ClockIcon />} title={ROLE_TEXT.employmentType}>{role.employmentType}</Chip>
+      <Chip icon={<UsersIcon />} title={ROLE_TEXT.team}>{role.team}</Chip>
     </span>
   );
 }

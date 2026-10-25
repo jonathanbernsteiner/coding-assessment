@@ -4,7 +4,7 @@ import type { DecisionKey } from "../decisions/schema.ts";
 import { hasStatus, type Invite, type InviteIn } from "../invite/schema.ts";
 import { reviewIdFor } from "../review/identity.ts";
 import type { TranscriptRecord } from "../transcription/record.ts";
-import { formatSubmitted } from "../walkthrough/submitted.ts";
+import { formatDay } from "../submissions/format.ts";
 import { NO_DECISIONS } from "./board.ts";
 import { decisionOf, type StatusView, statusViewOf } from "./list-status.ts";
 
@@ -21,7 +21,6 @@ export interface RecentSubmission {
   readonly status: StatusView;
   /** Pending, Advance or Reject: a Reviewed row shows it as a chip. */
   readonly decision: DecisionKey;
-  /** "Oct 23, 2026 at 2:45 PM PDT" */
   readonly submittedAt: string;
   readonly href: string;
 }
@@ -57,7 +56,7 @@ function recentOf({ invite, status, decision }: Submitted, challenges: readonly 
     assessment: challengeById(challenges, invite.challengeId).title,
     status,
     decision,
-    submittedAt: formatSubmitted(new Date(invite.state.submittedAt)),
+    submittedAt: formatDay(invite.state.submittedAt),
     href: `/r/${reviewId}`,
   };
 }

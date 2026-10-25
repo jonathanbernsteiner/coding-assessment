@@ -8,7 +8,6 @@ import { ToastHost } from "../candidate-actions/toast-host.tsx";
 import { PageTop } from "../page-top.tsx";
 import { Button, ButtonLink } from "../ui/button.tsx";
 import { EmptyState } from "../ui/empty-state.tsx";
-import { SearchIcon } from "../ui/icons.tsx";
 import { SearchInput } from "../ui/search-input.tsx";
 import { Toolbar } from "../ui/toolbar.tsx";
 import { ChallengeCard } from "./challenge-card.tsx";
@@ -35,16 +34,13 @@ function EmptyChallenges({ total, archivedCount, showsArchived, query, onShowArc
   return <EmptyState title={TEXT.empty} text={TEXT.emptyText} />;
 }
 
-/** The Challenges list (ref 24): crumb, search and "+" in the topbar, the cards; archived ones under "Show archived". */
-export function ChallengesView({ cards }: { readonly cards: readonly Card[] }) {
+export function ChallengesView({ cards, roles }: { readonly cards: readonly Card[]; readonly roles: readonly string[] }) {
   const router = useRouter();
   const [query, setQuery] = useState("");
-  const [isSearching, setSearching] = useState(false);
   const [showsArchived, setShowsArchived] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const archivedCount = cards.filter((card) => card.isArchived).length;
   const shown = cards.filter((card) => (showsArchived || !card.isArchived) && matchesCardSearch(card, query));
-  const hasToolbar = isSearching || archivedCount > 0;
 
   return (
     <div className="dx-page">
@@ -52,18 +48,17 @@ export function ChallengesView({ cards }: { readonly cards: readonly Card[] }) {
         current={CHALLENGE_TEXT.title}
         actions={
           <>
-            <Button variant="ghost" size="sm" icon={<SearchIcon />} aria-label={TEXT.searchToggle} title={TEXT.searchToggle} aria-pressed={isSearching} onClick={() => setSearching(!isSearching)} />
-            <ButtonLink href={NEW_CHALLENGE_PATH} variant="primary" size="sm" icon={<PlusIcon />} aria-label={TEXT.add} title={TEXT.add} />
+            <ButtonLink href={NEW_CHALLENGE_PATH} variant="primary" size="sm" icon={<PlusIcon />}>
+              {TEXT.add}
+            </ButtonLink>
           </>
         }
       />
-      {hasToolbar ? (
-        <Toolbar
-          end={archivedCount > 0 ? <Button variant="ghost" size="sm" aria-pressed={showsArchived} onClick={() => setShowsArchived(!showsArchived)}>{showsArchived ? TEXT.hideArchived : TEXT.showArchived}</Button> : undefined}
-        >
-          {isSearching ? <SearchInput label={TEXT.search} placeholder={TEXT.search} autoFocus value={query} onSearch={setQuery} /> : <span />}
-        </Toolbar>
-      ) : null}
+      <Toolbar
+        end={archivedCount > 0 ? <Button variant="ghost" size="sm" aria-pressed={showsArchived} onClick={() => setShowsArchived(!showsArchived)}>{showsArchived ? TEXT.hideArchived : TEXT.showArchived}</Button> : undefined}
+      >
+        <SearchInput label={TEXT.search} placeholder={TEXT.search} value={query} onSearch={setQuery} />
+      </Toolbar>
       <div className="dx-body challenges-page">
         {error === null ? null : <p className="error" role="alert">{error}</p>}
         {shown.length === 0 ? (
@@ -71,7 +66,7 @@ export function ChallengesView({ cards }: { readonly cards: readonly Card[] }) {
         ) : (
           <div className="challenge-grid">
             {shown.map((card) => (
-              <ChallengeCard key={card.id} card={card} onChanged={() => router.refresh()} onError={setError} />
+              <ChallengeCard key={card.id} card={card} roles={roles} onChanged={() => router.refresh()} onError={setError} />
             ))}
           </div>
         )}

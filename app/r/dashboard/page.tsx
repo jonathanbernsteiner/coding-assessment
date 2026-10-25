@@ -5,10 +5,10 @@ import { DASHBOARD_TEXT } from "../../../components/admin/texts.ts";
 import { DASHBOARD_PATH, dashboardOf } from "../../../lib/admin/dashboard.ts";
 import { listedInvites } from "../../../lib/admin/find.ts";
 import { dateLineOf, greetingOf } from "../../../lib/admin/greeting.ts";
-import { choicesOf } from "../../../lib/challenges/registry.ts";
 import { firstNameOf } from "../../../lib/dashboard/cards.ts";
 import { decisionsByToken } from "../../../lib/decisions/service.ts";
 import { adminContext } from "../../../lib/server/admin-context.ts";
+import { loadInviteSetup } from "../../../lib/server/invite-setup.ts";
 import { reviewerStores } from "../../../lib/server/review-page.ts";
 import { requireReviewer } from "../../../lib/server/reviewer-session.ts";
 import "./dashboard.css";
@@ -17,9 +17,10 @@ export const dynamic = "force-dynamic";
 
 export default async function DashboardPage() {
   const actor = await requireReviewer(DASHBOARD_PATH);
-  const { deps, mail } = adminContext();
+  const { deps } = adminContext();
   const stores = reviewerStores();
-  const [invites, records, challenges, decisions] = await Promise.all([listedInvites(deps.invites), deps.transcripts.list(), stores.challenges.list(), decisionsByToken(stores.decisions)]);
+  // The Invite shortcut offers the live assessments of open roles (lib/challenges/invite-choices.ts).
+  const [invites, records, challenges, decisions, inviteSetup] = await Promise.all([listedInvites(deps.invites), deps.transcripts.list(), stores.challenges.list(), decisionsByToken(stores.decisions), loadInviteSetup()]);
   const now = deps.now();
   const { recent, reviewPending } = dashboardOf({ invites, records, now, decisions, challenges });
   const firstName = actor.kind === "member" ? firstNameOf(actor.member.name) : null;
@@ -33,7 +34,7 @@ export default async function DashboardPage() {
         </header>
         <div className="dash-intro">
           <p className="dash-lead">{DASHBOARD_TEXT.lead}</p>
-          <QuickActions challenges={choicesOf(challenges)} isMailReady={mail.isReady} />
+          <QuickActions challenges={inviteSetup.challenges} isMailReady={inviteSetup.isMailReady} />
         </div>
         <RecentSubmissions rows={recent} reviewPending={reviewPending} />
       </div>
