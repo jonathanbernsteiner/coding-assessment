@@ -3,12 +3,11 @@
 import { type ChangeEvent, type FormEvent, useState, useTransition } from "react";
 import { bulkUploadAction, type UploadResult } from "../../../app/r/invites/candidate-actions.ts";
 import type { ChallengeChoice } from "../../../lib/challenges/schema.ts";
-import { MAX_SECTION_LENGTH } from "../../../lib/invite/schema.ts";
 import { NoChallengeNotice } from "../invite-dialog.tsx";
 import { ACTIONS_TEXT as TEXT } from "../texts.ts";
 import { Button } from "../ui/button.tsx";
 import { Dialog, DialogFooter } from "../ui/dialog.tsx";
-import { Field, Input, Select, Textarea } from "../ui/field.tsx";
+import { Field, Select, Textarea } from "../ui/field.tsx";
 
 type Uploaded = Extract<UploadResult, { ok: true }>;
 const ACCEPTED_FILES = ".csv,.tsv,.txt,text/csv,text/tab-separated-values,text/plain";
@@ -54,7 +53,7 @@ export function BulkUploadDialog({ challenges, onUploaded, onClose }: BulkUpload
 
   const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    const section = new FormData(event.currentTarget).get("section");
+    const section = "";
     startUpload(async () => {
       setError(null);
       const result = await bulkUploadAction({ challengeId, section, sheet });
@@ -77,9 +76,6 @@ export function BulkUploadDialog({ challenges, onUploaded, onClose }: BulkUpload
   return (
     <Dialog title={TEXT.upload.title} description={TEXT.upload.text} onClose={onClose}>
       <form className="admin-form" onSubmit={submit}>
-        <Field label={TEXT.upload.section}>
-          <Input name="section" maxLength={MAX_SECTION_LENGTH} placeholder={TEXT.upload.sectionPlaceholder} autoComplete="off" />
-        </Field>
         <Field label={TEXT.upload.assessment}>
           <Select name="challengeId" disabled={challenges.length < 2} value={challengeId} onChange={(event) => setChallengeId(event.target.value)}>
             {challenges.map((challenge) => (

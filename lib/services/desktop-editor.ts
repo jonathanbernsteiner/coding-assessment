@@ -10,6 +10,7 @@ import { enterWorkspace } from "./enter.ts";
 import { USER_MESSAGES, UserFacingError } from "./errors.ts";
 import { syncInvite } from "./sync.ts";
 
+/** What the coding-assessment client needs to write its SSH alias. */
 export interface DesktopConnection {
   readonly user: string;
   readonly remoteDir: string;
@@ -45,8 +46,8 @@ async function authorize(deps: Deps, token: string, sandboxId: string, publicKey
 export async function connectDesktopEditor(deps: Deps, token: string, publicKey: string): Promise<DesktopConnection> {
   const invite = await syncInvite(deps, token);
   const workspace = runningWorkspace(invite);
-  // Setup › Desktop editors off: no key is authorised, so no desktop editor gets in.
-  if (invite !== null && !(await deps.challenges.get(invite.challengeId)).desktopEditors) throw new UserFacingError(USER_MESSAGES.browserOnly);
+  // Desktop editors were off when this invite was made: no key is authorised, so no desktop editor gets in.
+  if (invite !== null && !invite.desktopEditors) throw new UserFacingError(USER_MESSAGES.browserOnly);
   await authorize(deps, token, workspace.sandboxId, publicKey);
   const entered = await enterWorkspace(deps, token);
   const startedAt = hasStatus(entered, "active") ? entered.state.startedAt : null;
