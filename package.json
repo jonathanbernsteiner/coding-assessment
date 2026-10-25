@@ -13,7 +13,7 @@
     "connect": "node cli/src/main.ts connect",
     "disconnect": "node cli/src/main.ts disconnect",
     "client": "node cli/src/main.ts",
-    "e2e:ssh": "node --env-file=.env.local scripts/ssh-e2e.ts",
+    "e2e:ssh": "node --env-file=.env.local --import ./scripts/next-entry-hooks.ts scripts/ssh-e2e.ts",
     "invite": "node --env-file-if-exists=.env.local scripts/invite.ts",
     "invite:hosted": "node --env-file-if-exists=.env.local --env-file-if-exists=.env.hosted.local scripts/invite.ts",
     "team:setup-owner": "node --env-file-if-exists=.env.local --env-file-if-exists=.env.hosted.local scripts/team-setup-owner.ts",

@@ -88,6 +88,15 @@ export function startForward(env: ClientEnv, args: readonly string[]): { readonl
   return { stop: () => child.kill(), output: () => Buffer.concat(chunks).toString("utf8").trim() };
 }
 
+/** An interactive terminal on the workspace (ssh -tt, as an editor's terminal is), left open until stop(); its screen is kept. */
+export function startTerminal(env: ClientEnv, alias: string): { readonly stop: () => void; readonly output: () => string } {
+  const child = spawn("ssh", ["-F", env.sshConfig, "-o", "BatchMode=yes", "-tt", alias, "sleep 600"], { stdio: ["pipe", "pipe", "pipe"] });
+  const chunks: Buffer[] = [];
+  child.stdout.on("data", (chunk: Buffer) => chunks.push(chunk));
+  child.stderr.on("data", (chunk: Buffer) => chunks.push(chunk));
+  return { stop: () => child.kill(), output: () => Buffer.concat(chunks).toString("utf8") };
+}
+
 /** ssh with the private config only: the owner's ~/.ssh is never read for hosts or written. */
 export async function ssh(env: ClientEnv, alias: string, command: string): Promise<string> {
   const result = await run("ssh", ["-F", env.sshConfig, "-o", "BatchMode=yes", alias, command], { timeout: SSH_TIMEOUT_MS }).catch(

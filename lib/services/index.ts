@@ -4,6 +4,7 @@ export { connectDesktopEditor, type DesktopConnection } from "./desktop-editor.t
 export { enterWorkspace } from "./enter.ts";
 export type { Deps } from "./deps.ts";
 export {
+  CLOSING_NOTICES,
   InviteExpiredError,
   InviteNotFoundError,
   USER_MESSAGES,

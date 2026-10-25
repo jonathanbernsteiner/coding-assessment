@@ -59,8 +59,8 @@ export async function commit(deps: Deps, claimed: Invite, next: Invite): Promise
 }
 
 /** Stopping is cleanup: a failure is logged, and the sandbox still stops itself at its timeout. */
-export async function stopQuietly(deps: Deps, sandboxId: string, context: string): Promise<void> {
-  const stopped = await attempt(() => deps.workspaces.stop(sandboxId));
+export async function stopQuietly(deps: Deps, sandboxId: string, context: string, notice?: string): Promise<void> {
+  const stopped = await attempt(() => deps.workspaces.stop(sandboxId, notice));
   if (!stopped.ok) logError(`Stop sandbox ${sandboxId} after ${context}`, stopped.error);
 }
 

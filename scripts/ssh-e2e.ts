@@ -6,7 +6,7 @@ import { timeLimitsWith } from "../lib/challenges/clocks.ts";
 import { DEFAULT_CHALLENGE_ID } from "../lib/challenges/registry.ts";
 import { loadConfig, snapshotEnvName } from "../lib/config.ts";
 import { errorMessage } from "../lib/log.ts";
-import { bootWorkspace, createInvite, type Deps, submitAssessment } from "../lib/services/index.ts";
+import { bootWorkspace, CLOSING_NOTICES, createInvite, type Deps, submitAssessment } from "../lib/services/index.ts";
 import { createLocalStores, type Stores } from "../lib/storage/stores.ts";
 import { createSandboxGateway } from "../lib/workspace-gateway.ts";
 import { CLIENT_TARBALL_PATH } from "../lib/editor-commands.ts";
@@ -14,7 +14,7 @@ import { repoDirOf } from "../workspace/config.ts";
 import { hostedStores, previewSecrets, removeTestInvite } from "../e2e-preview/hosted.ts";
 import { stopWorkspace } from "../workspace/stop.ts";
 import { check, trackingGateway } from "./e2e-checks.ts";
-import { type ClientEnv, ownSshConfigHash, runClient, ssh, startAppRoutes, startForward, timed } from "./ssh-e2e-helpers.ts";
+import { type ClientEnv, ownSshConfigHash, runClient, ssh, startAppRoutes, startForward, startTerminal, timed } from "./ssh-e2e-helpers.ts";
 
 const NOTES = "# Notes\\n\\nWritten over SSH from a desktop editor session.\\n";
 /** The SSH flow runs on the default challenge's workspace. */
@@ -22,6 +22,8 @@ const REPO_DIR = repoDirOf(DEFAULT_CHALLENGE_ID);
 const FORWARD_PORT = 8000;
 const FORWARD_ATTEMPTS = 40;
 const FORWARD_POLL_MS = 500;
+/** Time for the terminal's ssh session to get its pty before the submit stops the sandbox. */
+const TERMINAL_SETTLE_MS = 3_000;
 
 /** The forwarded page, once the tunnel is up; null if it never answers. */
 async function fetchForwarded(attempt = 1): Promise<string | null> {
@@ -117,12 +119,19 @@ async function runFlow(deps: Deps, env: ClientEnv, target: Target, token: string
   const open = await fetch(`${origin}/c/${token}/open`, { redirect: "manual", headers: target.headers });
   check(open.status === 303 && (open.headers.get("location") ?? "").includes("tkn="), "Open workspace redirects to the browser editor");
 
+  // An editor's terminal stays open through the submit: it reads why the connection drops.
+  const terminal = startTerminal(env, alias);
+  await new Promise((resolve) => setTimeout(resolve, TERMINAL_SETTLE_MS));
   const submitted = await timed(times, "submit", () => submitAssessment(deps, token, "candidate"));
   const notesKey = submitted.state.status === "submitted" ? submitted.state.submission?.notes?.key : undefined;
   const notes = notesKey === undefined ? null : await deps.artifacts.get(notesKey);
   check(notes?.toString("utf8") === NOTES.replaceAll("\\n", "\n"), "submit stored the NOTES.md written over SSH");
-  const refused = await ssh(env, alias, "true").then(() => false, () => true);
-  check(refused, "after submit the workspace no longer accepts SSH");
+  const screen = terminal.output();
+  terminal.stop();
+  check(screen.includes(CLOSING_NOTICES.submitted), `the open terminal shows the closing notice: "${screen.split("\n").find((line) => line.includes("Coding Assessment:"))?.trim() ?? ""}"`);
+  const refused = await ssh(env, alias, "true").then(() => null, (error: unknown) => errorMessage(error));
+  check(refused !== null, "after submit the workspace no longer accepts SSH");
+  check(refused?.includes("If you submitted your assessment, it is closed") === true, "and ssh says why: the assessment was submitted, close the window");
 
   await runClient(env, ["disconnect", token]);
   check(!(await readFile(env.sshConfig, "utf8")).includes(alias), "disconnect removed the block");

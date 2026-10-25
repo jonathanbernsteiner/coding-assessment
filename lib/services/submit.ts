@@ -7,7 +7,7 @@ import { type CollectedWork, WorkspaceGoneError } from "../workspace-gateway.ts"
 import { sandboxTimeoutMsOf } from "../../workspace/config.ts";
 import { attempt, type Commit, claim, commit, requireInvite, stopQuietly, tokenHint } from "./common.ts";
 import type { Deps } from "./deps.ts";
-import { USER_MESSAGES } from "./errors.ts";
+import { CLOSING_NOTICES, USER_MESSAGES } from "./errors.ts";
 
 export const NO_WORKSPACE_ERROR = "No workspace was running at submit (the last reset failed)";
 
@@ -72,7 +72,7 @@ async function collectAndFinish(deps: Deps, submitting: InviteIn<"submitting">):
   const stored = await attempt(() => collectAndStore(deps, submitting, workspace.sandboxId));
   if (stored.ok) {
     const result = await finish(deps, submitting, { submission: stored.value, collectionError: null });
-    if (result.saved) await stopQuietly(deps, workspace.sandboxId, "a submit");
+    if (result.saved) await stopQuietly(deps, workspace.sandboxId, "a submit", CLOSING_NOTICES.submitted);
     return result.invite;
   }
   const isGone = stored.error instanceof WorkspaceGoneError || (await isSandboxLifetimeOver(deps, submitting));
