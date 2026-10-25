@@ -21,6 +21,10 @@ export function isTimeUp(startedAtIso: string | null, now: Date, timeLimitMs: nu
   return startedAtIso !== null && remainingMs(startedAtIso, now, timeLimitMs) === 0;
 }
 
+/**
+ * "0h 30m 0s". Rounds up, so the clock shows the full
+ * limit at the start and reaches "0h 0m 0s" only when time is really up.
+ */
 export function formatRemaining(ms: number): string {
   const totalSeconds = Math.ceil(Math.max(0, ms) / SECOND_MS);
   const hours = Math.floor(totalSeconds / SECONDS_PER_HOUR);
@@ -30,7 +34,13 @@ export function formatRemaining(ms: number): string {
 }
 
 /** "30 min" for the header line; short test limits read as "45 sec". */
+const MINUTES_PER_HOUR = 60;
+
+/** "30 min", "1 h 30 min", "2 h"; seconds only for the shortened test clocks. */
 export function formatTimeLimit(ms: number): string {
-  if (ms % MINUTE_MS === 0) return `${ms / MINUTE_MS} min`;
-  return `${Math.round(ms / SECOND_MS)} sec`;
+  if (ms % MINUTE_MS !== 0) return `${Math.round(ms / SECOND_MS)} sec`;
+  const minutes = ms / MINUTE_MS;
+  if (minutes < MINUTES_PER_HOUR) return `${minutes} min`;
+  const rest = minutes % MINUTES_PER_HOUR;
+  return rest === 0 ? `${minutes / MINUTES_PER_HOUR} h` : `${Math.floor(minutes / MINUTES_PER_HOUR)} h ${rest} min`;
 }
