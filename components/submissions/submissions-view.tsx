@@ -14,7 +14,7 @@ interface SubmissionsViewProps {
   readonly query: SubmissionsQuery;
   readonly result: SubmissionsPage;
   readonly challenges: readonly ChallengeChoice[];
-  /** The company invite page. */
+  /** Where candidates are invited: the roles list (each role's board has Invite). */
   readonly invitesHref: string;
 }
 
@@ -23,21 +23,14 @@ function Empty({ query, invitesHref }: Pick<SubmissionsViewProps, "query" | "inv
     const clear = <ButtonLink href={SUBMISSIONS_PATH}>{TEXT.clearFilters}</ButtonLink>;
     return <EmptyState title={TEXT.noMatchTitle} text={TEXT.noMatchText} action={clear} />;
   }
-  return <EmptyState title={TEXT.emptyTitle} text={TEXT.emptyText} action={<ButtonLink href={invitesHref}>{TEXT.invites}</ButtonLink>} />;
+  return <EmptyState title={TEXT.emptyTitle} text={TEXT.emptyText} action={<ButtonLink href={invitesHref}>{TEXT.inviteCandidates}</ButtonLink>} />;
 }
 
 /** The Submissions page as one column: topbar, toolbar, the status tiles, the table edge to edge (or why it is empty), and the footer. */
 export function SubmissionsView({ query, result, challenges, invitesHref }: SubmissionsViewProps) {
   return (
     <div className="submissions-page">
-      <PageHeader
-        title={TEXT.title}
-        actions={
-          <ButtonLink href={invitesHref} size="sm">
-            {TEXT.invites}
-          </ButtonLink>
-        }
-      />
+      <PageHeader title={TEXT.title} />
       <SubmissionsToolbar query={query} challenges={challenges} />
       <StatusTiles query={query} counts={result.counts} />
       <div className="submissions-body">

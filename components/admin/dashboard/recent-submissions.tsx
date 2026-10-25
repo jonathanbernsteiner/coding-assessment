@@ -36,7 +36,8 @@ interface RecentSubmissionsProps {
 export function RecentSubmissions({ rows, pending, submissionsHref }: RecentSubmissionsProps) {
   const pill = <CountPill title={DASHBOARD_TEXT.pendingHint}>{DASHBOARD_TEXT.pendingLower(pending)}</CountPill>;
   const arrow = (
-    <Link className="dx-icon-button" href={submissionsHref} aria-label={DASHBOARD_TEXT.allSubmissions}>
+    <Link className="dx-link" href={submissionsHref}>
+      {DASHBOARD_TEXT.viewAll}
       <ArrowRightIcon />
     </Link>
   );

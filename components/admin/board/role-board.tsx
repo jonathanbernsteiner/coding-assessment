@@ -48,10 +48,7 @@ export function RoleBoard({ role, rolesHref, board, isMailReady, challenges, fil
     router.refresh();
   };
   /** The upload dialog stays open on its result (what was added, what was skipped); Close closes it. */
-  const uploaded = (message: ToastMessage) => {
-    showToast(message);
-    router.refresh();
-  };
+  const uploaded = () => router.refresh();
 
   return (
     <div className="dx-page role-board">
@@ -77,7 +74,7 @@ export function RoleBoard({ role, rolesHref, board, isMailReady, challenges, fil
         <AwaitingInvite cards={board.awaiting} />
       </div>
       {open === "invite" ? <InviteDialog isMailReady={isMailReady} challenges={challenges} onClose={close} /> : null}
-      {open === "upload" ? <BulkUploadDialog challenges={challenges} onDone={uploaded} onClose={close} /> : null}
+      {open === "upload" ? <BulkUploadDialog challenges={challenges} onUploaded={uploaded} onClose={close} /> : null}
       {open === "remind" ? <RemindAllDialog candidates={pending} onDone={done} onClose={close} /> : null}
       <ToastHost />
     </div>

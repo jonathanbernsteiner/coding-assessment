@@ -11,12 +11,12 @@ import { Button } from "../ui/button.tsx";
 import { Chip } from "../ui/chip.tsx";
 import { CandidateActionsMenu } from "./menu.tsx";
 import { showToast } from "./toast-bus.ts";
-import { ToastHost } from "./toast-host.tsx";
 
 interface AwaitingInviteProps {
   readonly cards: readonly CandidateCard[];
 }
 
+/** The bulk uploaded candidates nobody invited yet: "Uploaded, but no invitation sent.", Invite all, a menu per row. */
 export function AwaitingInvite({ cards }: AwaitingInviteProps) {
   const router = useRouter();
   const [isPending, startInvite] = useTransition();
@@ -49,7 +49,6 @@ export function AwaitingInvite({ cards }: AwaitingInviteProps) {
           </div>
         ))}
       </div>
-      <ToastHost />
     </DxCard>
   );
 }

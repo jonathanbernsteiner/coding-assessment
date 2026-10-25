@@ -30,7 +30,7 @@ export default async function DashboardPage() {
   const firstName = actor.kind === "member" ? firstNameOf(actor.member.name) : null;
   return (
     <div className="dx-page">
-      <PageTop />
+      <PageTop current={DASHBOARD_TEXT.title} isPageTitle={false} />
       <div className="dx-body dx-body--text dashboard">
         <header className="dash-greeting">
           <p className="dash-date">{dateLineOf(now)}</p>
