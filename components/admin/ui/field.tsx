@@ -1,4 +1,4 @@
-import type { ComponentProps, ReactNode } from "react";
+import { type ComponentProps, cloneElement, isValidElement, type ReactElement, type ReactNode, useId } from "react";
 import { classNames } from "./class-names.ts";
 
 export { Select, type SelectChangeEvent, type SelectProps } from "./select.tsx";
@@ -15,13 +15,68 @@ interface FieldProps {
   readonly children: ReactNode;
 }
 
+/** What ties a control to its label and its note. */
+interface ControlWiring {
+  readonly id?: string;
+  readonly "aria-describedby"?: string;
+  readonly "aria-invalid"?: boolean;
+}
+
+/**
+ * The control with its id and, when there is a note, the note as its description (and the error as
+ * invalid), when the child is one element (an Input, a Textarea, a Select). The note is then not
+ * part of the control's accessible name, which the label alone gives: "Extra days", not
+ * "Extra days Extra days: 1 to 30."
+ */
+function wireControl(children: ReactNode, wiring: ControlWiring): ReactElement<ControlWiring> | null {
+  if (!isValidElement<ControlWiring>(children)) return null;
+  return cloneElement(children, { ...wiring, id: children.props.id ?? wiring.id });
+}
+
 /** A label with its control, an optional hint or error. Stacked in dialogs, a row on settings pages. */
 export function Field({ label, hint, error, layout = "stack", children }: FieldProps) {
+  const generatedId = useId();
   const hasError = error !== undefined && error !== null;
-  const note = hasError ? <span className="ui-field-error">{error}</span> : hint === undefined ? null : <span className="ui-field-hint">{hint}</span>;
+  const hasNote = hasError || hint !== undefined;
+  const noteId = `${generatedId}-note`;
+  const note = hasError ? <span id={noteId} className="ui-field-error">{error}</span> : hint === undefined ? null : <span id={noteId} className="ui-field-hint">{hint}</span>;
+  const control = wireControl(children, { id: generatedId, ...(hasNote ? { "aria-describedby": noteId } : {}), ...(hasError ? { "aria-invalid": true } : {}) });
+  const className = classNames("ui-field", layout === "row" && "ui-field--row", hasError && "ui-field--error");
+  if (control === null) return <WrappedField className={className} label={label} layout={layout} note={note}>{children}</WrappedField>;
+  const controlId = control.props.id ?? generatedId;
   if (layout === "row") {
     return (
-      <label className={classNames("ui-field", "ui-field--row", hasError && "ui-field--error")}>
+      <div className={className}>
+        <span className="ui-field-text">
+          <label className="ui-field-label" htmlFor={controlId}>{label}</label>
+          {note}
+        </span>
+        <span className="ui-field-control">{control}</span>
+      </div>
+    );
+  }
+  return (
+    <div className={className}>
+      <label className="ui-field-label" htmlFor={controlId}>{label}</label>
+      {control}
+      {note}
+    </div>
+  );
+}
+
+interface WrappedFieldProps {
+  readonly className: string;
+  readonly label: string;
+  readonly layout: "stack" | "row";
+  readonly note: ReactNode;
+  readonly children: ReactNode;
+}
+
+/** A child that is not one element (several controls, text) is wrapped by the label instead, as a label without a `for` is. */
+function WrappedField({ className, label, layout, note, children }: WrappedFieldProps) {
+  if (layout === "row") {
+    return (
+      <label className={className}>
         <span className="ui-field-text">
           <span className="ui-field-label">{label}</span>
           {note}
@@ -31,7 +86,7 @@ export function Field({ label, hint, error, layout = "stack", children }: FieldP
     );
   }
   return (
-    <label className={classNames("ui-field", hasError && "ui-field--error")}>
+    <label className={className}>
       <span className="ui-field-label">{label}</span>
       {children}
       {note}
