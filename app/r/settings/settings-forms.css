@@ -32,8 +32,9 @@
 .settings-test--off { color: var(--color-text-muted); }
 
 /* A value the page cannot change (Emails > From): the value with a lock, on the subtle fill (FixedValue) */
-.settings-content .dx-fixed-value { display: inline-flex; align-items: center; gap: 8px; height: 40px; padding: 0 12px; min-width: 176px; max-width: 100%; border: 1px solid var(--color-border); border-radius: 2px; background: var(--color-surface-subtle); color: var(--color-text-muted); font-size: 14px; }
-.settings-content .dx-fixed-value > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* As wide as its value, so a whole address always shows; on a narrow screen it wraps instead of cutting it */
+.settings-content .dx-fixed-value { display: inline-flex; align-items: center; gap: 8px; flex: none; min-height: 40px; height: auto; padding: 8px 12px; min-width: 176px; max-width: 100%; border: 1px solid var(--color-border); border-radius: 2px; background: var(--color-surface-subtle); color: var(--color-text-muted); font-size: 14px; line-height: 20px; }
+.settings-content .dx-fixed-value > span { min-width: 0; overflow-wrap: anywhere; }
 .settings-content .dx-fixed-value svg { width: 14px; height: 14px; flex: none; color: var(--color-text-subtle); }
 
 .dx-readonly-value { font-size: 14px; line-height: 20px; color: var(--color-text); max-width: 320px; overflow-wrap: anywhere; text-align: right; }
