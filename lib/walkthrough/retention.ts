@@ -1,6 +1,6 @@
 import type { Walkthrough } from "./schema.ts";
 
-/** Walkthrough videos are deleted this many calendar months after they were recorded. */
+/** Walkthrough videos are deleted this many calendar months after they were recorded, unless Settings > Organisation says otherwise. */
 export const RECORDING_RETENTION_MONTHS = 6;
 
 function daysInUtcMonth(year: number, month: number): number {
@@ -21,7 +21,11 @@ export function retentionCutoff(now: Date, months: number = RECORDING_RETENTION_
   );
 }
 
-/** Recorded before the cutoff and not deleted yet. A recording made exactly at the cutoff stays. */
-export function isRecordingExpired(walkthrough: Walkthrough, now: Date): boolean {
-  return walkthrough.recordingDeletedAt === null && Date.parse(walkthrough.recordedAt) < retentionCutoff(now).getTime();
+/**
+ * Recorded before the cutoff `months` back and not deleted yet. A recording made exactly at the
+ * cutoff stays; with `months` null (Settings > Organisation, "Keep") nothing expires.
+ */
+export function isRecordingExpired(walkthrough: Walkthrough, now: Date, months: number | null = RECORDING_RETENTION_MONTHS): boolean {
+  if (months === null) return false;
+  return walkthrough.recordingDeletedAt === null && Date.parse(walkthrough.recordedAt) < retentionCutoff(now, months).getTime();
 }

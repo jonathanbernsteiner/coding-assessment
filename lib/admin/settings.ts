@@ -1,6 +1,6 @@
 export const SETTINGS_PATH = "/r/settings";
 
-export const SETTINGS_SECTION_IDS = ["individual", "team", "organisation", "emails", "retention", "notifications", "challenges"] as const;
+export const SETTINGS_SECTION_IDS = ["individual", "team", "organisation", "emails", "notifications"] as const;
 export type SettingsSectionId = (typeof SETTINGS_SECTION_IDS)[number];
 
 export interface SettingsSection {
@@ -16,9 +16,7 @@ const LABELS: Readonly<Record<SettingsSectionId, string>> = {
   team: "Team",
   organisation: "Organisation",
   emails: "Emails",
-  retention: "Retention",
   notifications: "Notifications",
-  challenges: "Challenges",
 };
 
 const NAV_IDS: readonly SettingsSectionId[] = ["individual", "team", "organisation", "emails"];
@@ -29,6 +27,18 @@ export const SETTINGS_SECTIONS: readonly SettingsSection[] = SETTINGS_SECTION_ID
 
 /** The sub-nav's items, in order. */
 export const SETTINGS_NAV_SECTIONS: readonly SettingsSection[] = SETTINGS_SECTIONS.filter((section) => section.isInNav);
+
+export interface SettingsNavGroup {
+  readonly label: string;
+  readonly sections: readonly SettingsSection[];
+}
+
+const sectionsOf = (ids: readonly SettingsSectionId[]) => SETTINGS_NAV_SECTIONS.filter((section) => ids.includes(section.id));
+
+export const SETTINGS_NAV_GROUPS: readonly SettingsNavGroup[] = [
+  { label: "Account", sections: sectionsOf(["individual"]) },
+  { label: "Workspace", sections: sectionsOf(["team", "organisation", "emails"]) },
+];
 
 export const SETTINGS_HOME = settingsPath(SETTINGS_SECTION_IDS[0]);
 
