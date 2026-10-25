@@ -1,5 +1,5 @@
-import { type BoardColumn, type CandidateCard, COLUMN_TITLES } from "./board.ts";
-import { BOARD_STATUS_LABELS, type BoardStatus, columnOf } from "./status.ts";
+import type { BoardColumn, CandidateCard } from "./board.ts";
+import { BOARD_STATUS_LABELS, type BoardStatus } from "./status.ts";
 import { VERDICT_FILTER_LABELS } from "./verdict-summary.ts";
 
 /** The Verdict group's choice for cards without a verdict yet. */
@@ -21,7 +21,7 @@ export interface FilterOption {
 
 export interface FilterGroup {
   readonly id: string;
-  /** "Challenge", "Not Started", "Completed", "Verdict": the small heading over the tick boxes. */
+  /** "Challenge", "Invited", "Completed", "Verdict": the small heading over the tick boxes. */
   readonly label: string;
   readonly options: readonly FilterOption[];
 }
@@ -72,14 +72,14 @@ export function filterColumns(columns: readonly BoardColumn[], filter: BoardFilt
   return columns.map((column) => ({ ...column, cards: column.cards.filter((card) => cardMatches(card, filter)) }));
 }
 
-/** Every status present on the board, under its column's title, in column order. Withdrawn has its own group. */
+/** Every fine status present in a column, under the column's title, in column order (Invited, Completed, Controlled). Withdrawn has its own group. */
 function statusGroups(columns: readonly BoardColumn[]): readonly FilterGroup[] {
-  const present = new Set(columns.flatMap((column) => column.cards.map((card) => card.status.key)));
-  const statuses = (Object.keys(BOARD_STATUS_LABELS) as BoardStatus[]).filter((status) => present.has(status) && status !== "withdrawn");
+  const ordered = Object.keys(BOARD_STATUS_LABELS) as readonly BoardStatus[];
   return columns.flatMap((column): readonly FilterGroup[] => {
-    const own = statuses.filter((status) => columnOf(status) === column.stage);
+    const present = new Set(column.cards.map((card) => card.status.key));
+    const own = ordered.filter((status) => present.has(status) && status !== "withdrawn");
     if (own.length === 0) return [];
-    return [{ id: `${FILTER_GROUP_IDS.statusPrefix}${column.stage}`, label: COLUMN_TITLES[column.stage], options: own.map((value) => ({ value, label: BOARD_STATUS_LABELS[value] })) }];
+    return [{ id: `${FILTER_GROUP_IDS.statusPrefix}${column.status}`, label: column.title, options: own.map((value) => ({ value, label: BOARD_STATUS_LABELS[value] })) }];
   });
 }
 

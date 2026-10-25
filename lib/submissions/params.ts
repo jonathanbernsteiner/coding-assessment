@@ -11,9 +11,13 @@ export const PAGE_SIZE = 50;
 /** Ticked filter values travel as one comma separated parameter: ?status=submitted,transcribed */
 export const LIST_SEPARATOR = ",";
 
-/** Every board status except Invited: a candidate who has not started and still can is not a submission. */
-export const LIST_STATUSES = ["in_progress", "video_missing", "submitted", "transcribed", "expired"] as const satisfies readonly BoardStatus[];
-export type ListStatus = (typeof LIST_STATUSES)[number];
+/**
+ * The fine states the Filter popover offers under Status; the chips themselves say Invited, Completed or
+ * Controlled (lib/admin/list-status.ts). Withdrawn candidates stay hidden until that one is ticked.
+ */
+export const STATUS_FILTERS = ["in_progress", "video_missing", "expired", "withdrawn"] as const satisfies readonly BoardStatus[];
+export type StatusFilter = (typeof STATUS_FILTERS)[number];
+export const isStatusFilter = (value: string): value is StatusFilter => (STATUS_FILTERS as readonly string[]).includes(value);
 
 /** The team's decision on a row: Pending (nothing set yet), Advance or Reject. */
 export const DECISION_FILTERS = DECISIONS;
@@ -34,7 +38,7 @@ export type FilterGroupId = (typeof FILTER_GROUPS)[number];
 export interface SubmissionsQuery {
   /** Part of a name or email. */
   readonly q: string;
-  readonly status: readonly ListStatus[];
+  readonly status: readonly StatusFilter[];
   readonly decision: readonly DecisionFilter[];
   /** Challenge ids. */
   readonly challenge: readonly string[];

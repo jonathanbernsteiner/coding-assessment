@@ -1,6 +1,6 @@
 import { isPastDeadline } from "../invite/deadline.ts";
 import { hasStatus, type Invite } from "../invite/schema.ts";
-import { type InviteStage, stageOf } from "../invite/stage.ts";
+import { stageOf } from "../invite/stage.ts";
 import type { ChipStatus } from "../../components/admin/ui/chip-tones.ts";
 import { submissionStatus } from "../review/status.ts";
 import type { TranscriptRecord } from "../transcription/record.ts";
@@ -39,11 +39,8 @@ export function boardStatusOf(invite: Invite, record: TranscriptRecord | null, n
   return stageOf(invite) === "not_started" ? "invited" : "in_progress";
 }
 
-/** Not Started holds Invited, In Progress holds In progress, Completed holds everything submitted, Expired and Withdrawn. */
-export function columnOf(status: BoardStatus): InviteStage {
-  if (status === "invited" || status === "uploaded") return "not_started";
-  return status === "in_progress" ? "in_progress" : "completed";
-}
+/** The code is in (the video may still be missing, the transcripts may still run). */
+export const isSubmittedStatus = (status: BoardStatus): boolean => status === "video_missing" || status === "submitted" || status === "transcribed";
 
 export const isStale = (invite: Invite, status: BoardStatus, now: Date) =>
   status === "invited" && now.getTime() - Date.parse(invite.createdAt) > STALE_AFTER_DAYS * DAY_MS;
@@ -98,8 +95,7 @@ export function menuOf(invite: Invite, now: Date): MenuOffer {
   };
 }
 
-/** The status chip for a board status; a withdrawn or uploaded candidate on a review page reads as Submitted or Invited. */
+/** The three-way chip of a fine status alone, with no decision or verdict in sight (a "Test runs" run): Completed once the code is in, else Invited. */
 export function chipStatusOf(status: BoardStatus): ChipStatus {
-  if (status === "withdrawn") return "submitted";
-  return status === "uploaded" ? "invited" : status;
+  return isSubmittedStatus(status) ? "completed" : "invited";
 }

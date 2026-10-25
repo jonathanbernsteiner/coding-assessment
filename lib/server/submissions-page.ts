@@ -1,5 +1,5 @@
-/** What the Submissions page reads: every listed invite with its transcript, verdicts and decision, as table rows. */
-import { listedInvites } from "../admin/find.ts";
+/** What the Submissions page reads: every invited candidate (the withdrawn included) with their transcript, verdicts and decision, as table rows. */
+import { submissionInvites } from "../admin/find.ts";
 import { verdictChipsOf } from "../admin/verdict-summary.ts";
 import { timeLimitsWith } from "../challenges/clocks.ts";
 import { loadConfig } from "../config.ts";
@@ -13,7 +13,7 @@ import { requestOrigin } from "./request-origin.ts";
 export async function loadSubmissionRows(now: Date): Promise<readonly SubmissionListRow[]> {
   const config = loadConfig();
   const { invites, transcripts, verdicts, decisions, challenges } = createStores(config.storage);
-  const [listed, records, allVerdicts, decisionOf, challengeList, origin] = await Promise.all([listedInvites(invites), transcripts.list(), verdicts.list(), decisionsByToken(decisions), challenges.list(), requestOrigin(config.appBaseUrl)]);
+  const [listed, records, allVerdicts, decisionOf, challengeList, origin] = await Promise.all([submissionInvites(invites), transcripts.list(), verdicts.list(), decisionsByToken(decisions), challenges.list(), requestOrigin(config.appBaseUrl)]);
   return submissionListRows({
     invites: listed,
     records,
