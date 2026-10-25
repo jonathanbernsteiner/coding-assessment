@@ -36,8 +36,10 @@ function CopyLinkButton({ path }: { readonly path: string }) {
 interface ReviewShellProps {
   readonly name: string;
   readonly path: string;
-  /** Close: the list the reviewer came from, its filters intact (lib/review/list-context.ts). */
+  /** Close: the list the reviewer came from, its filters intact (lib/review/list-context.ts); a test run's Test runs tab. */
   readonly closeHref: string;
+  /** The first crumb: "Submissions", or "Test runs" for a test run. */
+  readonly crumbLabel?: string;
   readonly walk: ReviewWalk;
   /** The header, the stat tiles, the tabs and the open tab. */
   readonly children: ReactNode;
@@ -45,7 +47,7 @@ interface ReviewShellProps {
   readonly panel: ReactNode;
 }
 
-export function ReviewShell({ name, path, closeHref, walk, children, panel }: ReviewShellProps) {
+export function ReviewShell({ name, path, closeHref, crumbLabel = REVIEW_TEXT.submissions, walk, children, panel }: ReviewShellProps) {
   const frame = useRef<HTMLDivElement>(null);
   const { isShown, isPhone, width, toggle, closeDrawer, edge } = useReviewPanel(frame);
   useEffect(() => {
@@ -57,7 +59,7 @@ export function ReviewShell({ name, path, closeHref, walk, children, panel }: Re
     return () => window.removeEventListener("keydown", onKey);
   }, [isPhone, isShown, closeDrawer]);
   const toggleLabel = isShown ? REVIEW_TEXT.panelClose : REVIEW_TEXT.panelOpen;
-  const breadcrumbs = [{ label: REVIEW_TEXT.submissions, href: closeHref }, { label: name, chip: <EntityChip icon={<UserIcon />}>{name}</EntityChip> }];
+  const breadcrumbs = [{ label: crumbLabel, href: closeHref }, { label: name, chip: <EntityChip icon={<UserIcon />}>{name}</EntityChip> }];
   const actions = (
     <>
       <ReviewNav walk={walk} />
