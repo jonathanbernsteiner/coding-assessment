@@ -42,6 +42,8 @@ export const ARTIFACT_NAMES = {
   commitLog: "commits.txt",
   /** The AI tools' session files (lib/ai-prompts), packed by workspace/ai-sessions.ts. */
   aiSessions: "ai-sessions.tar.gz",
+  /** Live activity's text at the submit (lib/capture/script.ts, secrets masked): file edits and terminal commands. Stored since Oct 26; older submissions lack it. */
+  activity: "activity.txt",
 } as const;
 
 /** Where a submission file sits: the key put() hands back for it. */
