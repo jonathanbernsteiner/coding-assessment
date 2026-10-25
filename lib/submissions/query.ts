@@ -21,7 +21,7 @@ import {
 import { type FlagCounts, flagCounts, hasFlag } from "./flags.ts";
 import { orderOf } from "./order.ts";
 import type { SubmissionListRow } from "./row.ts";
-import { type TileCounts, tileCounts, tileMatches, TILES } from "./tiles.ts";
+import { isTile, TILE_STATUSES, type TileCounts, tileCounts } from "./tiles.ts";
 
 const MAX_SEARCH_LENGTH = 200;
 /** A team member id (lib/history/actor.ts). */
@@ -50,7 +50,6 @@ const submissionsQuerySchema = z.object({
   decision: tickedList(isDecisionFilter),
   reviewer: tickedList(isReviewerId),
   date: z.enum(DATE_RANGE_KEYS).catch(DEFAULT_QUERY.date),
-  tile: z.enum(TILES).catch(DEFAULT_QUERY.tile),
   flag: z.enum(FLAGS).nullable().default(DEFAULT_QUERY.flag).catch(DEFAULT_QUERY.flag),
   sort: z.enum(SORT_COLUMNS).catch(DEFAULT_QUERY.sort),
   dir: z.enum(SORT_DIRECTIONS).catch(DEFAULT_QUERY.dir),
@@ -59,10 +58,15 @@ const submissionsQuerySchema = z.object({
 
 type RawParams = Readonly<Record<string, string | readonly string[] | undefined>>;
 
+/** An older link's `?tile=reviewed` (before the tiles became Status ticks) reads as those ticks. */
+const LEGACY_TILE_PARAM = "tile";
+
 /** Next.js searchParams to a query; a repeated parameter counts by its first value. */
 export function parseSubmissionsQuery(params: RawParams): SubmissionsQuery {
-  const first = Object.fromEntries(Object.entries(params).map(([key, value]) => [key, typeof value === "string" ? value : value?.[0]]));
-  return submissionsQuerySchema.parse(first);
+  const first: Record<string, string | undefined> = Object.fromEntries(Object.entries(params).map(([key, value]) => [key, typeof value === "string" ? value : value?.[0]]));
+  const query = submissionsQuerySchema.parse(first);
+  const tile = first[LEGACY_TILE_PARAM];
+  return query.status.length === 0 && tile !== undefined && isTile(tile) ? { ...query, status: TILE_STATUSES[tile] } : query;
 }
 
 /** The list a review page was opened from: its `from` parameter (params.ts reviewLinkOf) back as a query; the plain list without one. */
@@ -84,17 +88,17 @@ const isTicked = <T extends string>(ticked: readonly T[], value: T) => ticked.le
 /** Nobody reviewed it yet: only a filter without reviewers lets it through. */
 const hasTickedReviewer = (row: SubmissionListRow, ticked: readonly string[]) => ticked.length === 0 || row.reviewers.some((reviewer) => ticked.includes(reviewer.id));
 
-function matches(row: SubmissionListRow, query: SubmissionsQuery, now: Date): boolean {
+/** Whether the row passes the search and every filter; `ignoring` leaves one group out, for the counts of the tiles that set it. */
+function matches(row: SubmissionListRow, query: SubmissionsQuery, now: Date, ignoring: "status" | "flag" | null = null): boolean {
   return (
     matchesSearch(row, query.q) &&
     isTicked(query.challenge, row.challengeId) &&
     (query.role.length === 0 || (row.roleId !== null && query.role.includes(row.roleId))) &&
-    matchesStatusFilter(row.status, query.status) &&
+    matchesStatusFilter(row.status, ignoring === "status" ? [] : query.status) &&
     isTicked(query.decision, row.decision) &&
     hasTickedReviewer(row, query.reviewer) &&
     withinRange(row, query.date, now) &&
-    tileMatches(row, query.tile) &&
-    (query.flag === null || hasFlag(row, query.flag, now))
+    (query.flag === null || ignoring === "flag" || hasFlag(row, query.flag, now))
   );
 }
 
@@ -108,13 +112,13 @@ export interface SubmissionsPage {
   /** 1-based positions of the first and last row shown; both 0 when nothing matches. */
   readonly from: number;
   readonly to: number;
-  /** What each status tile would show, counted over the whole list before any search, filter or tile (the hidden withdrawn left out). */
+  /** What each status tile would show: the rows the search and every other filter let through, whatever Status is ticked (the hidden withdrawn left out), so a tile's count is what its click lists. */
   readonly counts: TileCounts;
-  /** Deadline < 24h and Stale > 5d, counted the same way. */
+  /** Deadline < 24h and Stale > 5d: the rows the search and every filter but the flag let through. */
   readonly flags: FlagCounts;
 }
 
-/** Every row the search, the tick boxes, the date range, the tile and the flag let through, in the chosen order: the table's pages, the CSV export and the review page's Previous / Next. */
+/** Every row the search, the tick boxes (a tile's included), the date range and the flag let through, in the chosen order: the table's pages, the CSV export and the review page's Previous / Next. */
 export function matchingSubmissions(rows: readonly SubmissionListRow[], query: SubmissionsQuery, now: Date): readonly SubmissionListRow[] {
   return rows.filter((row) => matches(row, query, now)).toSorted(orderOf(query.sort, query.dir));
 }
@@ -126,6 +130,7 @@ export function querySubmissions(rows: readonly SubmissionListRow[], query: Subm
   const page = Math.min(query.page, pageCount);
   const start = (page - 1) * PAGE_SIZE;
   const shown = matching.slice(start, start + PAGE_SIZE);
-  const counted = rows.filter((row) => matchesStatusFilter(row.status, []));
-  return { rows: shown, total: matching.length, page, pageCount, from: shown.length === 0 ? 0 : start + 1, to: start + shown.length, counts: tileCounts(counted), flags: flagCounts(counted, now) };
+  const byTile = rows.filter((row) => matches(row, query, now, "status") && matchesStatusFilter(row.status, []));
+  const byFlag = rows.filter((row) => matches(row, query, now, "flag"));
+  return { rows: shown, total: matching.length, page, pageCount, from: shown.length === 0 ? 0 : start + 1, to: start + shown.length, counts: tileCounts(byTile), flags: flagCounts(byFlag, now) };
 }

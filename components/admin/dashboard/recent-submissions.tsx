@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { RecentSubmission } from "../../../lib/admin/dashboard.ts";
 import { submissionsHref, DEFAULT_QUERY } from "../../../lib/submissions/params.ts";
+import { TILE_STATUSES } from "../../../lib/submissions/tiles.ts";
 import { DecisionChip } from "../../decisions/decision-chip.tsx";
 import { ArrowRightIcon, InboxIcon } from "../board/board-icons.tsx";
 import { CountPill, SectionLabel } from "../page-top.tsx";
@@ -33,7 +34,7 @@ interface RecentSubmissionsProps {
 
 /** The RECENT SUBMISSIONS section: the newest first with their status (and the decision once Reviewed); the pill opens the ones that wait for a review. */
 export function RecentSubmissions({ rows, reviewPending }: RecentSubmissionsProps) {
-  const pendingHref = submissionsHref({ ...DEFAULT_QUERY, tile: "review_pending" });
+  const pendingHref = submissionsHref({ ...DEFAULT_QUERY, status: TILE_STATUSES.review_pending });
   const pill = (
     <Link className="dash-pill-link" href={pendingHref} title={DASHBOARD_TEXT.reviewPendingHint}>
       <CountPill>{DASHBOARD_TEXT.reviewPending(reviewPending)}</CountPill>

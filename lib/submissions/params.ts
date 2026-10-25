@@ -4,7 +4,6 @@
  */
 import type { StatusFilter } from "../admin/status-filter.ts";
 import { DECISIONS, type DecisionKey } from "../decisions/schema.ts";
-import { DEFAULT_TILE, type Tile } from "./tiles.ts";
 
 export { isStatusFilter, STATUS_FILTERS, type StatusFilter } from "../admin/status-filter.ts";
 
@@ -49,8 +48,6 @@ export interface SubmissionsQuery {
   /** Team member ids: whoever set the decision or wrote a note. */
   readonly reviewer: readonly string[];
   readonly date: DateRange;
-  /** The status tile above the table (tiles.ts); "all" means none. */
-  readonly tile: Tile;
   /** Deadline < 24h or Stale > 5d; null for none. */
   readonly flag: Flag | null;
   readonly sort: SortColumn;
@@ -59,12 +56,12 @@ export interface SubmissionsQuery {
   readonly page: number;
 }
 
-export const DEFAULT_QUERY: SubmissionsQuery = { q: "", challenge: [], role: [], status: [], decision: [], reviewer: [], date: "any", tile: DEFAULT_TILE, flag: null, sort: "submitted", dir: "desc", page: 1 };
+export const DEFAULT_QUERY: SubmissionsQuery = { q: "", challenge: [], role: [], status: [], decision: [], reviewer: [], date: "any", flag: null, sort: "submitted", dir: "desc", page: 1 };
 
 /** The query's URL parameters, leaving out every default, so the plain list stays /r/submissions. */
 export function changedParams(query: SubmissionsQuery): readonly (readonly [string, string])[] {
   const lists = FILTER_GROUPS.filter((group) => query[group].length > 0).map((group) => [group, query[group].join(LIST_SEPARATOR)] as const);
-  const singles = (["date", "tile", "flag", "sort", "dir", "page"] as const).filter((key) => query[key] !== DEFAULT_QUERY[key]).map((key) => [key, String(query[key])] as const);
+  const singles = (["date", "flag", "sort", "dir", "page"] as const).filter((key) => query[key] !== DEFAULT_QUERY[key]).map((key) => [key, String(query[key])] as const);
   return [...(query.q === "" ? [] : [["q", query.q] as const]), ...lists, ...singles];
 }
 
@@ -75,7 +72,7 @@ export function hrefWith(path: string, params: readonly (readonly [string, strin
 
 export const submissionsHref = (query: SubmissionsQuery): string => hrefWith(SUBMISSIONS_PATH, changedParams(query));
 
-/** The CSV of what the table shows, every page of it: the same search, filters, tile and sort, no page. */
+/** The CSV of what the table shows, every page of it: the same search, filters and sort, no page. */
 export const submissionsExportHref = (query: SubmissionsQuery): string => hrefWith(SUBMISSIONS_EXPORT_PATH, changedParams({ ...query, page: DEFAULT_QUERY.page }));
 
 /** A header's link: the other direction when it already sorts, else its first direction; back to page 1. */
@@ -85,7 +82,7 @@ export function sortHref(query: SubmissionsQuery, column: SortColumn): string {
 }
 
 /**
- * The review page's link from a row: it carries the list it came from (search, filters, tile, sort,
+ * The review page's link from a row: it carries the list it came from (search, filters, sort,
  * page) as one `from` parameter, so the review's Previous / Next and Close can follow that list
  * (read it back with lib/submissions/query.ts listQueryOf). The plain list adds nothing.
  */
@@ -108,6 +105,6 @@ export function boardReviewLinkOf(reviewHref: string, roleId: string, boardPath:
   return `${reviewHref}?${params.toString()}`;
 }
 
-/** True when a search, a filter, a tile or a flag narrows the rows (sort and page do not). */
+/** True when a search, a filter (a status tile included: it ticks Status) or a flag narrows the rows (sort and page do not). */
 export const isFiltered = (query: SubmissionsQuery) =>
-  query.q !== "" || FILTER_GROUPS.some((group) => query[group].length > 0) || query.date !== DEFAULT_QUERY.date || query.tile !== DEFAULT_QUERY.tile || query.flag !== DEFAULT_QUERY.flag;
+  query.q !== "" || FILTER_GROUPS.some((group) => query[group].length > 0) || query.date !== DEFAULT_QUERY.date || query.flag !== DEFAULT_QUERY.flag;

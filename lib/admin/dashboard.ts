@@ -5,6 +5,7 @@ import { hasStatus, type Invite, type InviteIn } from "../invite/schema.ts";
 import { reviewIdFor } from "../review/identity.ts";
 import type { TranscriptRecord } from "../transcription/record.ts";
 import { formatDate } from "../format/dates.ts";
+import { DEFAULT_QUERY, reviewLinkOf } from "../submissions/params.ts";
 import { NO_DECISIONS } from "./board.ts";
 import { decisionOf, type StatusView, statusViewOf } from "./list-status.ts";
 
@@ -57,7 +58,7 @@ function recentOf({ invite, status, decision }: Submitted, challenges: readonly 
     status,
     decision,
     submittedAt: formatDate(invite.state.submittedAt),
-    href: `/r/${reviewId}`,
+    href: reviewLinkOf(`/r/${reviewId}`, DEFAULT_QUERY, DASHBOARD_PATH),
   };
 }
 
