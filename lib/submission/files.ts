@@ -1,5 +1,6 @@
-import { gunzipSync } from "node:zlib";
-import { readTar } from "./tar.ts";
+import { archiveEntries } from "./archive.ts";
+
+export { UnreadableArchiveError } from "./archive.ts";
 
 /** Bigger files are listed but not shown: the viewer is for reading code, not lock files of megabytes. */
 export const MAX_VIEW_FILE_BYTES = 512 * 1024;
@@ -9,7 +10,7 @@ const BINARY_SNIFF_BYTES = 8_000;
 const HIDDEN_SEGMENTS: ReadonlySet<string> = new Set([".git", ".venv", "node_modules", "__pycache__", ".pytest_cache"]);
 
 export interface SubmittedFile {
-  /** Path inside the repo, without the repo folder: "app/core/pipeline.py". */
+  /** Path inside the repo, without the repo folder: "loans/desk.py". */
   readonly path: string;
   readonly bytes: number;
   /** Null for binary or oversized files, which the viewer lists without content. */
@@ -32,9 +33,12 @@ export function viewable(content: Buffer): string | null {
   return content.byteLength > MAX_VIEW_FILE_BYTES || isBinary(content) ? null : content.toString("utf8");
 }
 
-/** The candidate's submitted repo as the record page shows it, sorted by path. */
+/**
+ * The candidate's submitted repo as the record page shows it, sorted by path. Opens a gzip tar
+ * (also gzipped twice), a plain tar or a zip; throws UnreadableArchiveError for anything else.
+ */
 export function submittedFiles(tarball: Buffer): SubmittedFile[] {
-  return readTar(gunzipSync(tarball))
+  return archiveEntries(tarball)
     .filter((entry) => entry.type === "file")
     .map((entry) => ({ path: repoPath(entry.path), content: entry.content }))
     .filter((entry) => isShown(entry.path))

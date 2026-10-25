@@ -15,11 +15,17 @@ function checkedToken(token: string): string {
   return parsed.data;
 }
 
-/** One broken row must not stop the auto-submit sweep for everybody else. */
+const TOKEN_HINT_LENGTH = 8;
+const tokenOfRow = z.object({ token: z.string() });
+
+/** One broken row must not stop the auto-submit sweep for everybody else; the log names the row and the first problem. */
 function parseForListing(row: unknown): Invite | null {
-  const parsed = inviteSchema.safeParse(rowSchema.parse(row).data);
+  const { data } = rowSchema.parse(row);
+  const parsed = inviteSchema.safeParse(data);
   if (parsed.success) return parsed.data;
-  logError("Skip unreadable invite row", parsed.error);
+  const token = tokenOfRow.safeParse(data);
+  const first = parsed.error.issues[0];
+  logError(`Skip unreadable invite row ${token.success ? token.data.token.slice(0, TOKEN_HINT_LENGTH) : "(no token)"} at ${first?.path.join(".") ?? "?"}`, parsed.error);
   return null;
 }
 

@@ -6,3 +6,11 @@ export { errorMessage };
 export function logError(context: string, error: unknown): void {
   console.error(`[assessment] ${context}: ${errorMessage(error)}`, error);
 }
+
+/**
+ * A warning: something is off that the page already says in words (a stored blob that is no
+ * archive, a Slack webhook Slack refuses). Kept out of the error log so real failures stay visible.
+ */
+export function logWarning(context: string, error: unknown): void {
+  console.warn(error === null ? `[assessment] ${context}` : `[assessment] ${context}: ${errorMessage(error)}`);
+}

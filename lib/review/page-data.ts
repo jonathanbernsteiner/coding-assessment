@@ -9,20 +9,20 @@ import type { InviteEvent } from "../history/events.ts";
 import type { Actor } from "../history/actor.ts";
 import { hasStatus, type Invite } from "../invite/schema.ts";
 import { logError } from "../log.ts";
-import { reviewFiles, submittedTexts } from "../server/review-page.ts";
+import { reviewRepo, submittedTexts } from "../server/review-page.ts";
 import type { Stores } from "../storage/stores.ts";
+import type { SubmittedRepo } from "../services/submitted-files.ts";
 import type { SubmittedFile } from "../submission/files.ts";
 import type { TranscriptRecord } from "../transcription/record.ts";
 import type { Verdict } from "../verdicts/schema.ts";
 import { commitsOf, filesTouched, walkthroughAnswers } from "./overview-stats.ts";
-import type { ReviewTab } from "./tabs.ts";
 
 export interface ReviewPageData {
   readonly record: TranscriptRecord | null;
   readonly notes: string | null;
   readonly gitLog: string | null;
-  /** The submitted repo, read for the Code tab and for the files touched; null when unreadable or not needed. */
-  readonly files: readonly SubmittedFile[] | null;
+  /** The submitted repo for the Code tab and the files touched: its files, none, or unreadable with the reason. */
+  readonly repo: SubmittedRepo;
   readonly verdicts: readonly Verdict[];
   readonly reviewer: Actor | null;
   readonly events: readonly InviteEvent[];
@@ -44,14 +44,14 @@ async function starterOrNone(stores: Pick<Stores, "artifacts">, challenge: Chall
   }
 }
 
-/** The overview and the code tab read the repo; the other tabs do not. */
-const needsFiles = (tab: ReviewTab) => tab === "overview" || tab === "code";
+const filesOf = (repo: SubmittedRepo): readonly SubmittedFile[] | null => (repo.kind === "files" ? repo.files : null);
 
-export async function loadReviewPage(stores: Stores, invite: Invite, tab: ReviewTab, reviewer: Actor | null): Promise<ReviewPageData> {
-  const [record, texts, files, verdicts, events, challenge, decision, submitted, decisions] = await Promise.all([
+/** Every tab reads the repo: the summary card's "Files touched" must read the same on all of them. */
+export async function loadReviewPage(stores: Stores, invite: Invite, reviewer: Actor | null): Promise<ReviewPageData> {
+  const [record, texts, repo, verdicts, events, challenge, decision, submitted, decisions] = await Promise.all([
     stores.transcripts.get(invite.token),
     submittedTexts(stores, invite),
-    needsFiles(tab) ? reviewFiles(stores, invite) : null,
+    reviewRepo(stores, invite),
     stores.verdicts.listByToken(invite.token),
     stores.events.listByToken(invite.token),
     stores.challenges.get(invite.challengeId),
@@ -59,12 +59,13 @@ export async function loadReviewPage(stores: Stores, invite: Invite, tab: Review
     stores.invites.listByStatus(["submitted"]),
     decisionsByToken(stores.decisions),
   ]);
+  const files = filesOf(repo);
   const starter = files === null ? [] : await starterOrNone(stores, challenge);
   return {
     record,
     notes: texts.notes,
     gitLog: texts.gitLog,
-    files,
+    repo,
     verdicts,
     reviewer,
     events,

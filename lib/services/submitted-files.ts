@@ -1,25 +1,48 @@
 import type { InviteIn } from "../invite/schema.ts";
-import { logError } from "../log.ts";
-import { type SubmittedFile, submittedFiles } from "../submission/files.ts";
-import { attempt, tokenHint } from "./common.ts";
+import { errorMessage, logWarning } from "../log.ts";
+import { type SubmittedFile, submittedFiles, UnreadableArchiveError } from "../submission/files.ts";
+import { ARCHIVE_TEXT } from "../submission/texts.ts";
+import { tokenHint } from "./common.ts";
 import type { Deps } from "./deps.ts";
 
 /**
- * The submitted repo for the record page's viewer, read from the stored tarball.
- * Null when nothing was collected or the tarball cannot be read; the walkthrough still runs.
+ * The submitted repo as stored: its files, none (nothing was collected at submit), or unreadable
+ * with the reason in words (the stored archive is missing, not an archive, or damaged).
  */
-export async function loadSubmittedFiles(
-  deps: Pick<Deps, "artifacts">,
-  invite: InviteIn<"submitted">,
-): Promise<readonly SubmittedFile[] | null> {
+export type SubmittedRepo =
+  | { readonly kind: "files"; readonly files: readonly SubmittedFile[] }
+  | { readonly kind: "none" }
+  | { readonly kind: "unreadable"; readonly reason: string };
+
+const reasonOf = (error: unknown): string => (error instanceof UnreadableArchiveError ? ARCHIVE_TEXT.notArchive(error.message) : ARCHIVE_TEXT.damaged(errorMessage(error)));
+
+/**
+ * Reads the stored tarball for the record page's viewer and the review's Code tab. A stored blob that
+ * is no archive (seen on Production: "incorrect header check") is a warning with its shape, never a crash.
+ */
+export async function loadSubmittedRepo(deps: Pick<Deps, "artifacts">, invite: InviteIn<"submitted">): Promise<SubmittedRepo> {
   const key = invite.state.submission?.tarball.key;
-  if (key === undefined) return null;
-  const loaded = await attempt(async () => {
-    const tarball = await deps.artifacts.get(key);
-    if (tarball === null) throw new Error(`Tarball ${key} is missing`);
-    return submittedFiles(tarball);
-  });
-  if (loaded.ok) return loaded.value;
-  logError(`Read submitted files of invite ${tokenHint(invite.token)}`, loaded.error);
-  return null;
+  if (key === undefined) return { kind: "none" };
+  const unreadable = (reason: string, error: unknown): SubmittedRepo => {
+    logWarning(`Read submitted files of invite ${tokenHint(invite.token)}: ${reason}`, error);
+    return { kind: "unreadable", reason };
+  };
+  let tarball: Buffer | null;
+  try {
+    tarball = await deps.artifacts.get(key);
+  } catch (error: unknown) {
+    return unreadable(ARCHIVE_TEXT.damaged(errorMessage(error)), error);
+  }
+  if (tarball === null) return unreadable(ARCHIVE_TEXT.missing, null);
+  try {
+    return { kind: "files", files: submittedFiles(tarball) };
+  } catch (error: unknown) {
+    return unreadable(reasonOf(error), error);
+  }
+}
+
+/** The files alone, for the walkthrough's record page: null when there are none to show; the walkthrough still runs. */
+export async function loadSubmittedFiles(deps: Pick<Deps, "artifacts">, invite: InviteIn<"submitted">): Promise<readonly SubmittedFile[] | null> {
+  const repo = await loadSubmittedRepo(deps, invite);
+  return repo.kind === "files" ? repo.files : null;
 }

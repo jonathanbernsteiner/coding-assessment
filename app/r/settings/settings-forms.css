@@ -7,6 +7,7 @@
 .settings-calm { background: var(--dx-subtle); border: 1px solid var(--color-border); color: var(--color-text-muted); border-radius: 2px; padding: 8px 12px; font-size: 14px; }
 .settings-saved { color: var(--color-success); font-size: 12px; }
 .settings-failed { color: var(--color-danger); font-size: 12px; }
+.settings-delivery-failed { font-size: 14px; line-height: 20px; margin: 0; }
 .settings-unsaved { color: var(--color-text-muted); font-size: 12px; }
 .settings-content .settings-body.ui-input { width: 100%; height: auto; border-radius: 2px; box-shadow: none; font-family: var(--font-mono); font-size: 13px; }
 
