@@ -3,15 +3,18 @@ import { submissionInvites } from "../admin/find.ts";
 import { timeLimitsWith } from "../challenges/clocks.ts";
 import { loadConfig } from "../config.ts";
 import { mailSetup } from "../mail/setup.ts";
-import { reviewersOf } from "../submissions/reviewers.ts";
+import { reviewersOf, withDisplayNames } from "../submissions/reviewers.ts";
+import { displayNamesById } from "../team/display-name.ts";
+import { listTeam } from "../team/members.ts";
 import { type SubmissionListRow, submissionListRows } from "../submissions/row.ts";
 import { requestOrigin } from "./request-origin.ts";
 import { requestStores } from "./request-stores.ts";
+import { teamDeps } from "./team-context.ts";
 
 export async function loadSubmissionRows(now: Date): Promise<readonly SubmissionListRow[]> {
   const config = loadConfig();
   const { invites, transcripts, verdicts, decisions, challenges, roles } = requestStores();
-  const [listed, records, notes, decisionRecords, challengeList, roleList, origin] = await Promise.all([
+  const [listed, records, notes, decisionRecords, challengeList, roleList, origin, team] = await Promise.all([
     submissionInvites(invites),
     transcripts.list(),
     verdicts.list(),
@@ -19,6 +22,7 @@ export async function loadSubmissionRows(now: Date): Promise<readonly Submission
     challenges.list(),
     roles.list(),
     requestOrigin(config.appBaseUrl),
+    listTeam(teamDeps()),
   ]);
   return submissionListRows({
     invites: listed,
@@ -27,7 +31,7 @@ export async function loadSubmissionRows(now: Date): Promise<readonly Submission
     roles: roleList,
     timeLimitOf: timeLimitsWith(config.clocks),
     now,
-    reviewers: reviewersOf(notes, decisionRecords),
+    reviewers: withDisplayNames(reviewersOf(notes, decisionRecords), displayNamesById(team)),
     decisions: new Map(decisionRecords.map((record) => [record.token, record.decision])),
     origin,
     isMailReady: mailSetup().isReady,

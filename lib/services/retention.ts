@@ -1,7 +1,7 @@
 import { hasStatus, type Invite, type InviteIn } from "../invite/schema.ts";
 import { withWalkthrough } from "../invite/transitions.ts";
 import { logError } from "../log.ts";
-import { isRecordingExpired } from "../walkthrough/retention.ts";
+import { isRecordingExpired, RECORDING_RETENTION_MONTHS } from "../walkthrough/retention.ts";
 import { tokenHint } from "./common.ts";
 import type { Deps } from "./deps.ts";
 
@@ -13,8 +13,8 @@ export interface RetentionResult {
 
 type RetentionDeps = Pick<Deps, "invites" | "recordings" | "media" | "now">;
 
-function withExpiredRecording(invite: Invite, now: Date): invite is InviteIn<"submitted"> {
-  return hasStatus(invite, "submitted") && invite.state.walkthrough !== null && isRecordingExpired(invite.state.walkthrough, now);
+function withExpiredRecording(invite: Invite, now: Date, months: number | null): invite is InviteIn<"submitted"> {
+  return hasStatus(invite, "submitted") && invite.state.walkthrough !== null && isRecordingExpired(invite.state.walkthrough, now, months);
 }
 
 /**
@@ -31,13 +31,14 @@ async function deleteRecording(deps: RetentionDeps, invite: InviteIn<"submitted"
 }
 
 /**
- * Deletes every walkthrough recording older than RECORDING_RETENTION_MONTHS. Runs daily from
- * /api/cron/retention (vercel.json). One failure does not stop the rest.
+ * Deletes every walkthrough recording older than `months` (Settings > Organisation, 6 by default;
+ * null, "Keep", deletes nothing). Runs daily from /api/cron/retention (vercel.json). One failure
+ * does not stop the rest.
  */
-export async function deleteExpiredRecordings(deps: RetentionDeps): Promise<RetentionResult> {
+export async function deleteExpiredRecordings(deps: RetentionDeps, months: number | null = RECORDING_RETENTION_MONTHS): Promise<RetentionResult> {
   const now = deps.now();
   const submitted = await deps.invites.listByStatus(["submitted"]);
-  const expired = submitted.filter((invite) => withExpiredRecording(invite, now));
+  const expired = submitted.filter((invite) => withExpiredRecording(invite, now, months));
   const results = await Promise.allSettled(expired.map((invite) => deleteRecording(deps, invite, now)));
   results.forEach((result, index) => {
     if (result.status === "rejected") logError(`Delete recording of invite ${tokenHint(expired[index].token)}`, result.reason);

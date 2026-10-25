@@ -28,6 +28,8 @@ export interface MemberView {
   readonly lastLoginAt: string | null;
   /** Added, but the setup link was not used yet. */
   readonly isPending: boolean;
+  /** What their avatar shows; null: the initials of the name (lib/team/display-name.ts). */
+  readonly displayName: string | null;
 }
 
 export interface LinkResult {
@@ -44,6 +46,7 @@ export const viewOf = (member: TeamMember): MemberView => ({
   createdAt: member.createdAt,
   lastLoginAt: member.lastLoginAt,
   isPending: !hasPassword(member),
+  displayName: member.displayName ?? null,
 });
 
 export async function listTeam(deps: TeamDeps): Promise<readonly MemberView[]> {

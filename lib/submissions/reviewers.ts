@@ -1,8 +1,12 @@
 import { DEFAULT_DECISION, type DecisionKey } from "../decisions/schema.ts";
 
+export { initialsOf } from "../team/display-name.ts";
+
 export interface Reviewer {
   readonly id: string;
   readonly name: string;
+  /** What their avatar shows (Settings > Individual); missing: the initials of the name (lib/team/display-name.ts). */
+  readonly displayName?: string | null;
 }
 
 /** What a note (a stored verdict row) tells about its author. */
@@ -49,10 +53,7 @@ export function everyReviewer(lists: readonly (readonly Reviewer[])[]): readonly
   return [...byId.values()].toSorted((a, b) => a.name.localeCompare(b.name));
 }
 
-/** "AL" for Ada Lovelace, "M" for Max: what a reviewer's round avatar shows. */
-export function initialsOf(name: string): string {
-  const words = name.trim().split(/\s+/).filter((word) => word !== "");
-  const first = words[0]?.[0] ?? "";
-  const last = words.length > 1 ? (words.at(-1)?.[0] ?? "") : "";
-  return `${first}${last}`.toUpperCase();
+/** The reviewers with the display name each chose (by member id); someone no longer on the team keeps the initials. */
+export function withDisplayNames(reviewers: ReadonlyMap<string, readonly Reviewer[]>, displayNames: ReadonlyMap<string, string>): ReadonlyMap<string, readonly Reviewer[]> {
+  return new Map([...reviewers].map(([token, list]) => [token, list.map((reviewer) => ({ ...reviewer, displayName: displayNames.get(reviewer.id) ?? null }))]));
 }

@@ -14,6 +14,7 @@ export function teamEventOf(trigger: TeamTrigger, challenge: Pick<Challenge, "ti
     reviewUrl: `${origin}/r/${reviewIdFor(invite.token)}`,
     at: now,
     isAutoSubmitted: trigger.kind === "submitted" && invite.state.status === "submitted" && invite.state.reason === "time_up",
+    reopenKind: trigger.kind === "walkthroughDone" && invite.state.status === "submitted" ? (invite.state.reopen?.kind ?? null) : null,
   };
 }
 

@@ -2,16 +2,19 @@
 
 import { type FormEvent, useState, useTransition } from "react";
 import { saveProfileAction } from "../../app/r/settings/individual/actions.ts";
-import { initialsOf } from "../admin/shell/sidebar-user.tsx";
-import { Button } from "../admin/ui/button.tsx";
-import { Card } from "../admin/ui/card.tsx";
-import { Field, Input } from "../admin/ui/field.tsx";
+import { profileFormSchema } from "../../lib/team/forms.ts";
+import { displayNameOf, initialsOf, MAX_DISPLAY_NAME_LENGTH } from "../../lib/team/display-name.ts";
 import { joinName } from "../../lib/team/names.ts";
 import { MAX_MEMBER_NAME_LENGTH } from "../../lib/team/schema.ts";
+import { ConfigRow, SettingsCard } from "../admin/settings/settings-rows.tsx";
+import { Button } from "../admin/ui/button.tsx";
+import { Input } from "../admin/ui/field.tsx";
 import { CalmLine, type SaveStatus, StatusLine } from "./status-lines.tsx";
 import { SETTINGS_TEXT } from "./texts.ts";
 
 export interface ProfileValues {
+  /** Null: not chosen, the avatar shows the initials of the name. */
+  readonly displayName: string | null;
   readonly firstName: string;
   readonly lastName: string;
   readonly email: string;
@@ -19,21 +22,31 @@ export interface ProfileValues {
 
 interface ProfileCardProps {
   readonly profile: ProfileValues;
-  readonly role: string;
   /** The shared login: the fields are read only. */
   readonly isLocked: boolean;
 }
 
 const TEXT = SETTINGS_TEXT.individual;
+const FIELDS = ["displayName", "firstName", "lastName", "email"] as const;
 
-/** The Profile card: avatar initials, the name and email, then First name, Last name, Contact email and Save. */
-export function ProfileCard({ profile, role, isLocked }: ProfileCardProps) {
+const isSame = (a: ProfileValues, b: ProfileValues) => FIELDS.every((field) => a[field] === b[field]);
+
+/** What the display name box shows: the chosen one, or the initials of the name as typed so far (prefilled, it follows the name). */
+const shownDisplayName = (values: ProfileValues) => values.displayName ?? initialsOf(joinName(values));
+
+/** The display name's problem as typed, for the line under its row; null when it is fine. */
+function displayNameProblem(values: ProfileValues): string | null {
+  const parsed = profileFormSchema.shape.displayName.safeParse(shownDisplayName(values));
+  return parsed.success ? null : (parsed.error.issues[0]?.message ?? null);
+}
+
+export function ProfileCard({ profile, isLocked }: ProfileCardProps) {
   const [values, setValues] = useState<ProfileValues>(profile);
   const [saved, setSaved] = useState<ProfileValues>(profile);
   const [status, setStatus] = useState<SaveStatus>(null);
   const [isPending, startSave] = useTransition();
-  const name = joinName(saved);
-  const isDirty = values.firstName !== saved.firstName || values.lastName !== saved.lastName || values.email !== saved.email;
+  const problem = displayNameProblem(values);
+  const isDirty = !isSame(values, saved);
 
   const change = (next: Partial<ProfileValues>) => {
     setValues((current) => ({ ...current, ...next }));
@@ -42,40 +55,50 @@ export function ProfileCard({ profile, role, isLocked }: ProfileCardProps) {
   const save = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     startSave(async () => {
-      const result = await saveProfileAction(values);
+      const result = await saveProfileAction({ ...values, displayName: shownDisplayName(values) });
       if (!result.ok) return setStatus({ isOk: false, message: result.message });
-      setSaved(values);
+      const next = { ...values, displayName: result.displayName };
+      setSaved(next);
+      setValues(next);
       setStatus({ isOk: true, message: TEXT.profileSaved });
     });
   };
 
   return (
-    <Card title={TEXT.profile} label={TEXT.profile}>
-      <div className="profile-who">
-        <span className="profile-avatar" aria-hidden="true">{initialsOf(name)}</span>
-        <span className="profile-text">
-          <span className="profile-name">{name}</span>
-          <span className="profile-email">{saved.email === "" ? role : saved.email}</span>
-        </span>
-      </div>
+    <form className="settings-form profile-form" onSubmit={save} noValidate aria-label={TEXT.profile}>
+      <h2 className="dx-settings-heading">{TEXT.profile}</h2>
       {isLocked ? <CalmLine>{TEXT.sharedLogin}</CalmLine> : null}
-      <form className="profile-form" onSubmit={save} noValidate>
-        <fieldset className="settings-fieldset" disabled={isLocked || isPending}>
-          <Field label={TEXT.firstName}>
-            <Input name="firstName" value={values.firstName} maxLength={MAX_MEMBER_NAME_LENGTH} autoComplete="given-name" onChange={(event) => change({ firstName: event.target.value })} />
-          </Field>
-          <Field label={TEXT.lastName}>
-            <Input name="lastName" value={values.lastName} maxLength={MAX_MEMBER_NAME_LENGTH} autoComplete="family-name" onChange={(event) => change({ lastName: event.target.value })} />
-          </Field>
-          <Field label={TEXT.contactEmail} hint={TEXT.contactEmailHint}>
-            <Input name="email" type="email" value={values.email} autoComplete="email" onChange={(event) => change({ email: event.target.value })} />
-          </Field>
-        </fieldset>
-        <div className="profile-actions">
-          <StatusLine status={status} />
-          {isLocked ? null : <Button type="submit" variant="primary" isBusy={isPending} disabled={!isDirty}>{isPending ? SETTINGS_TEXT.saving : SETTINGS_TEXT.save}</Button>}
-        </div>
-      </form>
-    </Card>
+      <fieldset className="settings-fieldset" disabled={isLocked || isPending}>
+        <SettingsCard>
+          <ConfigRow label={TEXT.displayName} hint={TEXT.displayNameHint} error={problem ?? undefined}>
+            <span className="profile-avatar" aria-hidden="true">{displayNameOf({ name: joinName(values), displayName: values.displayName })}</span>
+            <Input
+              className="ui-input--short profile-display-name"
+              aria-label={TEXT.displayName}
+              name="displayName"
+              value={shownDisplayName(values)}
+              maxLength={MAX_DISPLAY_NAME_LENGTH}
+              autoComplete="off"
+              onChange={(event) => change({ displayName: event.target.value })}
+            />
+          </ConfigRow>
+          <ConfigRow label={TEXT.firstName}>
+            <Input aria-label={TEXT.firstName} name="firstName" value={values.firstName} maxLength={MAX_MEMBER_NAME_LENGTH} autoComplete="given-name" onChange={(event) => change({ firstName: event.target.value })} />
+          </ConfigRow>
+          <ConfigRow label={TEXT.lastName}>
+            <Input aria-label={TEXT.lastName} name="lastName" value={values.lastName} maxLength={MAX_MEMBER_NAME_LENGTH} autoComplete="family-name" onChange={(event) => change({ lastName: event.target.value })} />
+          </ConfigRow>
+          <ConfigRow label={TEXT.contactEmail} hint={TEXT.contactEmailHint}>
+            <Input aria-label={TEXT.contactEmail} name="email" type="email" value={values.email} autoComplete="email" onChange={(event) => change({ email: event.target.value })} />
+          </ConfigRow>
+        </SettingsCard>
+        {isLocked ? null : (
+          <div className="dx-settings-actions">
+            <StatusLine status={status} />
+            <Button type="submit" variant="primary" isBusy={isPending} disabled={!isDirty || problem !== null}>{isPending ? SETTINGS_TEXT.saving : SETTINGS_TEXT.save}</Button>
+          </div>
+        )}
+      </fieldset>
+    </form>
   );
 }

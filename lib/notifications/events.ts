@@ -1,5 +1,5 @@
 /** The moments the team hears about, and what a notice about one says. */
-import type { Invite } from "../invite/schema.ts";
+import type { Invite, ReopenKind } from "../invite/schema.ts";
 
 export const NOTIFICATION_EVENTS = ["submitted", "walkthroughDone"] as const;
 export type NotificationEvent = (typeof NOTIFICATION_EVENTS)[number];
@@ -26,4 +26,10 @@ export interface TeamEvent {
   readonly at: Date;
   /** Submitted by the clock running out, not by the candidate. */
   readonly isAutoSubmitted: boolean;
+  /**
+   * A walkthrough recorded after the company reopened the video step: a re-record or the missing
+   * video. The notice says so, so a second "walkthrough is in" never comes without a reason. Null
+   * for the first walkthrough and for submits.
+   */
+  readonly reopenKind?: ReopenKind | null;
 }

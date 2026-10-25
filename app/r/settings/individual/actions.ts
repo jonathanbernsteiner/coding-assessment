@@ -5,16 +5,16 @@ import { changePasswordFormSchema, firstIssue, profileFormSchema } from "../../.
 import { changePassword, updateProfile } from "../../../../lib/team/profile.ts";
 import { type Failure, failure, guardedTeam } from "../guarded.ts";
 
-export type ProfileResult = { readonly ok: true; readonly name: string; readonly email: string } | Failure;
+export type ProfileResult = { readonly ok: true; readonly name: string; readonly email: string; readonly displayName: string | null } | Failure;
 export type PasswordResult = { readonly ok: true } | Failure;
 
-/** Save on the Profile card: first name, last name and the contact email, which is the login email. */
+/** Save on the Profile card: display name, first name, last name and the contact email, which is the login email. */
 export async function saveProfileAction(input: unknown): Promise<ProfileResult> {
   const form = profileFormSchema.safeParse(input);
   if (!form.success) return failure(firstIssue(form.error));
   return guardedTeam("Save profile", async (deps, actor) => {
     const member = await updateProfile(deps, actor, form.data);
-    return { ok: true, name: member.name, email: member.email } as const;
+    return { ok: true, name: member.name, email: member.email, displayName: member.displayName ?? null } as const;
   });
 }
 

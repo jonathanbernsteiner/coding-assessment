@@ -1,7 +1,5 @@
-.settings-layout { display: grid; grid-template-columns: 224px minmax(0, 1fr); flex: 1; min-height: 0; }
 .settings-content { display: grid; gap: 0; align-content: start; min-width: 0; max-width: 704px; width: 100%; padding: 32px; margin: 0 auto; }
-/* Team (a table) and Individual (two cards) need the room; the text pages keep the 704 px column */
-.settings-content:has(.team-page), .settings-content:has(.settings-individual) { max-width: 1040px; }
+/* Every section in the same 704 px column, so the page does not jump sideways from one menu item to the next (#28) */
 .settings-content .settings-title-row .dx-settings-title { margin: 0; }
 .settings-content .dx-settings-title + .settings-intro { margin-top: 4px; }
 .settings-intro { color: var(--color-text-muted); font-size: 14px; line-height: 20px; }
@@ -14,22 +12,7 @@
 .settings-table .ui-table-wrap { border-radius: 0; }
 .settings-value { font-size: 14px; }
 
-/* The sub-nav: a group label, 36 px items, the current one filled */
-.settings-nav { padding: 8px; border-right: 1px solid var(--color-border); background: var(--dx-subtle); }
-.settings-nav-label { height: 32px; display: flex; align-items: center; padding: 0 8px; color: var(--color-text-muted); font-size: 12px; line-height: 18px; font-weight: 500; }
-.settings-nav ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
-.settings-nav-link {
-  display: flex; align-items: center; height: 36px; padding: 0 12px; border-radius: 6px;
-  color: var(--color-text); font-size: 14px; line-height: 21px; font-weight: 400; text-decoration: none;
-}
-.settings-nav-link:hover { background: color-mix(in srgb, var(--color-surface-hover) 93%, black); }
-.settings-nav-link[aria-current="page"] { background: var(--color-surface-hover); font-weight: 500; }
-.settings-nav-link:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 1px; }
-
-@media (max-width: 900px) {
-  .settings-layout { grid-template-columns: minmax(0, 1fr); }
-  .settings-nav { border-right: 0; border-bottom: 1px solid var(--color-border); }
-  .settings-nav ul { display: flex; gap: 4px; overflow-x: auto; }
-  .settings-nav-link { white-space: nowrap; }
+/* By the room the page has (the shell's "page" container), not the window */
+@container page (max-width: 720px) {
   .settings-content { padding: 20px 16px; }
 }

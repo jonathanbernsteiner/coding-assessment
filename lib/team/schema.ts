@@ -27,11 +27,13 @@ export const teamMemberSchema = z.object({
   passwordHash: z.string().min(1).nullable(),
   createdAt: isoDate,
   lastLoginAt: isoDate.nullable(),
+  /** What the avatar shows (lib/team/display-name.ts); missing or null: the initials of the name. */
+  displayName: z.string().nullish(),
 });
 export type TeamMember = z.infer<typeof teamMemberSchema>;
 
 /** What a member row may change after it is created; a new email must stay unique (MemberExistsError). */
-export type MemberChanges = Partial<Pick<TeamMember, "name" | "email" | "role" | "passwordHash" | "lastLoginAt">>;
+export type MemberChanges = Partial<Pick<TeamMember, "name" | "email" | "role" | "passwordHash" | "lastLoginAt" | "displayName">>;
 
 /** A login: the cookie holds the token, the store only its SHA-256. */
 export const storedSessionSchema = z.object({
