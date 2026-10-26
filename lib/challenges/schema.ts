@@ -155,6 +155,12 @@ export const challengeFormSchema = z
   .strict();
 export type ChallengeForm = z.infer<typeof challengeFormSchema>;
 
+/** The form of an assessment with invites: 1 to N questions again, so no invited candidate reaches a walkthrough without one. */
+const invitedChallengeFormSchema = challengeFormSchema.extend({ questions: questionsSchema });
+
+/** The form's rules for this assessment: zero questions only while it has no invite (test runs do not count). */
+export const challengeFormSchemaFor = (hasInvites: boolean) => (hasInvites ? invitedChallengeFormSchema : challengeFormSchema);
+
 /** What the invite dialog offers; the role, when given, shows under the field ("For Software Engineer."). */
 export interface ChallengeChoice {
   readonly id: string;
