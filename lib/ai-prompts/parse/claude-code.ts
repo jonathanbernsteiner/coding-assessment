@@ -8,7 +8,7 @@
  */
 import { z } from "zod";
 import type { AiMessage, AiSession } from "../schema.ts";
-import { earliestTime, fileStem, isEmptyMessage, isoOrNull, jsonLines, message, promptsBySession, type SessionFile, toolCall } from "./common.ts";
+import { cutText, earliestTime, fileStem, isEmptyMessage, isoOrNull, jsonLines, message, promptsBySession, type SessionFile, toolCall } from "./common.ts";
 
 const TOOL = "claude-code";
 /** Context Claude Code attaches to a prompt, never typed by the candidate. */
@@ -57,9 +57,9 @@ function assistantMessage(line: ConversationLine): AiMessage {
   return message("assistant", isoOrNull(line.timestamp), textsOf(content).join("\n"), callsOf(content));
 }
 
-/** Two assistant lines of one API message (same message.id, or no id and both assistant) are one reply. */
+/** Two assistant lines of one API message (same message.id, or no id and both assistant) are one reply, cut like any text (a longer one would fail the record). */
 function merged(last: AiMessage, next: AiMessage): AiMessage {
-  const text = [last.text, next.text].filter((part) => part !== "").join("\n");
+  const text = cutText([last.text, next.text].filter((part) => part !== "").join("\n"));
   return { ...last, at: last.at ?? next.at, text, toolCalls: [...last.toolCalls, ...next.toolCalls] };
 }
 
