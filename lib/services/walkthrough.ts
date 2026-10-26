@@ -43,10 +43,7 @@ export async function recordWalkthroughEvent(
   if (!result.ok) throw new WalkthroughConflictError(result.reason);
   if (!result.changed) return progressOf(result.walkthrough);
   const saved = withWalkthrough(invite, result.walkthrough);
-  if (await deps.invites.save(saved, invite.version)) {
-    if (result.walkthrough.status === "submitted") deps.notify?.({ kind: "walkthroughDone", invite: saved });
-    return progressOf(result.walkthrough);
-  }
+  if (await deps.invites.save(saved, invite.version)) return progressOf(result.walkthrough);
   if (attempt >= MAX_SAVE_ATTEMPTS) throw new Error(`Walkthrough ${event.type} lost ${attempt} saves in a row`);
   return recordWalkthroughEvent(deps, token, event, attempt + 1);
 }

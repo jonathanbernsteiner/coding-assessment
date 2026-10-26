@@ -2,13 +2,15 @@
  * The bash Live activity runs inside a workspace (workspace/capture.ts), on demand and once more at the
  * submit, and the shell setup that keeps the terminal history live. One command prints three marked
  * sections, read by lib/capture/parse.ts:
- *   commits  `git log` with each commit's own date and changed lines (lib/review/commit-log.ts)
+ *   commits  `git log` with each commit's own date and changed lines (lib/review/commit-log.ts), the newest 500
  *   edits    every file that differs from the starter commit, with its modification time
- *   history  the shell history the terminals append after each command (with times), when it is on
+ *   history  the shell history the terminals append after each command (with times), when it is on: its
+ *            last MAX_HISTORY_BYTES and of those the last MAX_HISTORY_LINES (a candidate's history is theirs to grow)
  * Pure: strings only.
  */
 import { TARBALL_EXCLUDES } from "../../workspace/config.ts";
 import { COMMIT_LOG_FORMAT } from "../review/commit-log.ts";
+import { MAX_HISTORY_BYTES, MAX_LOG_BYTES, MAX_LOG_COMMITS } from "../submission/limits.ts";
 
 export const CAPTURE_MARKER = "@@assess-capture";
 export const CAPTURE_SECTIONS = ["commits", "edits", "history", "end"] as const;
@@ -59,7 +61,7 @@ repo='${repoDir}'
 root=''
 if git -C "$repo" rev-parse --git-dir >/dev/null 2>&1; then
   ${marker("commits", "ok")}
-  git -C "$repo" log --format='${COMMIT_LOG_FORMAT}' --numstat 2>/dev/null
+  git -C "$repo" log -n ${MAX_LOG_COMMITS} --format='${COMMIT_LOG_FORMAT}' --numstat 2>/dev/null | head -c ${MAX_LOG_BYTES}
   root=$(git -C "$repo" rev-list --max-parents=0 HEAD 2>/dev/null | tail -n 1)
 else
   ${marker("commits", "error")}
@@ -73,7 +75,7 @@ else
 fi
 if grep -qF '${LIVE_HISTORY_MARKER}' '${bashrc}' 2>/dev/null; then
   ${marker("history", "ok")}
-  tail -n ${MAX_HISTORY_LINES} '${historyFile}' 2>/dev/null
+  tail -c ${MAX_HISTORY_BYTES} '${historyFile}' 2>/dev/null | tail -n ${MAX_HISTORY_LINES}
 else
   ${marker("history", "off")}
 fi

@@ -14,13 +14,12 @@ export interface RuleView {
 
 interface TwoFactorRuleProps {
   readonly rule: RuleView;
-  readonly canManage: boolean;
   /** A line for the page after a change. */
   readonly onNotice: (text: string, isError: boolean) => void;
 }
 
-/** Settings > Team: "Require two-factor for everyone", its state, and for owners the switch behind a confirmation (off: the password). */
-export function TwoFactorRule({ rule, canManage, onNotice }: TwoFactorRuleProps) {
+/** Settings > Team, owners only: one line "Require two-factor for everyone", its state and the switch behind a confirmation (off: the password). */
+export function TwoFactorRule({ rule, onNotice }: TwoFactorRuleProps) {
   const [isAsking, setAsking] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [isPending, startWork] = useTransition();
@@ -45,7 +44,7 @@ export function TwoFactorRule({ rule, canManage, onNotice }: TwoFactorRuleProps)
         <span className="team-rule-name">{RULE_TEXT.label}</span>
         <span className="team-rule-hint">{hint}</span>
       </span>
-      {canManage && rule.isAvailable ? <Button size="sm" onClick={() => setAsking(true)}>{isOn ? RULE_TEXT.turnOff : RULE_TEXT.turnOn}</Button> : null}
+      {rule.isAvailable ? <Button size="sm" onClick={() => setAsking(true)}>{isOn ? RULE_TEXT.turnOff : RULE_TEXT.turnOn}</Button> : null}
       {isAsking ? (
         <Dialog title={isOn ? RULE_TEXT.offTitle : RULE_TEXT.onTitle} description={isOn ? RULE_TEXT.offText : RULE_TEXT.onText} onClose={() => setAsking(false)}>
           <form className="team-form" onSubmit={submit} onChange={() => setError(null)}>
