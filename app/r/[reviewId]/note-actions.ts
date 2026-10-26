@@ -7,7 +7,8 @@ import { reviewIdSchema } from "../../../lib/review/identity.ts";
 import { currentReviewer } from "../../../lib/server/current-reviewer.ts";
 import { findInviteByReviewId } from "../../../lib/server/review-page.ts";
 import { createStores } from "../../../lib/storage/stores.ts";
-import { NOTE_MESSAGES, NoteError } from "../../../lib/verdicts/rules.ts";
+import { NoteError } from "../../../lib/verdicts/rules.ts";
+import { NOTE_MESSAGES } from "../../../lib/verdicts/texts.ts";
 import { noteFormSchema } from "../../../lib/verdicts/schema.ts";
 import { saveNote } from "../../../lib/verdicts/service.ts";
 

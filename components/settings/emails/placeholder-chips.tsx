@@ -1,6 +1,7 @@
 "use client";
 
-import { type Placeholder, PLACEHOLDER_HINTS, placeholderTag } from "../../../lib/mail/template.ts";
+import { type Placeholder, placeholderTag } from "../../../lib/mail/template.ts";
+import { PLACEHOLDER_HINTS } from "../../../lib/mail/texts.ts";
 import { EMAILS_TEXT } from "./texts.ts";
 
 interface PlaceholderChipsProps {

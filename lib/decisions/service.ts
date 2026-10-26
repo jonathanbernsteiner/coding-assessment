@@ -4,7 +4,8 @@ import { hasStatus } from "../invite/schema.ts";
 import type { DecisionRepository } from "../storage/decision-repository.ts";
 import type { EventRepository } from "../storage/event-repository.ts";
 import type { InviteRepository } from "../storage/invite-repository.ts";
-import { DECISION_MESSAGES, DecisionError, decisionEvent, nextDecision } from "./rules.ts";
+import { DecisionError, decisionEvent, nextDecision } from "./rules.ts";
+import { DECISION_MESSAGES } from "./texts.ts";
 import { DEFAULT_DECISION, type DecisionKey } from "./schema.ts";
 
 /** Two tabs can save in between; this many fresh reads settle it. */

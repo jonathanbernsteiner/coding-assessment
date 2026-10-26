@@ -1,6 +1,7 @@
 /** Decisions: Pending by default, Advance or Reject per submission; changes no status, sends nothing, logs every change. */
 import { afterEach, describe, expect, it } from "vitest";
-import { DECISION_MESSAGES, DecisionError, nextDecision } from "../lib/decisions/rules.ts";
+import { DecisionError, nextDecision } from "../lib/decisions/rules.ts";
+import { DECISION_MESSAGES } from "../lib/decisions/texts.ts";
 import { decisionInputSchema, decisionRecordSchema } from "../lib/decisions/schema.ts";
 import { type DecisionDeps, decisionsByToken, getDecision, setDecision } from "../lib/decisions/service.ts";
 import { DECISION_OPTIONS, decisionViewOf } from "../lib/decisions/view.ts";

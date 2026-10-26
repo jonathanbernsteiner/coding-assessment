@@ -3,7 +3,8 @@ import type { Actor } from "../history/actor.ts";
 import { formatDateTime } from "../format/dates.ts";
 import { initialsOf } from "../team/display-name.ts";
 import { canEdit } from "./rules.ts";
-import { isKeptNote, VERDICT_LABELS, type Verdict } from "./schema.ts";
+import { isKeptNote, type Verdict } from "./schema.ts";
+import { VERDICT_LABELS } from "./texts.ts";
 
 export interface NoteView {
   readonly reviewerId: string;
@@ -17,12 +18,16 @@ export interface NoteView {
   readonly isEdited: boolean;
   /** The logged in reviewer's own: the one they can change. */
   readonly isMine: boolean;
-  /** "Yes" or "No" on a row saved before Oct 25, when the panel still asked for a verdict; null on a note. */
+  /** "Yes" or "No" on a row saved by an older version, when the panel still asked for a verdict; null on a note. */
   readonly earlierVerdict: string | null;
 }
 
 const newestFirst = (a: Verdict, b: Verdict) => Date.parse(b.updatedAt) - Date.parse(a.updatedAt);
 
+/**
+ * Every note, newest first; old verdict rows show as notes with their Yes or No beside them. `displayNames` and `names`
+ * by member id (lib/team/display-name.ts): the author as the team knows them now, else as stamped.
+ */
 export function noteViews(notes: readonly Verdict[], reviewer: Actor | null, displayNames: ReadonlyMap<string, string> = new Map(), names: ReadonlyMap<string, string> = new Map()): readonly NoteView[] {
   return notes.filter(isKeptNote).toSorted(newestFirst).map((note) => ({
     reviewerId: note.reviewer.id,

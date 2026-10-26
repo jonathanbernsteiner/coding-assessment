@@ -2,13 +2,11 @@
 import { z } from "zod";
 import { actorSchema } from "../history/actor.ts";
 import { inviteTokenSchema } from "../invite/schema.ts";
+import { DECISION_MESSAGE } from "./texts.ts";
 
 export const DECISIONS = ["pending", "advance", "reject"] as const;
 export type DecisionKey = (typeof DECISIONS)[number];
 export const DEFAULT_DECISION: DecisionKey = "pending";
-export const DECISION_LABELS: Readonly<Record<DecisionKey, string>> = { pending: "Pending", advance: "Advance", reject: "Reject" };
-
-const DECISION_MESSAGE = "Choose Pending, Advance or Reject.";
 const isoDate = z.iso.datetime();
 
 /** What the Decision dropdown sends, checked at the boundary. */
