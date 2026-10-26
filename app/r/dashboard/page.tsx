@@ -17,8 +17,10 @@ import "./dashboard.css";
 
 export const dynamic = "force-dynamic";
 
+/** "Dashboard · Coding Assessment" in the browser tab. */
 export const metadata: Metadata = { title: DASHBOARD_TEXT.title };
 
+/** The admin home in the app's look: Invite at the top right like every page's, the date line, the greeting, the shortcuts (Invite, Submissions, Assessments, Roles), and what is waiting: the newest submissions with their status. */
 export default async function DashboardPage() {
   const actor = await requireReviewer(DASHBOARD_PATH);
   const { deps } = adminContext();
@@ -36,10 +38,8 @@ export default async function DashboardPage() {
           <p className="dash-date">{dateLineOf(now)}</p>
           <h1>{greetingOf(now, firstName)}</h1>
         </header>
-        <div className="dash-intro">
-          <p className="dash-lead">{DASHBOARD_TEXT.lead}</p>
-          <Shortcuts {...inviteSetup} />
-        </div>
+        {/* The shortcuts to every page and Invite under the greeting, then what waits for a review: one block like the product's home */}
+        <Shortcuts {...inviteSetup} />
         <RecentSubmissions rows={recent} reviewPending={reviewPending} />
       </div>
     </div>

@@ -20,16 +20,19 @@ interface SubmissionsListProps {
   readonly showAssessment?: boolean;
   /** Labelled buttons at the toolbar's right end. */
   readonly end?: ReactNode;
-  /** What the list says before anyone is invited. */
-  readonly emptyText?: string;
   readonly label?: string;
 }
 
-export function SubmissionsList({ location, query, result, choices, showAssessment = true, end, emptyText = TEXT.emptyText, label }: SubmissionsListProps) {
+/**
+ * The Submissions list, the same on the Submissions page and on an assessment's Submissions tab: the
+ * toolbar (search, Filter, the actions at the right), the status tiles, the table edge to edge (or why it is empty) and
+ * the pages. Its links stay where it lives.
+ */
+export function SubmissionsList({ location, query, result, choices, showAssessment = true, end, label }: SubmissionsListProps) {
   const empty = isFiltered(query) ? (
-    <EmptyState title={TEXT.noMatchTitle} text={TEXT.noMatchText} action={<ButtonLink href={clearedHref(location)}>{TEXT.clearFilters}</ButtonLink>} />
+    <EmptyState title={TEXT.noMatchTitle} action={<ButtonLink href={clearedHref(location)}>{TEXT.clearFilters}</ButtonLink>} />
   ) : (
-    <EmptyState title={TEXT.emptyTitle} text={emptyText} />
+    <EmptyState title={TEXT.emptyTitle} />
   );
   return (
     <>

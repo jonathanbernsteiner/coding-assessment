@@ -32,7 +32,7 @@ interface RecentSubmissionsProps {
 export function RecentSubmissions({ rows, reviewPending }: RecentSubmissionsProps) {
   const pendingHref = submissionsHref({ ...DEFAULT_QUERY, status: TILE_STATUSES.review_pending });
   const pill = (
-    <Link className="dash-pill-link" href={pendingHref} title={DASHBOARD_TEXT.reviewPendingHint}>
+    <Link className="dash-pill-link" href={pendingHref}>
       <CountPill>{DASHBOARD_TEXT.reviewPending(reviewPending)}</CountPill>
     </Link>
   );

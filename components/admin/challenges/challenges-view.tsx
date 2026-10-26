@@ -24,15 +24,16 @@ interface EmptyProps {
 
 /** Why nothing is shown: no challenge yet, every one archived (with the way to see them), or the search matched nothing. */
 function EmptyChallenges({ total, archivedCount, showsArchived, query, onShowArchived }: EmptyProps) {
-  if (total === 0) return <EmptyState title={TEXT.none} text={TEXT.noneText} />;
+  if (total === 0) return <EmptyState title={TEXT.none} />;
   if (!showsArchived && query.trim() === "" && archivedCount === total) {
     return (
-      <EmptyState title={TEXT.allArchived} text={TEXT.allArchivedText} action={<Button variant="secondary" size="sm" onClick={onShowArchived}>{TEXT.showArchived}</Button>} />
+      <EmptyState title={TEXT.allArchived} action={<Button variant="secondary" size="sm" onClick={onShowArchived}>{TEXT.showArchived}</Button>} />
     );
   }
-  return <EmptyState title={TEXT.empty} text={TEXT.emptyText} />;
+  return <EmptyState title={TEXT.empty} />;
 }
 
+/** The Assessments list: crumb and "New assessment" in the topbar, the search in the toolbar like Submissions', the cards; archived ones under "Show archived". */
 export function ChallengesView({ cards, roles }: { readonly cards: readonly Card[]; readonly roles: readonly string[] }) {
   const [query, setQuery] = useState("");
   const [showsArchived, setShowsArchived] = useState(false);
