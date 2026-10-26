@@ -3,7 +3,7 @@ import type { ChallengeCard } from "../../../lib/challenges/catalog.ts";
 import type { SnapshotChip } from "../../../lib/challenges/snapshot-view.ts";
 import { EntityChip } from "../ui/entity-chip.tsx";
 import { ChallengesIcon, RolesIcon } from "../ui/icons.tsx";
-import { StatusChips } from "./challenge-card.tsx";
+import { StateChip } from "./challenge-card.tsx";
 import { SnapshotStatus } from "./snapshot-status.tsx";
 import { CHALLENGE_TEXT } from "./texts.ts";
 
@@ -35,6 +35,10 @@ function Stat({ label, sub, children }: { readonly label: string; readonly sub?:
 
 const Number = ({ children }: { readonly children: ReactNode }) => <span className="dx-stat-value dx-stat-value--number">{children}</span>;
 
+/**
+ * A header strip "CHALLENGE" and a 4 × 2 grid with a label on every value, so no count stands alone: Status,
+ * Role, Time limit, Deadline; Candidates, Questions, Workspace, Created.
+ */
 export function ChallengeSummary({ view, challengeId }: { readonly view: ChallengeSummaryView; readonly challengeId: string }) {
   const { card, blockedReason, deadline, recording, questionCount, snapshot } = view;
   return (
@@ -46,9 +50,9 @@ export function ChallengeSummary({ view, challengeId }: { readonly view: Challen
         <h2>{TEXT.title}</h2>
       </div>
       <dl className="dx-stats">
-        <Stat label={TEXT.status} sub={blockedReason ?? TEXT.takesInvites}>
+        <Stat label={TEXT.status} sub={blockedReason}>
           <span className="dx-stat-value challenge-chips">
-            <StatusChips card={card} />
+            <StateChip card={card} />
           </span>
         </Stat>
         <Stat label={TEXT.role} sub={card.team === "" ? null : card.team}>
@@ -56,13 +60,13 @@ export function ChallengeSummary({ view, challengeId }: { readonly view: Challen
             <EntityChip icon={<RolesIcon />} href={card.roleHref} title={card.role}>{card.role}</EntityChip>
           </span>
         </Stat>
-        <Stat label={TEXT.timeLimit} sub={TEXT.timeLimitSub}>
+        <Stat label={TEXT.timeLimit}>
           <Number>{card.timeLimit}</Number>
         </Stat>
         <Stat label={TEXT.deadline} sub={deadline.sub}>
           <Number>{deadline.value}</Number>
         </Stat>
-        <Stat label={TEXT.candidates} sub={TEXT.candidatesSub}>
+        <Stat label={TEXT.candidates}>
           <Number>{card.inviteCount}</Number>
         </Stat>
         <Stat label={TEXT.questions} sub={questionCount === 0 ? TEXT.noQuestions : recording}>

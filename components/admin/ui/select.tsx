@@ -34,6 +34,11 @@ export interface SelectProps {
   readonly submitOnChange?: boolean;
   /** The plain `<select>` for the few forms that must work without JavaScript. */
   readonly native?: boolean;
+  /**
+   * Shown muted in the trigger while the value is none of the options ("Pick a role"); it is never an option
+   * itself, so it cannot be picked or ticked (Chrome walk 3, #28). Without it, the first enabled option shows.
+   */
+  readonly placeholder?: string;
 }
 
 /** How long the letters typed stay one search before a new one starts. */
@@ -48,9 +53,10 @@ interface NativeSelectProps extends Omit<SelectProps, "native" | "options" | "si
   readonly onChange?: (event: SelectChangeEvent) => void;
 }
 
-function NativeSelect({ options, className, children, onChange, ...rest }: NativeSelectProps) {
+function NativeSelect({ options, className, children, onChange, placeholder, ...rest }: NativeSelectProps) {
   return (
     <select {...rest} className={classNames("ui-input", "ui-select-native", className)} onChange={onChange === undefined ? undefined : (event) => onChange({ target: { value: event.target.value, name: event.target.name } })}>
+      {placeholder === undefined ? null : <option value="" disabled hidden>{placeholder}</option>}
       {children ??
         options.map((option) => (
           <option key={option.value} value={option.value} disabled={option.isDisabled}>
@@ -78,7 +84,7 @@ function OptionButton({ option, index, isSelected, onPick }: OptionButtonProps) 
 }
 
 export function Select(props: SelectProps) {
-  const { name = "", value, defaultValue, onChange, options: given, children, disabled = false, required, className, size = "md", submitOnChange = false, native = false, id } = props;
+  const { name = "", value, defaultValue, onChange, options: given, children, disabled = false, required, className, size = "md", submitOnChange = false, native = false, id, placeholder } = props;
   const options = given ?? optionsOfChildren(children);
   const [isOpen, setOpen] = useState(false);
   /** The trigger's width when the list opened: the list's least width. */
@@ -94,7 +100,8 @@ export function Select(props: SelectProps) {
   const position = useAnchoredPosition(isOpen, "bottom-start", trigger, list);
   const isPlaced = position !== null;
 
-  const current = selectedOption(options, value ?? ownValue);
+  const isPlaceholder = placeholder !== undefined && !options.some((option) => option.value === (value ?? ownValue));
+  const current = isPlaceholder ? null : selectedOption(options, value ?? ownValue);
   const currentIndex = current === null ? -1 : options.indexOf(current);
 
   // Focus waits for the placement: the list is hidden for its first frame, and a hidden option takes no focus.
@@ -180,7 +187,7 @@ export function Select(props: SelectProps) {
         onClick={() => toggle(!isOpen)}
         onKeyDown={onTriggerKeyDown}
       >
-        <span className="ui-select-value">{current?.label ?? ""}</span>
+        <span className={classNames("ui-select-value", isPlaceholder && "ui-select-value--placeholder")}>{current?.label ?? placeholder ?? ""}</span>
         <ChevronDownIcon />
       </button>
       {isOpen ? (

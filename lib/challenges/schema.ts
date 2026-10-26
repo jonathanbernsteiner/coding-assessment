@@ -67,6 +67,16 @@ const questionSchema = z
   })
   .strict();
 
+/**
+ * The questions as one invite's walkthrough asks them (lib/invite/schema.ts), copied from the challenge
+ * when the record page first opens. Stored on invites, so it checks only the shape: a later change of
+ * the form's limits must not make a stored invite unreadable.
+ */
+export const questionSnapshotSchema = z
+  .array(z.object({ text: z.string().min(1), answerSeconds: z.number().int().positive() }).strict())
+  .max(MAX_QUESTIONS);
+export type QuestionSnapshot = z.infer<typeof questionSnapshotSchema>;
+
 const questionsSchema = z.array(questionSchema, CHALLENGE_FORM_MESSAGES.questionCount).min(1, CHALLENGE_FORM_MESSAGES.questionCount).max(MAX_CONFIGURED_QUESTIONS, CHALLENGE_FORM_MESSAGES.questionCount);
 
 /** The seed: challenges/<id>/challenge.json, read once per id when the database has no row yet. */
@@ -154,6 +164,12 @@ export const challengeFormSchema = z
   })
   .strict();
 export type ChallengeForm = z.infer<typeof challengeFormSchema>;
+
+/** The form of an assessment with invites: 1 to N questions again, so no invited candidate reaches a walkthrough without one. */
+const invitedChallengeFormSchema = challengeFormSchema.extend({ questions: questionsSchema });
+
+/** The form's rules for this assessment: zero questions only while it has no invite (test runs do not count). */
+export const challengeFormSchemaFor = (hasInvites: boolean) => (hasInvites ? invitedChallengeFormSchema : challengeFormSchema);
 
 /** What the invite dialog offers; the role, when given, shows under the field ("For Software Engineer."). */
 export interface ChallengeChoice {

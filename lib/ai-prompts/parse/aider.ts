@@ -25,30 +25,8 @@ function aiderTime(raw: string): string | null {
 
 interface Draft {
   readonly role: AiMessage["role"];
-  readonly lines: readonly string[];
-  readonly toolCalls: readonly AiToolCall[];
-}
-
-interface Fold {
-  readonly sessions: readonly AiSession[];
-  readonly startedAt: string | null;
-  readonly messages: readonly AiMessage[];
-  readonly draft: Draft | null;
-}
-
-const EMPTY: Fold = { sessions: [], startedAt: null, messages: [], draft: null };
-
-function closeDraft(state: Fold): Fold {
-  if (state.draft === null) return state;
-  const next = message(state.draft.role, null, state.draft.lines.join("\n").trim(), state.draft.toolCalls);
-  return { ...state, messages: isEmptyMessage(next) ? state.messages : [...state.messages, next], draft: null };
-}
-
-function closeSession(state: Fold): Fold {
-  const closed = closeDraft(state);
-  if (closed.messages.length === 0) return { ...closed, startedAt: null, messages: [] };
-  const session: AiSession = { tool: TOOL, sessionId: `aider-${closed.sessions.length + 1}`, startedAt: closed.startedAt ?? earliestTime(closed.messages), messages: [...closed.messages] };
-  return { ...closed, sessions: [...closed.sessions, session], startedAt: null, messages: [] };
+  readonly lines: string[];
+  readonly toolCalls: AiToolCall[];
 }
 
 function noteCall(note: string): AiToolCall | null {
@@ -59,57 +37,91 @@ function noteCall(note: string): AiToolCall | null {
   return null;
 }
 
-function foldLine(state: Fold, line: string): Fold {
-  const start = SESSION_START.exec(line);
-  if (start !== null) return { ...closeSession(state), startedAt: aiderTime(start[1] ?? "") };
-  const prompt = PROMPT_LINE.exec(line);
-  if (prompt !== null) {
-    const text = prompt[1] ?? "";
-    if (state.draft?.role === "user") return { ...state, draft: { ...state.draft, lines: [...state.draft.lines, text] } };
-    return { ...closeDraft(state), draft: { role: "user", lines: [text], toolCalls: [] } };
+/** The chat history read line by line, in one pass (linear: each line and message is appended once). */
+class ChatHistory {
+  readonly sessions: AiSession[] = [];
+  private startedAt: string | null = null;
+  private messages: AiMessage[] = [];
+  private draft: Draft | null = null;
+
+  private closeDraft(): void {
+    if (this.draft === null) return;
+    const next = message(this.draft.role, null, this.draft.lines.join("\n").trim(), this.draft.toolCalls);
+    if (!isEmptyMessage(next)) this.messages.push(next);
+    this.draft = null;
   }
-  const note = NOTE_LINE.exec(line);
-  if (note !== null) {
+
+  closeSession(): void {
+    this.closeDraft();
+    if (this.messages.length > 0) {
+      this.sessions.push({ tool: TOOL, sessionId: `aider-${this.sessions.length + 1}`, startedAt: this.startedAt ?? earliestTime(this.messages), messages: this.messages });
+    }
+    this.startedAt = null;
+    this.messages = [];
+  }
+
+  private startDraft(role: AiMessage["role"], line: string): void {
+    this.closeDraft();
+    this.draft = { role, lines: [line], toolCalls: [] };
+  }
+
+  private note(text: string): void {
     // A note is Aider answering: the prompt before it is complete.
-    const base = state.draft?.role === "user" ? closeDraft(state) : state;
-    const call = noteCall(note[1] ?? "");
-    if (call === null) return base;
-    const draft: Draft = base.draft ?? { role: "assistant", lines: [], toolCalls: [] };
-    return { ...base, draft: { ...draft, toolCalls: [...draft.toolCalls, call] } };
+    if (this.draft?.role === "user") this.closeDraft();
+    const call = noteCall(text);
+    if (call === null) return;
+    this.draft ??= { role: "assistant", lines: [], toolCalls: [] };
+    this.draft.toolCalls.push(call);
   }
-  if (state.draft?.role === "assistant") return { ...state, draft: { ...state.draft, lines: [...state.draft.lines, line] } };
-  if (line.trim() === "") return state;
-  // Text after a prompt is the model's reply.
-  return { ...closeDraft(state), draft: { role: "assistant", lines: [line], toolCalls: [] } };
+
+  line(line: string): void {
+    const start = SESSION_START.exec(line);
+    if (start !== null) {
+      this.closeSession();
+      this.startedAt = aiderTime(start[1] ?? "");
+      return;
+    }
+    const prompt = PROMPT_LINE.exec(line);
+    if (prompt !== null) {
+      const text = prompt[1] ?? "";
+      if (this.draft?.role === "user") this.draft.lines.push(text);
+      else this.startDraft("user", text);
+      return;
+    }
+    const note = NOTE_LINE.exec(line);
+    if (note !== null) this.note(note[1] ?? "");
+    else if (this.draft?.role === "assistant") this.draft.lines.push(line);
+    // Text after a prompt is the model's reply.
+    else if (line.trim() !== "") this.startDraft("assistant", line);
+  }
 }
 
 /** Every run in the chat history, in order; empty when nothing was said. */
 export function parseAiderChatHistory(file: SessionFile): readonly AiSession[] {
-  return closeSession(file.content.split("\n").reduce(foldLine, EMPTY)).sessions;
+  const history = new ChatHistory();
+  for (const line of file.content.split("\n")) history.line(line);
+  history.closeSession();
+  return history.sessions;
 }
 
-interface InputFold {
-  readonly messages: readonly AiMessage[];
-  readonly at: string | null;
-}
-
-/** The typed prompts of .aider.input.history as one session, when the chat history is missing. */
+/** The typed prompts of .aider.input.history as one session, when the chat history is missing. Linear: a prompt's lines are joined once. */
 export function parseAiderInputHistory(file: SessionFile): AiSession | null {
-  const { messages } = file.content.split("\n").reduce<InputFold>(
-    (state, line) => {
-      const time = INPUT_TIME.exec(line);
-      if (time !== null) return { ...state, at: aiderTime(time[1] ?? "") };
-      const text = INPUT_TEXT.exec(line);
-      if (text === null) return state;
-      const last = state.messages.at(-1);
-      // Lines of one prompt follow each other under one time line.
-      if (last !== undefined && last.at === state.at && state.at !== null) {
-        return { ...state, messages: [...state.messages.slice(0, -1), message("user", last.at, `${last.text}\n${text[1] ?? ""}`)] };
-      }
-      return { ...state, messages: [...state.messages, message("user", state.at, text[1] ?? "")] };
-    },
-    { messages: [], at: null },
-  );
+  const prompts: { readonly at: string | null; readonly lines: string[] }[] = [];
+  let at: string | null = null;
+  for (const line of file.content.split("\n")) {
+    const time = INPUT_TIME.exec(line);
+    if (time !== null) {
+      at = aiderTime(time[1] ?? "");
+      continue;
+    }
+    const text = INPUT_TEXT.exec(line);
+    if (text === null) continue;
+    const last = prompts.at(-1);
+    // Lines of one prompt follow each other under one time line.
+    if (last !== undefined && last.at === at && at !== null) last.lines.push(text[1] ?? "");
+    else prompts.push({ at, lines: [text[1] ?? ""] });
+  }
+  const messages = prompts.map((prompt) => message("user", prompt.at, prompt.lines.join("\n")));
   const shown = messages.filter((item) => !isEmptyMessage(item));
   if (shown.length === 0) return null;
   return { tool: TOOL, sessionId: "aider-input-history", startedAt: earliestTime(shown), messages: [...shown] };

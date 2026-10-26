@@ -3,7 +3,7 @@
 .roles-page .ui-table th:last-child, .roles-page .ui-table td:last-child { width: 56px; }
 
 .role-settings { display: grid; max-width: 672px; }
-.role-settings-page { max-width: 704px; width: 100%; margin: 0 auto; }
+.role-settings-page { max-width: 704px; width: 100%; margin: 0; }
 .role-settings-page .role-settings { max-width: none; }
 .role-settings-head { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
 .role-settings form { display: grid; }
@@ -23,4 +23,11 @@
 .role-picker-add .ui-icon { width: 16px; height: 16px; }
 .role-picker-empty { margin: 0; padding: 8px 12px; color: var(--color-text-muted); font-size: 14px; }
 .role-picker-count { color: var(--color-text-muted); font-size: 12px; line-height: 18px; align-self: center; }
-.ui-field--row .role-picker { width: 208px; }
+/* A role's Details card: the labels in one 160 px column, every control the rest of the row, so a long title shows whole (Chrome walk 3, #16) */
+.role-settings .ui-field--row { display: grid; grid-template-columns: 160px minmax(0, 1fr); }
+.role-settings .ui-field--row .ui-field-control { width: auto; }
+/* The danger zone's line: 14 px in the row labels' colour */
+.role-danger-line { font-size: 14px; line-height: 20px; color: var(--color-text-secondary); }
+@media (max-width: 640px) {
+  .role-settings .ui-field--row { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+}

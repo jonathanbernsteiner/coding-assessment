@@ -1,6 +1,7 @@
 "use client";
 
-import { type Placeholder, PLACEHOLDER_HINTS, placeholderTag } from "../../../lib/mail/template.ts";
+import { type Placeholder, placeholderTag } from "../../../lib/mail/template.ts";
+import { PLACEHOLDER_HINTS } from "../../../lib/mail/texts.ts";
 import { EMAILS_TEXT } from "./texts.ts";
 
 interface PlaceholderChipsProps {
@@ -15,10 +16,7 @@ const TEXT = EMAILS_TEXT.template;
 export function PlaceholderChips({ placeholders, onInsert }: PlaceholderChipsProps) {
   return (
     <div className="emails-chips" role="group" aria-label={TEXT.placeholders}>
-      <span className="emails-chips-label">
-        {TEXT.placeholders}
-        <span className="settings-note">{TEXT.placeholdersHint}</span>
-      </span>
+      <span className="emails-chips-label">{TEXT.placeholders}</span>
       <ul>
         {placeholders.map((placeholder) => (
           <li key={placeholder}>

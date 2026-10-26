@@ -4,7 +4,8 @@ import { afterEach, describe, expect, it } from "vitest";
 import type { NewInviteEvent } from "../../lib/history/events.ts";
 import { submitAssessment } from "../../lib/services/index.ts";
 import { createServiceClient } from "../../lib/storage/supabase/client.ts";
-import { nextNote, NOTE_MESSAGES } from "../../lib/verdicts/rules.ts";
+import { nextNote } from "../../lib/verdicts/rules.ts";
+import { NOTE_MESSAGES } from "../../lib/verdicts/texts.ts";
 import { saveNote } from "../../lib/verdicts/service.ts";
 import { bootAndEnter, START, type TestContext } from "../helpers.ts";
 import { createSupabaseTestContext, newToken, testStores } from "./context.ts";
@@ -58,7 +59,7 @@ describe("Supabase history", () => {
   });
 });
 
-describe("Supabase verdicts (notes since Oct 25)", () => {
+describe("Supabase verdicts (notes)", () => {
   let ctx: TestContext | null = null;
   afterEach(async () => {
     await ctx?.cleanup();

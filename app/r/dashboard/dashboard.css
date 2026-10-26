@@ -1,0 +1,44 @@
+/* The admin dashboard in the app's look: date line, greeting, the pill shortcuts under it, what waits for a review, read as one block. */
+/* As wide as the other pages under the topbar, at the left */
+.dashboard { gap: 0; max-width: none; }
+.dash-greeting { display: grid; gap: 4px; }
+.dash-date { font-size: 12px; line-height: 18px; font-weight: 500; color: var(--color-text-muted); text-transform: uppercase; letter-spacing: 0.6px; }
+.dashboard .dash-greeting h1 { font-family: var(--font-sans); font-size: 24px; line-height: 32px; font-weight: 600; letter-spacing: 0; }
+/* Pill shortcuts (the product's home) 32 px under the greeting: 32 px tall, 1 px border, 4 px radius, 12 px muted text, an arrow */
+.dash-shortcuts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 32px; }
+.dash-pill {
+  display: inline-flex; align-items: center; gap: 8px; height: 32px; padding: 0 10px; border: 1px solid var(--color-border); border-radius: 4px;
+  background: var(--color-surface); color: var(--color-text-muted); font: inherit; font-size: 12px; line-height: 16px; text-decoration: none; cursor: pointer;
+}
+.dash-pill .ui-icon { width: 12px; height: 12px; }
+.dash-pill:hover { background: var(--dx-subtle); color: var(--color-text); }
+.dash-pill:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 1px; }
+.admin-shell .reviewer a.dash-pill { color: var(--color-text-muted); }
+.admin-shell .reviewer a.dash-pill:hover { color: var(--color-text); }
+
+/* Sections */
+.dash-section { display: grid; gap: 0; margin-top: 40px; }
+.dash-rows { list-style: none; margin: 0; padding: 0; display: grid; }
+.dash-muted { color: var(--color-text-muted); font-size: 12px; line-height: 18px; }
+/* The "N review pending" pill opens Submissions on that tile */
+.dashboard .dash-pill-link { display: inline-flex; text-decoration: none; }
+.dashboard .dash-pill-link:hover .dx-count { color: var(--color-text); }
+.dash-section .dx-section-label .dx-link { white-space: nowrap; }
+
+/* A submission row: the name with the challenge beside it, the time, the status chip and a Reviewed row's decision at the right */
+.dash-submission-item { border-bottom: 1px solid var(--color-border-soft); }
+.dash-submission { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 52px; padding: 8px 0; color: inherit; text-decoration: none; }
+.dash-submission:hover { background: var(--dx-subtle); margin: 0 -8px; padding-inline: 8px; }
+.dash-submission-main { display: flex; align-items: baseline; gap: 8px; min-width: 0; flex-wrap: wrap; }
+.dash-submission-name { font-size: 14px; line-height: 20px; font-weight: 500; }
+.dash-submission-side { display: inline-flex; align-items: center; gap: 12px; flex: none; }
+.dashboard .dx-empty { margin-top: 12px; }
+
+@media (max-width: 900px) {
+  .dash-shortcuts { margin-top: 24px; }
+  .dash-section { margin-top: 32px; }
+  .dash-submission-when { display: none; }
+  /* The chips take their own line under the name once the row gets narrow */
+  .dash-submission { flex-wrap: wrap; }
+  .dash-submission-side { flex-wrap: wrap; gap: 8px; }
+}

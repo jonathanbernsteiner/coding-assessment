@@ -4,7 +4,7 @@ import { timeLimitsWith } from "../challenges/clocks.ts";
 import { loadConfig } from "../config.ts";
 import { mailSetup } from "../mail/setup.ts";
 import { reviewersOf, withDisplayNames } from "../submissions/reviewers.ts";
-import { displayNamesById } from "../team/display-name.ts";
+import { displayNamesById, namesById } from "../team/display-name.ts";
 import { listTeam } from "../team/members.ts";
 import { isKeptNote } from "../verdicts/schema.ts";
 import { type SubmissionListRow, submissionListRows } from "../submissions/row.ts";
@@ -33,7 +33,7 @@ export async function loadSubmissionRows(now: Date): Promise<readonly Submission
     timeLimitOf: timeLimitsWith(config.clocks),
     now,
     // A note its author emptied names nobody (lib/verdicts/schema.ts isKeptNote).
-    reviewers: withDisplayNames(reviewersOf(notes.filter(isKeptNote), decisionRecords), displayNamesById(team)),
+    reviewers: withDisplayNames(reviewersOf(notes.filter(isKeptNote), decisionRecords), displayNamesById(team), namesById(team)),
     decisions: new Map(decisionRecords.map((record) => [record.token, record.decision])),
     origin,
     isMailReady: mailSetup().isReady,

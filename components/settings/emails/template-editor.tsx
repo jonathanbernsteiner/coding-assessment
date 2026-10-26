@@ -1,6 +1,6 @@
 "use client";
 
-import { type FormEvent, useRef, useState, useTransition } from "react";
+import { type FormEvent, useId, useRef, useState, useTransition } from "react";
 import { saveTemplateAction } from "../../../app/r/settings/emails/actions.ts";
 import type { EmailSettings } from "../../../lib/mail/email-settings.ts";
 import { EMAIL_LIMITS, type TemplateField, templateFieldProblems } from "../../../lib/mail/email-settings-schema.ts";
@@ -11,7 +11,8 @@ import { Button } from "../../admin/ui/button.tsx";
 import { Card } from "../../admin/ui/card.tsx";
 import { Field, Input } from "../../admin/ui/field.tsx";
 import { ReadOnlyTemplate } from "./read-only-template.tsx";
-import { type SaveStatus, StatusLine } from "../status-lines.tsx";
+import type { SaveStatus } from "../status-lines.tsx";
+import { TopbarSave } from "../topbar-save.tsx";
 import { useUnsavedGuard } from "../use-unsaved-guard.ts";
 import { EmailPreview } from "./email-preview.tsx";
 import { GrowTextarea } from "./grow-textarea.tsx";
@@ -50,8 +51,8 @@ function inserted(control: Editable | null, value: string, text: string): { read
 
 /**
  * One email type's editor: every visible text (Subject, the growing Email text with the placeholder
- * chips, the Button label), Reset to default and Save, "Send a test to me", and beside it the live
- * preview rendered by the same code that sends (Sender and footer from the Emails page).
+ * chips, the Button label), Reset to default, "Send a test to me", Save at the right of the topbar, and
+ * beside it the live preview rendered by the same code that sends (Sender and footer from the Emails page).
  */
 export function TemplateEditor({ type, info, settings, defaults, sample, sampleName, senderAddress, canEdit }: TemplateEditorProps) {
   const saved = settings.templates[type];
@@ -65,6 +66,7 @@ export function TemplateEditor({ type, info, settings, defaults, sample, sampleN
   const problems = templateFieldProblems(type, values);
   const hasProblems = Object.keys(problems).length > 0;
   const isDirty = !isSame(values, stored);
+  const formId = useId();
   useUnsavedGuard(canEdit && isDirty, EMAILS_TEXT.leave);
   const email = renderTypedEmail(type, { ...settings, templates: { ...settings.templates, [type]: values } }, sample, IN_APP_PREVIEW);
 
@@ -96,15 +98,12 @@ export function TemplateEditor({ type, info, settings, defaults, sample, sampleN
   return (
     <div className="emails-editor-page">
       <div className="settings-title-row">
-        <div>
-          <h1 className="dx-settings-title">{info.label}</h1>
-          <p className="settings-intro">{info.when}</p>
-        </div>
+        <h1 className="dx-settings-title">{info.label}</h1>
         {canEdit ? <TestSend type={type} label={info.label} draft={values} sender={settings} senderAddress={senderAddress} isDisabled={hasProblems || isPending} /> : null}
       </div>
       <div className="emails-split">
         {canEdit ? null : <ReadOnlyTemplate template={values} />}
-        {canEdit ? <form className="emails-editor" onSubmit={save} noValidate aria-label={TEXT.editorLabel(info.label)}>
+        {canEdit ? <form id={formId} className="emails-editor" onSubmit={save} noValidate aria-label={TEXT.editorLabel(info.label)}>
           <fieldset className="settings-fieldset" disabled={!canEdit}>
             <Field label={TEXT.subject} error={errorOf(problems.subject)}>
               <Input ref={subjectRef} name="subject" value={values.subject} maxLength={EMAIL_LIMITS.subject} onFocus={() => (focusedRef.current = "subject")} onChange={(event) => change({ subject: event.target.value })} />
@@ -113,15 +112,14 @@ export function TemplateEditor({ type, info, settings, defaults, sample, sampleN
               <GrowTextarea ref={bodyRef} name="body" value={values.body} maxLength={EMAIL_LIMITS.body} onFocus={() => (focusedRef.current = "body")} onChange={(event) => change({ body: event.target.value })} />
             </Field>
             <PlaceholderChips placeholders={info.placeholders} onInsert={insert} />
-            <Field label={TEXT.buttonLabel} hint={TEXT.buttonLabelHint} error={errorOf(problems.buttonLabel)}>
+            <Field label={TEXT.buttonLabel} error={errorOf(problems.buttonLabel)}>
               <Input name="buttonLabel" value={values.buttonLabel} maxLength={EMAIL_LIMITS.buttonLabel} onChange={(event) => change({ buttonLabel: event.target.value })} />
             </Field>
             <div className="dx-settings-actions emails-actions">
-              {status === null && isDirty ? <span className="settings-unsaved">{EMAILS_TEXT.unsaved}</span> : <StatusLine status={status} />}
               <Button variant="ghost" disabled={isPending || isSame(values, defaults)} onClick={() => change(defaults)}>{TEXT.reset}</Button>
-              <Button type="submit" variant="primary" isBusy={isPending} disabled={hasProblems || !isDirty}>{isPending ? EMAILS_TEXT.saving : EMAILS_TEXT.save}</Button>
             </div>
           </fieldset>
+          <TopbarSave formId={formId} status={status} isDirty={isDirty} isPending={isPending} isDisabled={hasProblems || !isDirty} />
         </form> : null}
         <Card title={TEXT.preview} className="emails-preview-card" label={TEXT.previewTitle(info.label)}>
           <EmailPreview email={email} sender={settings} senderAddress={senderAddress} title={TEXT.previewTitle(info.label)} note={TEXT.previewNote(sampleName)} />

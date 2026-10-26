@@ -32,10 +32,19 @@ export const openArguments = (folder: RemoteFolder): readonly string[] => [
 ];
 const installArguments = (ide: DesktopIde): readonly string[] => ["--install-extension", EDITORS[ide].remoteSshExtension];
 
-/** A command to paste into the candidate's shell (PowerShell on Windows), always with the CLI's full path. */
+/** Words a shell reads as they are: flags, aliases, plain paths. Anything else is quoted. */
+const SHELL_SAFE = /^[A-Za-z0-9_@%+=:,./-]+$/u;
+const posixQuote = (word: string) => `'${word.replaceAll("'", "'\\''")}'`;
+const powerShellQuote = (word: string) => `'${word.replaceAll("'", "''")}'`;
+const quoteIfNeeded = (word: string, quote: (word: string) => string) => (SHELL_SAFE.test(word) ? word : quote(word));
+
+/**
+ * A command to paste into the candidate's shell (PowerShell on Windows), always with the CLI's full
+ * path. Every argument that is not a plain word is quoted: the folder and README come from the server.
+ */
 export function shellCommand(platform: NodeJS.Platform, cli: EditorCli, args: readonly string[]): string {
-  if (platform === "win32") return ["&", `"${cli.path}"`, ...args].join(" ");
-  return [`'${cli.path.replaceAll("'", "'\\''")}'`, ...args].join(" ");
+  if (platform === "win32") return ["&", `"${cli.path}"`, ...args.map((arg) => quoteIfNeeded(arg, powerShellQuote))].join(" ");
+  return [posixQuote(cli.path), ...args.map((arg) => quoteIfNeeded(arg, posixQuote))].join(" ");
 }
 
 function notInstalled(ide: DesktopIde): ClientError {

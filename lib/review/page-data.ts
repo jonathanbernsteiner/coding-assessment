@@ -1,6 +1,6 @@
 import type { AiPromptsRecord } from "../ai-prompts/schema.ts";
 import { starterFilesOf } from "../challenges/starter-files.ts";
-import type { Challenge } from "../challenges/schema.ts";
+import type { Challenge, ChallengeQuestion } from "../challenges/schema.ts";
 import { createStarterSource } from "../challenges/starter-source.ts";
 import { decisionsByToken } from "../decisions/service.ts";
 import { DEFAULT_DECISION, type DecisionKey } from "../decisions/schema.ts";
@@ -10,7 +10,7 @@ import { logError } from "../log.ts";
 import { reviewRepo, startedInvites, submittedTexts } from "../server/review-page.ts";
 import { loadSubmissionRows } from "../server/submissions-page.ts";
 import { teamDeps } from "../server/team-context.ts";
-import { displayNamesById } from "../team/display-name.ts";
+import { displayNamesById, namesById } from "../team/display-name.ts";
 import { listTeam } from "../team/members.ts";
 import type { SubmittedRepo } from "../services/submitted-files.ts";
 import { ARTIFACT_NAMES, artifactKeyOf } from "../storage/artifact-store.ts";
@@ -18,6 +18,7 @@ import type { Stores } from "../storage/stores.ts";
 import type { SubmittedFile } from "../submission/files.ts";
 import type { TranscriptRecord } from "../transcription/record.ts";
 import type { Verdict } from "../verdicts/schema.ts";
+import { questionsOf } from "../walkthrough/questions.ts";
 import { parseCommitLog, type SessionCommit } from "./commit-log.ts";
 import { type ListContext, type ReviewWalk, reviewWalk } from "./list-context.ts";
 import type { ReviewList } from "./tabs.ts";
@@ -30,6 +31,8 @@ export interface ReviewHead {
   readonly notes: readonly Verdict[];
   readonly events: readonly InviteEvent[];
   readonly challenge: Challenge;
+  /** The questions the candidate's walkthrough asked (lib/walkthrough/questions.ts): what labels their answers. */
+  readonly questions: readonly ChallengeQuestion[];
   readonly decision: DecisionKey;
   readonly walk: ReviewWalk;
   /** When the workspace came up ("Assessment started"), from the history; null when not logged. */
@@ -37,6 +40,7 @@ export interface ReviewHead {
   readonly answers: (AnswerCount & { readonly isVideoMissing: boolean }) | null;
   /** Each team member's avatar text by id (lib/team/display-name.ts): the notes' avatars. */
   readonly displayNames: ReadonlyMap<string, string>;
+  readonly names: ReadonlyMap<string, string>;
 }
 
 export interface ReviewWork {
@@ -76,16 +80,19 @@ export async function loadReviewHead(stores: Stores, invite: Invite, context: Li
   const openable = new Set(started.map((other) => reviewIdFor(other.token)));
   const isSubmitted = hasStatus(invite, "submitted");
   const isVideoMissing = !isSubmitted || invite.state.walkthrough?.status !== "submitted";
+  const questions = questionsOf(invite, challenge);
   return {
     record,
     notes,
     events,
     challenge,
+    questions,
     decision: decisions.get(invite.token) ?? DEFAULT_DECISION,
     walk: reviewWalk(rows, context, reviewIdFor(invite.token), now, hrefOf, (reviewId) => openable.has(reviewId)),
     bootedAt: earliestBoot(events),
-    answers: isSubmitted ? { ...walkthroughAnswers(invite, challenge.questions.length), isVideoMissing } : null,
+    answers: isSubmitted ? { ...walkthroughAnswers(invite, questions.length), isVideoMissing } : null,
     displayNames: displayNamesById(team),
+    names: namesById(team),
   };
 }
 
