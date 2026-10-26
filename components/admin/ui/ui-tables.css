@@ -28,9 +28,11 @@
 .ui-table .ui-cell--mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
 .ui-table .ui-cell--empty { color: var(--color-text-muted); }
 .ui-cell-sub { display: block; font-size: var(--text-xs); line-height: 16px; color: var(--color-text-muted); }
-.ui-sort { display: inline-flex; align-items: center; gap: var(--space-1); background: none; border: 0; padding: 0; font: inherit; color: inherit; text-transform: inherit; letter-spacing: inherit; cursor: pointer; border-radius: var(--radius-xs); }
-.ui-sort .ui-icon { width: 12px; height: 12px; color: var(--color-text-muted); }
-th[aria-sort="ascending"] .ui-sort .ui-icon, th[aria-sort="descending"] .ui-sort .ui-icon { color: var(--color-accent); }
+.ui-sort { display: inline-flex; align-items: center; background: none; border: 0; padding: 0; font: inherit; color: inherit; text-transform: inherit; letter-spacing: inherit; cursor: pointer; border-radius: var(--radius-xs); }
+:is(.ui-sort, .submissions-sort) { gap: var(--space-2); }
+:is(.ui-sort, .submissions-sort) .ui-icon { width: 14px; height: 14px; color: var(--sort-icon); }
+:is(.ui-sort, .submissions-sort):hover .ui-icon { color: var(--color-text); }
+:is(th[aria-sort="ascending"], th[aria-sort="descending"]) :is(.ui-sort, .submissions-sort) .ui-icon { color: var(--sort-icon-active); }
 
 /* Table footer: 48 px, "Showing a–b of n" 12 px muted left, the page size and 32 px page buttons right */
 .ui-table-footer { display: flex; align-items: center; justify-content: space-between; gap: var(--space-4); min-height: 48px; padding: var(--space-2) var(--space-4); }
