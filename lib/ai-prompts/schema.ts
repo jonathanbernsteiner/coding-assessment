@@ -1,7 +1,7 @@
 /**
  * The AI conversations a candidate had inside the workspace, read out of the tools' own
  * session files at submit and stored as one record per invite. The contract between the
- * capture (workspace/collect.ts), the review page's AI Prompts tab and the grader.
+ * capture (workspace/collect.ts), the review page's AI chats tab and the grader.
  */
 import { z } from "zod";
 import { inviteTokenSchema } from "../invite/schema.ts";
@@ -66,12 +66,4 @@ export function countPrompts(record: Pick<AiPromptsRecord, "sessions">): number 
     (sum, session) => sum + session.messages.filter((message) => message.role === "user").length,
     0,
   );
-}
-
-/** Prompt count per tool, only for tools that were used, in AI_TOOLS order. */
-export function promptsPerTool(record: Pick<AiPromptsRecord, "sessions">): ReadonlyArray<{ readonly tool: AiTool; readonly prompts: number }> {
-  return AI_TOOLS.map((tool) => ({
-    tool,
-    prompts: countPrompts({ sessions: record.sessions.filter((session) => session.tool === tool) }),
-  })).filter(({ prompts }) => prompts > 0);
 }

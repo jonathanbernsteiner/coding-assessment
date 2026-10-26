@@ -1,14 +1,14 @@
-import { mkdir, readdir, readFile, rename, rm, writeFile } from "node:fs/promises";
+import { mkdir, readFile, rm } from "node:fs/promises";
 import { join } from "node:path";
 import { logError } from "../log.ts";
 import { withFileLock } from "../storage/file-lock.ts";
 import { hasErrorCode } from "../storage/fs-errors.ts";
 import type { ChallengeRepository } from "./repository.ts";
 import { type Challenge, challengeIdSchema, challengeSchema } from "./schema.ts";
+import { jsonText, namesIn, writeFileAtomic } from "../storage/local-files.ts";
 
 const CHALLENGES_FOLDER = "challenges";
 const JSON_EXTENSION = ".json";
-const JSON_INDENT = 2;
 
 /** Ids become file names, so anything but a well formed id is refused before it nears the disk. */
 function checkedId(id: string): string {
@@ -37,16 +37,8 @@ async function readForListing(path: string): Promise<Challenge | null> {
 }
 
 async function writeRecord(path: string, challenge: Challenge): Promise<void> {
-  const tempPath = `${path}.${process.pid}.${Date.now()}.tmp`;
-  await writeFile(tempPath, `${JSON.stringify(challengeSchema.parse(challenge), null, JSON_INDENT)}\n`);
-  await rename(tempPath, path);
+  await writeFileAtomic(path, jsonText(challengeSchema.parse(challenge)));
 }
-
-const namesIn = (folder: string) =>
-  readdir(folder).catch((error: unknown) => {
-    if (hasErrorCode(error, "ENOENT")) return [];
-    throw error;
-  });
 
 /** Local dev store: one JSON file per challenge under `<dataDir>/challenges/`, written under a lock file. */
 export function createJsonFileChallengeRepository(dataDir: string): ChallengeRepository {

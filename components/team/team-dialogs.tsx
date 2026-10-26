@@ -2,7 +2,7 @@
 
 import { removeMemberAction, resetTwoFactorAction, revokeInvitationAction } from "../../app/r/settings/team/actions.ts";
 import { ChangeRoleDialog } from "./change-role-dialog.tsx";
-import { ConfirmDialog } from "./confirm-dialog.tsx";
+import { ConfirmDialog } from "../admin/ui/confirm-dialog.tsx";
 import { InviteDialog } from "./invite-dialog.tsx";
 import { LinkDialog, type ShownLink } from "./link-dialog.tsx";
 import type { TeamRowData } from "./team-rows.tsx";

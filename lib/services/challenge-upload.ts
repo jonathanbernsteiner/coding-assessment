@@ -1,3 +1,11 @@
+/**
+ * New challenge from a zip: the zip is checked, stored as the challenge's
+ * starter archive, and a record is created with the defaults; the snapshot job then builds its
+ * workspace image. Two ways in: the local server takes the zip in a multipart request; hosted, the
+ * browser PUTs it straight into storage under an upload id (a Vercel function takes 4.5 MB at most)
+ * and the server reads it back from there. Throws a StarterZipError or an UploadError with the
+ * message for the uploader.
+ */
 import { randomBytes } from "node:crypto";
 import { z } from "zod";
 import { findRoleByTitle } from "../challenges/roles.ts";
@@ -28,13 +36,15 @@ const UPLOAD_ID_BYTES = 16;
 /** What the upload form sends, checked at the boundary. */
 export const uploadFieldsSchema = z.object({
   fileName: z.string(UPLOAD_MESSAGES.fileName).trim().min(1, UPLOAD_MESSAGES.fileName).max(MAX_FILE_NAME_LENGTH, UPLOAD_MESSAGES.fileName).regex(/\.zip$/i, UPLOAD_MESSAGES.fileName),
+  // Any stored role, the ones made after the seed included: createChallengeFromUpload checks it exists.
   roleTitle: z.string(UPLOAD_MESSAGES.role).trim().min(1, UPLOAD_MESSAGES.role).max(MAX_TITLE_LENGTH, UPLOAD_MESSAGES.role),
+  /** The title the uploader typed; empty means the zip's folder name (the file name when the README is at the root). */
   title: z.preprocess((value) => (typeof value === "string" ? value.trim() : ""), z.string().max(MAX_TITLE_LENGTH, `Keep the title under ${MAX_TITLE_LENGTH} characters.`)),
 });
 export type UploadFields = z.infer<typeof uploadFieldsSchema>;
 
 /** The fields plus the size the browser announced before the direct upload starts. */
-export const beginUploadSchema = uploadFieldsSchema.extend({
+const beginUploadSchema = uploadFieldsSchema.extend({
   bytes: z.number(STARTER_ZIP_MESSAGES.empty).int(STARTER_ZIP_MESSAGES.empty).positive(STARTER_ZIP_MESSAGES.empty).max(MAX_STARTER_ZIP_BYTES, STARTER_ZIP_MESSAGES.tooBig),
 });
 
@@ -83,6 +93,7 @@ export function newChallengeRecord(id: string, title: string, roleTitle: string,
   });
 }
 
+/** No two challenges share a title, in any letter case: the list and the invite dialogs would show twins. */
 export function isTitleTaken(title: string, challenges: readonly Pick<Challenge, "title">[]): boolean {
   return challenges.some((challenge) => challenge.title.toLowerCase() === title.toLowerCase());
 }

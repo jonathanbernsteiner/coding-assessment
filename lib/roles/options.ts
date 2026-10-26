@@ -10,7 +10,8 @@ export interface RoleOption {
 export const TEAMS = ["Engineering", "Product", "Operations", "Sales"] as const;
 export const LOCATIONS = ["Munich", "Remote", "Remote"] as const;
 
-export const EMPLOYMENT_TYPE_LABELS: Readonly<Record<EmploymentType, string>> = {
+/** The chip and column text of each employment type: "Full Time" on the board. */
+const EMPLOYMENT_TYPE_LABELS: Readonly<Record<EmploymentType, string>> = {
   full_time: "Full Time",
   part_time: "Part Time",
   intern: "Intern",

@@ -25,7 +25,7 @@ const progressResponseSchema = z.object({ ok: z.literal(true), progress: progres
 const exploreResponseSchema = z.object({ ok: z.literal(true), exploreStartedAt: z.iso.datetime() });
 const errorResponseSchema = z.object({ ok: z.literal(false), error: z.string() });
 
-export function walkthroughApiPath(token: string): string {
+function walkthroughApiPath(token: string): string {
   return `/api/walkthrough/${token}`;
 }
 

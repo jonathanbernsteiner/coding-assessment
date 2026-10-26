@@ -5,7 +5,8 @@ import { RULE_TEXT } from "../../../../components/team/security-texts.ts";
 import { clientAddress } from "../../../../lib/server/reviewer-session.ts";
 import { MAX_PASSWORD_LENGTH } from "../../../../lib/team/policy.ts";
 import { setTwoFactorRule } from "../../../../lib/team/two-factor-rule.ts";
-import { type Failure, failure, guardedTeam } from "../guarded.ts";
+import { guardedTeam } from "../guarded.ts";
+import { type Failure, failure } from "../../../../lib/server/action-failure.ts";
 
 export type RuleResult = { readonly ok: true; readonly message: string } | Failure;
 

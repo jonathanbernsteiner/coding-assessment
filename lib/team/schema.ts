@@ -1,10 +1,12 @@
 /** Team members and what the team store keeps for them, checked with zod wherever it is read back. */
 import { z } from "zod";
 
-/** owner: everything a reviewer can do, plus the Team page (add, change role, reset password, remove). */
+/** Owner: everything a reviewer can do, plus the Team page (add, change role, reset password, remove). */
 export const TEAM_ROLES = ["owner", "reviewer"] as const;
 export type TeamRole = (typeof TEAM_ROLES)[number];
 export const ROLE_LABELS: Readonly<Record<TeamRole, string>> = { owner: "Owner", reviewer: "Reviewer" };
+/** The role picker's choices, Owner first. */
+export const ROLE_OPTIONS = TEAM_ROLES.map((role) => ({ value: role, label: ROLE_LABELS[role] }));
 
 export const MAX_MEMBER_NAME_LENGTH = 100;
 /** RFC 5321's limit for a whole address. */
@@ -13,10 +15,10 @@ export const MAX_EMAIL_LENGTH = 254;
 const isoDate = z.iso.datetime();
 
 export const memberIdSchema = z.uuid();
-export const teamRoleSchema = z.enum(TEAM_ROLES);
+const teamRoleSchema = z.enum(TEAM_ROLES);
 /** Stored trimmed and lower case, so one person can never hold two logins. */
-export const memberEmailSchema = z.string().trim().toLowerCase().max(MAX_EMAIL_LENGTH).pipe(z.email());
-export const memberNameSchema = z.string().trim().min(1).max(MAX_MEMBER_NAME_LENGTH);
+const memberEmailSchema = z.string().trim().toLowerCase().max(MAX_EMAIL_LENGTH).pipe(z.email());
+const memberNameSchema = z.string().trim().min(1).max(MAX_MEMBER_NAME_LENGTH);
 
 export const teamMemberSchema = z.object({
   id: memberIdSchema,
@@ -29,6 +31,7 @@ export const teamMemberSchema = z.object({
   lastLoginAt: isoDate.nullable(),
   /** What the avatar shows (lib/team/display-name.ts); missing or null: the initials of the name. */
   displayName: z.string().nullish(),
+  /** A machine account (the QA bot), set only by `pnpm team:qa-bot`: exempt from the two-factor rule, as it cannot type codes. */
   isMachine: z.boolean().optional(),
 });
 export type TeamMember = z.infer<typeof teamMemberSchema>;
@@ -78,7 +81,6 @@ export type StoredTwoFactor = z.infer<typeof storedTwoFactorSchema>;
 
 /** One recovery code, stored as its SHA-256 only; used once. */
 export const storedRecoveryCodeSchema = z.object({ codeHash: sha256Hex, memberId: memberIdSchema, usedAt: isoDate.nullable() });
-export type StoredRecoveryCode = z.infer<typeof storedRecoveryCodeSchema>;
 
 /** A login half done: the password matched, the code from the app is still to come. The cookie holds the token. */
 export const storedLoginChallengeSchema = z.object({ tokenHash: sha256Hex, memberId: memberIdSchema, createdAt: isoDate, expiresAt: isoDate });
@@ -97,7 +99,6 @@ export type Actor =
   | { readonly kind: "member"; readonly member: TeamMember }
   | { readonly kind: "break-glass" };
 
-/** Break-glass stands in for the missing owner, so it may set the team up. */
 export function roleOf(actor: Actor): TeamRole {
   return actor.kind === "member" ? actor.member.role : "owner";
 }

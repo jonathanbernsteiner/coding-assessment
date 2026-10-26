@@ -1,6 +1,6 @@
 import "./loading.css";
+import { UI_TEXT } from "./texts.ts";
 
-const LOADING_LABEL = "Loading";
 /** Enough rows to stand in for a list or a card stack while the page streams in. */
 const PLACEHOLDER_ROWS = 6;
 
@@ -15,7 +15,7 @@ interface LoadingPageProps {
  */
 export function LoadingPage({ hasTopbar = true }: LoadingPageProps) {
   return (
-    <div className="dx-page dx-loading" role="status" aria-live="polite" aria-label={LOADING_LABEL}>
+    <div className="dx-page dx-loading" role="status" aria-live="polite" aria-label={UI_TEXT.loading}>
       {hasTopbar ? (
         <div className="dx-topbar" aria-hidden="true">
           <span className="dx-loading-bar dx-loading-bar--crumb" />

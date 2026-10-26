@@ -34,7 +34,6 @@ export const TEAM_MESSAGES = {
   ruleOwnFirst: "Turn on your own two-factor first (Settings, Individual), then require it for everyone.",
   twoFactorRequired: "Two-factor is required for everyone on this team, so it can't be turned off. To move to a new phone, ask an owner to reset it; you set it up again at your next login.",
   setupNotDone: "Set up two-factor first: scan the code and enter the 6 digits.",
-  emailCodeLimit: "A code went out a moment ago. Check your inbox, or wait 15 minutes for a new one.",
   enrolCode: "That code doesn't match. Type the 6 digits your app shows now; if it keeps failing, check the time on your phone.",
 } as const;
 

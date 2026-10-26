@@ -1,3 +1,9 @@
+/**
+ * Two-factor per teammate (Settings > Individual, Security card):
+ * an authenticator app (TOTP) enrolled with a QR code or the setup key, ten recovery codes, a code
+ * at every login once it is on. The app's key is sealed with SETTINGS_ENCRYPTION_KEY; recovery
+ * codes are stored as SHA-256. An owner can reset a teammate's two-factor (a lost phone).
+ */
 import { randomBytes } from "node:crypto";
 import { COMPANY } from "../assessment.ts";
 import { logError } from "../log.ts";
@@ -16,11 +22,11 @@ import { hashToken } from "./tokens.ts";
 import { base32Encode, matchingStep, newTotpSecret, otpauthUri, TOTP_CODE_PATTERN } from "./totp.ts";
 
 /** What the app lists the entry under. */
-export const TWO_FACTOR_ISSUER = `${COMPANY} reviews`;
+const TWO_FACTOR_ISSUER = `${COMPANY} reviews`;
 /** 120 bits: ASVS 5.0 6.5.2 lets look-up secrets of 112 bits or more be stored as a plain SHA-256. */
 const RECOVERY_CODE_BYTES = 15;
 const RECOVERY_GROUP = 4;
-/** "k7qm-3xwa-p2rt-9bzc-4hny-q2vd": six groups of base32; four-group codes from before Oct 26 still work until renewed. */
+/** "k7qm-3xwa-p2rt-9bzc-4hny-q2vd": six groups of base32; four-group codes from an older version still work until renewed. */
 const RECOVERY_CODE_PATTERN = /^[a-z2-7]{4}(-?[a-z2-7]{4}){3}((-?[a-z2-7]{4}){2})?$/;
 
 const sealPurpose = (memberId: string) => `team-totp:${memberId}`;
@@ -83,11 +89,7 @@ export interface ConfirmedEnrolment {
   readonly cookie: string;
 }
 
-/**
- * Step 2: the current password and the first code from the app turn two-factor on, hand out the
- * recovery codes and end the other logins. The password, so a borrowed session cannot lock the
- * owner of the account out with an app of its own.
- */
+/** Step 2: the current password and the first code from the app turn two-factor on, hand out the recovery codes and end the other logins. */
 export async function confirmEnrolment(deps: TeamDeps, actor: Actor, code: string, password: string, address: string): Promise<ConfirmedEnrolment> {
   const member = ownMember(actor);
   await confirmPassword(deps, member, password, address);
@@ -131,6 +133,10 @@ export async function renewRecoveryCodes(deps: TeamDeps, actor: Actor, password:
   return codes;
 }
 
+/**
+ * Ends every login of a member, the half done ones waiting for a code too, and voids every link still
+ * open for the account: setup and reset links and a login email change waiting to be confirmed.
+ */
 export async function endLogins(deps: TeamDeps, memberId: string): Promise<void> {
   await Promise.all([deps.store.sessions.removeAllOf(memberId), deps.store.challenges.removeAllOf(memberId), deps.store.emailChanges.removeAllOf(memberId), deps.store.links.removeOpenOf(memberId), deps.store.emailCodes.remove(memberId)]);
 }

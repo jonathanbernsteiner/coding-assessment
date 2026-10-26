@@ -9,8 +9,8 @@ const BITS_PER_CHAR = 5;
 const BITS_PER_BYTE = 8;
 /** 160 bits, the size RFC 4226 recommends for an HMAC-SHA1 key. */
 const SECRET_BYTES = 20;
-export const TOTP_STEP_SECONDS = 30;
-export const TOTP_DIGITS = 6;
+const TOTP_STEP_SECONDS = 30;
+const TOTP_DIGITS = 6;
 const MS_PER_SECOND = 1000;
 /** One step either side: a phone clock a little off, or a code typed as it rolled over. */
 const DRIFT_STEPS = 1;
@@ -82,6 +82,7 @@ export function matchingStep(secret: string, code: string, now: Date): number | 
 }
 
 export interface OtpauthInput {
+  /** What the app lists the entry under, "Coding Assessment reviews". */
   readonly issuer: string;
   /** The login email. */
   readonly account: string;

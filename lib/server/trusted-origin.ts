@@ -18,7 +18,7 @@ function originOf(url: string): string | null {
   }
 }
 
-export function trustedOrigins(appBaseUrl: string, env: Env): ReadonlySet<string> {
+function trustedOrigins(appBaseUrl: string, env: Env): ReadonlySet<string> {
   const vercel = VERCEL_HOST_VARIABLES.map((name) => env[name]).flatMap((host) => (host === undefined || host === "" ? [] : [`https://${host}`]));
   return new Set([appBaseUrl, ...vercel].map(originOf).filter((origin) => origin !== null));
 }

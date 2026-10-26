@@ -24,11 +24,10 @@ async function requireSubmitted(deps: DecisionDeps, token: string): Promise<void
   if (!hasStatus(invite, "submitted")) throw new DecisionError(DECISION_MESSAGES.notSubmitted);
 }
 
-/** The decision on one submission: Pending while nothing is stored. */
-export async function getDecision(decisions: Pick<DecisionRepository, "get">, token: string): Promise<DecisionKey> {
-  return (await decisions.get(token))?.decision ?? DEFAULT_DECISION;
-}
-
+/**
+ * Sets the decision on a submitted assessment and logs it to the history. Choosing what is already
+ * set changes nothing. The invite's status stays as it is and nobody is emailed.
+ */
 export async function setDecision(deps: DecisionDeps, token: string, decision: DecisionKey, actor: Actor, attempt: number = 1): Promise<DecisionKey> {
   await requireSubmitted(deps, token);
   const current = await deps.decisions.get(token);

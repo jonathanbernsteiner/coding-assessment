@@ -17,7 +17,7 @@ export const CLIP_KINDS = ["screen", "camera", "audio"] as const;
 export type ClipKind = (typeof CLIP_KINDS)[number];
 
 /** q3-screen.mp4, q3-camera.mp4, q3-audio.mp3 */
-export const MEDIA_NAME_PATTERN = /^q[1-9]\d?-(?:(?:screen|camera)\.mp4|audio\.mp3)$/;
+const MEDIA_NAME_PATTERN = /^q[1-9]\d?-(?:(?:screen|camera)\.mp4|audio\.mp3)$/;
 /** The clips a reviewer's browser may fetch: video only, never the transcriber's audio. */
 export const PLAYABLE_NAME_PATTERN = /^q[1-9]\d?-(?:screen|camera)\.mp4$/;
 

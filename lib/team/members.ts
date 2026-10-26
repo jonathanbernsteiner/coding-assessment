@@ -40,7 +40,7 @@ export interface LinkResult {
   readonly delivery: LinkDelivery;
 }
 
-export const viewOf = (member: TeamMember): MemberView => ({
+const viewOf = (member: TeamMember): MemberView => ({
   id: member.id,
   name: member.name,
   email: member.email,
@@ -105,6 +105,11 @@ export async function addMember(deps: TeamDeps, actor: Actor, input: NewMember, 
   return { member, purpose: "setup", delivery: await send(member, await issueLink(deps, member, "setup", origin)) };
 }
 
+/**
+ * A new link to set a teammate's password. The old password keeps working until the link is used.
+ * Never for oneself: the link sets a password without the current one, so a
+ * borrowed session could take the account; one's own password changes under Settings, Individual.
+ */
 export async function sendPasswordLink(deps: TeamDeps, actor: Actor, memberId: string, origin: string, send: LinkSender): Promise<LinkResult> {
   if (isSelf(actor, memberId)) throw new TeamError(TEAM_MESSAGES.ownPasswordLink);
   const member = await memberFor(deps, actor, memberId);

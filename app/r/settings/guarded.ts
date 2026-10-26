@@ -5,10 +5,8 @@ import { teamDeps } from "../../../lib/server/team-context.ts";
 import type { TeamDeps } from "../../../lib/team/deps.ts";
 import { TEAM_MESSAGES, TeamError } from "../../../lib/team/errors.ts";
 import type { Actor } from "../../../lib/team/schema.ts";
+import { type Failure, failure } from "../../../lib/server/action-failure.ts";
 
-export type Failure = { readonly ok: false; readonly message: string };
-
-export const failure = (message: string): Failure => ({ ok: false, message });
 
 /** Login check, then the work on the team store; a TeamError's text is shown, anything else is logged. The page refreshes after. */
 export async function guardedTeam<T>(label: string, work: (deps: TeamDeps, actor: Actor) => Promise<T>): Promise<T | Failure> {

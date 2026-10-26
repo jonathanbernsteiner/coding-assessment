@@ -5,7 +5,7 @@ import { hasStatus, type Invite, type InviteStatus } from "./schema.ts";
 /** Every status an invite can be in, for listings that want all of them. */
 export const ALL_INVITE_STATUSES = ["uploaded", "invited", "booting", "active", "resetting", "submitting", "submitted"] as const satisfies readonly InviteStatus[];
 
-export const INVITE_STAGES = ["not_started", "in_progress", "completed"] as const;
+const INVITE_STAGES = ["not_started", "in_progress", "completed"] as const;
 export type InviteStage = (typeof INVITE_STAGES)[number];
 
 /**

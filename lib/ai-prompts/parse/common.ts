@@ -29,7 +29,11 @@ export interface JsonLines {
   readonly badLines: number;
 }
 
-export const storedText = (text: string, max: number = MAX_MESSAGE_CHARS): string => cutText(redactPrefix(text, max), max);
+/**
+ * The text as stored: secrets masked (lib/capture/redact.ts), cut to `max`. A candidate's prompts and
+ * their tools' inputs hold keys as often as their terminal does.
+ */
+const storedText = (text: string, max: number = MAX_MESSAGE_CHARS): string => cutText(redactPrefix(text, max), max);
 
 /** Every parsable JSON object of a JSON lines file, blank lines skipped. Linear: each record is appended once. */
 export function jsonLines(content: string): JsonLines {

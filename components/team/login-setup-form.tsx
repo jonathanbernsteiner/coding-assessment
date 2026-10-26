@@ -7,6 +7,7 @@ import { beginLoginSetupAction, confirmLoginSetupAction, finishLoginSetupAction,
 import { Button } from "../admin/ui/button.tsx";
 import { Field, Input } from "../admin/ui/field.tsx";
 import { LOGIN_CODE_TEXT, LOGIN_SETUP_TEXT, TWO_FACTOR_TEXT } from "./security-texts.ts";
+import { QrCode } from "./qr-code.tsx";
 
 interface LoginSetupFormProps {
   readonly next: string;
@@ -14,16 +15,6 @@ interface LoginSetupFormProps {
 }
 
 type Started = Extract<LoginSetupStart, { ok: true }>;
-
-/** The QR code, one SVG path drawn from the server's matrix. */
-function QrCode({ qr }: { readonly qr: Started["qr"] }) {
-  return (
-    <svg className="two-factor-qr" viewBox={`0 0 ${qr.size} ${qr.size}`} role="img" aria-label={TWO_FACTOR_TEXT.qrLabel} shapeRendering="crispEdges">
-      <rect width={qr.size} height={qr.size} fill="#fff" />
-      <path d={qr.path} fill="#000" />
-    </svg>
-  );
-}
 
 /**
  * The login's set-up step while two-factor is required for everyone: the QR code and key, the first

@@ -8,10 +8,9 @@ import {
   submitAssessment,
   WalkthroughClosedError,
   WalkthroughConflictError,
-  walkthroughProgress,
 } from "../lib/services/index.ts";
 import { createTestContext, type TestContext } from "./helpers.ts";
-import { startTakeEvent } from "./walkthrough-helpers.ts";
+import { startTakeEvent, storedProgress } from "./walkthrough-helpers.ts";
 
 const MONTH_MS = 31 * 24 * 60 * 60 * 1_000;
 const CHUNK = Buffer.from("webm bytes");
@@ -29,7 +28,6 @@ describe("walkthrough service", () => {
   it("opens only after the submit", async () => {
     ctx = await createTestContext();
     const invite = await ctx.newInvite();
-    await expect(walkthroughProgress(ctx.deps, invite.token)).rejects.toBeInstanceOf(WalkthroughClosedError);
     await expect(recordWalkthroughEvent(ctx.deps, invite.token, startTakeEvent(0))).rejects.toBeInstanceOf(
       WalkthroughClosedError,
     );
@@ -38,7 +36,7 @@ describe("walkthrough service", () => {
   it("saves events on the invite and survives a reload of the record page", async () => {
     ctx = await createTestContext();
     const { token } = await submittedInvite();
-    expect(await walkthroughProgress(ctx.deps, token)).toEqual({ status: "not_started", take: null, nextIndex: 0 });
+    expect(await storedProgress(ctx.deps, token)).toEqual({ status: "not_started", take: null, nextIndex: 0 });
 
     await recordWalkthroughEvent(ctx.deps, token, startTakeEvent(0));
     await recordWalkthroughEvent(ctx.deps, token, { type: "question_shown", take: 1, index: 0, atMs: 100 });

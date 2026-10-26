@@ -27,7 +27,7 @@ const sshString = (value: Buffer | string): Buffer => {
 };
 
 /** The public key blob: string "ssh-ed25519", string 32 byte key. */
-export function publicKeyBlob(publicKey: Buffer): Buffer {
+function publicKeyBlob(publicKey: Buffer): Buffer {
   return Buffer.concat([sshString(KEY_TYPE), sshString(publicKey)]);
 }
 
@@ -45,7 +45,7 @@ function privateSection(seed: Buffer, publicKey: Buffer, comment: string): Buffe
 }
 
 /** Writes an unencrypted ed25519 key in the "openssh-key-v1" format (PROTOCOL.key in OpenSSH). */
-export function openSshPrivateKey(seed: Buffer, publicKey: Buffer, comment: string): string {
+function openSshPrivateKey(seed: Buffer, publicKey: Buffer, comment: string): string {
   const body = Buffer.concat([
     Buffer.from(AUTH_MAGIC, "binary"),
     sshString(NO_ENCRYPTION),

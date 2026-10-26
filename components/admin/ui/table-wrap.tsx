@@ -8,15 +8,13 @@ interface TableWrapProps {
   readonly children: ReactNode;
   /** Classes on the outer wrap, which the pages style (borders, background). */
   readonly className?: string;
-  /** The bar under the table, outside the part that scrolls (a `TableFooter`). */
-  readonly footer?: ReactNode;
 }
 
 /**
  * The box around an edge-to-edge table. The table scrolls sideways inside it on a narrow screen, and
  * a fade at the edge that hides more columns says so (`data-more-start`, `data-more-end`).
  */
-export function TableWrap({ children, className, footer }: TableWrapProps) {
+export function TableWrap({ children, className }: TableWrapProps) {
   const box = useRef<HTMLDivElement>(null);
   const edges = useScrollEdges(box);
   return (
@@ -26,7 +24,6 @@ export function TableWrap({ children, className, footer }: TableWrapProps) {
           {children}
         </div>
       </div>
-      {footer}
     </div>
   );
 }

@@ -10,6 +10,7 @@ export interface SessionFacts {
   readonly timeLimitMs: number;
   /** True when the clock ran out rather than the candidate pressing Submit. */
   readonly submittedByTimeUp: boolean;
+  /** When the team withdrew the candidate: the clock stopped there without a submit; null otherwise. */
   readonly stoppedAt?: string | null;
 }
 
@@ -40,15 +41,4 @@ export function sessionFacts(invite: Invite, timeLimitMs: number, now: Date): Se
         submittedByTimeUp: state.reason === "time_up",
       };
   }
-}
-
-const MS_PER_SECOND = 1_000;
-const SECONDS_PER_MINUTE = 60;
-
-/** "28m 10s", "30m" */
-export function formatMinutes(ms: number): string {
-  const total = Math.round(ms / MS_PER_SECOND);
-  const minutes = Math.floor(total / SECONDS_PER_MINUTE);
-  const seconds = total % SECONDS_PER_MINUTE;
-  return seconds === 0 ? `${minutes}m` : `${minutes}m ${seconds}s`;
 }

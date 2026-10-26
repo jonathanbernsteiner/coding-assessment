@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { hasStatus } from "../lib/invite/schema.ts";
 import { reviewIdFor, walkthroughVersionOf } from "../lib/review/identity.ts";
-import { formatMinutes, sessionFacts } from "../lib/review/session-facts.ts";
+import { sessionFacts } from "../lib/review/session-facts.ts";
 import { submissionStatus } from "../lib/review/status.ts";
 import { parseRange } from "../lib/server/byte-range.ts";
 import { findInviteByReviewId } from "../lib/server/review-page.ts";
@@ -67,8 +67,6 @@ describe("session facts", () => {
     if (running === null) throw new Error("missing");
     expect(sessionFacts(running, TIME_LIMIT_MS, ctx.clock.now())).toMatchObject({ submittedAt: null, timeUsedMs: TIME_LIMIT_MS });
     expect(sessionFacts(invite, TIME_LIMIT_MS, ctx.clock.now())).toMatchObject({ startedAt: null, timeUsedMs: null });
-    expect(formatMinutes(28 * MINUTE_MS + 10_000)).toBe("28m 10s");
-    expect(formatMinutes(TIME_LIMIT_MS)).toBe("30m");
     expect(formatTimestamp(84.9)).toBe("1:24");
   });
 });

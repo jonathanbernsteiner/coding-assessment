@@ -13,7 +13,7 @@ export type UploadPhase = { readonly kind: "uploading"; readonly percent: number
 export type UploadOutcome = { readonly ok: true; readonly href: string } | { readonly ok: false; readonly message: string };
 
 const TEXT = CHALLENGE_TEXT.newPage;
-export const UPLOAD_PATH = "/r/assessments/upload";
+const UPLOAD_PATH = "/r/assessments/upload";
 const PERCENT = 100;
 const HTTP_TOO_LARGE = 413;
 
@@ -33,7 +33,7 @@ export function putFailureMessage(status: number): string {
 }
 
 /** PUTs the file with XMLHttpRequest, the one browser API that reports upload progress. Resolves on 2xx. */
-export function putWithProgress(url: string, headers: Readonly<Record<string, string>>, file: File, onProgress: (percent: number) => void): Promise<void> {
+function putWithProgress(url: string, headers: Readonly<Record<string, string>>, file: File, onProgress: (percent: number) => void): Promise<void> {
   return new Promise((resolve, reject) => {
     const request = new XMLHttpRequest();
     request.open("PUT", url);
@@ -47,7 +47,7 @@ export function putWithProgress(url: string, headers: Readonly<Record<string, st
 }
 
 /** The multipart route: the whole zip in one request, no progress beyond "Uploading…". */
-export async function uploadThroughServer(file: File, roleTitle: string, title: string, onPhase: (phase: UploadPhase) => void): Promise<UploadOutcome> {
+async function uploadThroughServer(file: File, roleTitle: string, title: string, onPhase: (phase: UploadPhase) => void): Promise<UploadOutcome> {
   onPhase({ kind: "uploading", percent: 0 });
   const body = new FormData();
   body.set("file", file);
@@ -64,7 +64,7 @@ export async function uploadThroughServer(file: File, roleTitle: string, title: 
 }
 
 /** Direct: begin (sign), PUT with progress, finish (check and register). Every failure comes back as one sentence. */
-export async function uploadDirect(file: File, roleTitle: string, title: string, onPhase: (phase: UploadPhase) => void): Promise<UploadOutcome> {
+async function uploadDirect(file: File, roleTitle: string, title: string, onPhase: (phase: UploadPhase) => void): Promise<UploadOutcome> {
   const fields = { fileName: file.name, roleTitle, title };
   const begun = await beginUploadAction({ ...fields, bytes: file.size });
   if (!begun.ok) return begun;

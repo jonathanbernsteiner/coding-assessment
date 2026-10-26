@@ -40,7 +40,7 @@ describe("break-glass password guard", () => {
   it("only sends reviewers on to reviewer pages after login", () => {
     expect(safeNextPath(`/r/${REVIEW_ID}`)).toBe(`/r/${REVIEW_ID}`);
     expect(safeNextPath("/r")).toBe("/r");
-    expect(safeNextPath("/r/invites")).toBe("/r/invites");
+    expect(safeNextPath("/r/invites")).toBe("/r");
     expect(safeNextPath("/r/submissions")).toBe("/r/submissions");
     for (const page of ["/r/settings/individual", "/r/settings/organisation", "/r/settings/emails", "/r/settings/emails/password_reset", "/r/settings/team", "/r/assessments", "/r/assessments/new", "/r/assessments/library-loans", "/r/roles/backend-engineer/settings"]) {
       expect(safeNextPath(page), page).toBe(page);
@@ -56,10 +56,10 @@ describe("break-glass password guard", () => {
     for (const bad of ["/r/settings/evil", "/r/settings/emails/../x", "/r/assessments/a/b", "//r/settings/team"]) expect(safeNextPath(bad), bad).toBe("/r");
     expect(safeNextPath("/r/submissions/x")).toBe("/r");
     expect(safeNextPath("/r/settings/team")).toBe("/r/settings/team");
-    expect(safeNextPath("/r/settings/retention")).toBe("/r/settings/retention");
+    expect(safeNextPath("/r/settings/retention")).toBe("/r");
     expect(safeNextPath("/r/settings/billing")).toBe("/r");
-    expect(safeNextPath("/r/challenges")).toBe("/r/challenges");
-    expect(safeNextPath("/r/challenges/library-loans")).toBe("/r/challenges/library-loans");
+    expect(safeNextPath("/r/challenges")).toBe("/r");
+    expect(safeNextPath("/r/challenges/library-loans")).toBe("/r");
     expect(safeNextPath("/r/challenges/../login")).toBe("/r");
     expect(safeNextPath("/r/invites/x")).toBe("/r");
     expect(safeNextPath("/r/dashboard")).toBe("/r/dashboard");
@@ -170,7 +170,7 @@ describe("clip route behind the guard", () => {
     expect(await response.text()).toBe("0123456789");
   });
 
-  it("never lets a browser or proxy keep a clip: every answer says no-store (S4-12)", async () => {
+  it("never lets a browser or proxy keep a clip: every answer says no-store", async () => {
     ctx = await createTestContext();
     vi.stubEnv("DATA_DIR", ctx.dataDir);
     vi.stubEnv("REVIEWER_PASSWORD", PASSWORD);

@@ -7,15 +7,13 @@ import { type EmailCodeAnswer, sendLoginEmailCode } from "../../../lib/team/emai
 import { TEAM_MESSAGES, TeamError } from "../../../lib/team/errors.ts";
 import type { FormState } from "../../../lib/team/forms.ts";
 import { beginLoginSetup, confirmLoginSetup, finishLoginSetup } from "../../../lib/team/login-setup.ts";
-import { qrMatrix, qrPath } from "../../../lib/team/qr.ts";
+import { type QrView, qrView } from "../../../lib/team/qr.ts";
 import { groupedKey } from "../../../lib/team/totp.ts";
 import { loginEmailMail } from "./login-mail.ts";
 import { loggedIn } from "./logged-in.ts";
+import type { Failure } from "../../../lib/server/action-failure.ts";
 
-/** The QR code's white border, in modules. */
-const QR_QUIET_ZONE = 4;
 
-type Failure = { readonly ok: false; readonly message: string };
 
 /** A TeamError's sentence for the page; anything else logged and answered with the generic one. */
 async function attempt<T>(label: string, work: () => Promise<T>): Promise<T | Failure> {
@@ -28,7 +26,7 @@ async function attempt<T>(label: string, work: () => Promise<T>): Promise<T | Fa
   }
 }
 
-export type LoginSetupStart = { readonly ok: true; readonly setupKey: string; readonly qr: { readonly size: number; readonly path: string } } | Failure;
+export type LoginSetupStart = { readonly ok: true; readonly setupKey: string; readonly qr: QrView } | Failure;
 export type LoginSetupCodes = { readonly ok: true; readonly recoveryCodes: readonly string[] } | Failure;
 export type EmailCodeResult = { readonly ok: true; readonly answer: EmailCodeAnswer } | Failure;
 
@@ -36,8 +34,7 @@ export type EmailCodeResult = { readonly ok: true; readonly answer: EmailCodeAns
 export async function beginLoginSetupAction(): Promise<LoginSetupStart> {
   return attempt("Begin two-factor at the login", async () => {
     const { secret, uri } = await beginLoginSetup(teamDeps(), await loginCodeCookieValue());
-    const matrix = qrMatrix(uri);
-    return { ok: true, setupKey: groupedKey(secret), qr: { size: matrix.length + QR_QUIET_ZONE * 2, path: qrPath(matrix, QR_QUIET_ZONE) } } as const;
+    return { ok: true, setupKey: groupedKey(secret), qr: qrView(uri) } as const;
   });
 }
 

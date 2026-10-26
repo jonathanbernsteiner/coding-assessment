@@ -1,0 +1,37 @@
+/*
+ * The admin pages' older markup (.button, .card, .field, .admin-form, notices) in the app's look, until each piece moves to components/admin/ui. Delete a rule once nothing under /r
+ * uses its class.
+ */
+
+/* Buttons: 36 px, 4 px corners, 14/20 400, no shadow */
+:is(.admin-shell, .admin-bare) .button {
+  height: var(--control-height); padding: 0 14px; border-radius: var(--radius-sm); border-color: var(--color-border);
+  font-size: var(--text-base); font-weight: var(--weight-regular); line-height: 20px; white-space: nowrap; box-shadow: none;
+}
+:is(.admin-shell, .admin-bare) .button:hover:not(:disabled) { background: var(--color-surface-subtle); }
+:is(.admin-shell, .admin-bare) .button:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 1px; box-shadow: none; }
+:is(.admin-shell, .admin-bare) .button:disabled { opacity: 0.5; }
+:is(.admin-shell, .admin-bare) .button.primary { border-color: transparent; background: var(--color-accent); color: var(--color-accent-text); }
+:is(.admin-shell, .admin-bare) .button.primary:hover:not(:disabled) { background: var(--color-accent); opacity: 0.9; }
+.admin-shell .button.danger { border-color: transparent; background: var(--color-danger-soft); color: var(--color-danger); }
+.admin-shell .button.danger:hover:not(:disabled) { background: var(--color-danger-muted); }
+
+/* Cards, notices, errors: 2 px corners, the 0.5 px card border */
+:is(.admin-shell, .admin-bare) .card { padding: var(--space-6); gap: var(--space-4); border: 0.5px solid var(--color-border-card); border-radius: var(--radius-xs); box-shadow: none; }
+:is(.admin-shell, .admin-bare) .error { font-size: var(--text-base); border-radius: var(--radius-xs); }
+.admin-shell .notice-line {
+  background: var(--color-warning-soft); border: 0; color: var(--color-text);
+  border-radius: var(--radius-xs); padding: var(--space-2) var(--space-3); font-size: var(--text-base);
+}
+
+/* Fields: 36 px controls, 2 px corners, the #d0d7de border, the accent focus ring */
+:is(.admin-shell, .admin-bare) .field { gap: 6px; font-size: var(--text-base); font-weight: var(--weight-medium); }
+:is(.admin-shell, .admin-bare) :is(.field input, .admin-form select, .admin-form textarea, .admin-form input[type="number"]) {
+  min-height: var(--control-height); padding: 6px var(--space-3); border-radius: var(--radius-xs); border-color: var(--color-border-card);
+  font-size: var(--text-base); box-shadow: none; background: var(--color-surface);
+}
+.admin-shell .admin-form textarea { padding: var(--space-2) var(--space-3); }
+:is(.admin-shell, .admin-bare) :is(.field input, .admin-form select, .admin-form textarea):focus {
+  outline: 2px solid var(--color-focus); outline-offset: 0; border-color: var(--color-accent); box-shadow: none;
+}
+.admin-shell .consent input { accent-color: var(--color-accent); }

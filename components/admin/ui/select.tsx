@@ -32,11 +32,9 @@ export interface SelectProps {
   readonly size?: "md" | "sm";
   /** Sends the form the select sits in (a GET filter form) as soon as a choice is made. */
   readonly submitOnChange?: boolean;
-  /** The plain `<select>` for the few forms that must work without JavaScript. */
-  readonly native?: boolean;
   /**
    * Shown muted in the trigger while the value is none of the options ("Pick a role"); it is never an option
-   * itself, so it cannot be picked or ticked (Chrome walk 3, #28). Without it, the first enabled option shows.
+   * itself, so it cannot be picked or ticked. Without it, the first enabled option shows.
    */
   readonly placeholder?: string;
 }
@@ -46,25 +44,6 @@ const TYPE_AHEAD_RESET_MS = 700;
 
 function optionItems(list: HTMLElement | null): readonly HTMLButtonElement[] {
   return list === null ? [] : [...list.querySelectorAll<HTMLButtonElement>('[role="option"]:not(:disabled)')];
-}
-
-interface NativeSelectProps extends Omit<SelectProps, "native" | "options" | "size" | "submitOnChange" | "onChange"> {
-  readonly options: readonly SelectOption[];
-  readonly onChange?: (event: SelectChangeEvent) => void;
-}
-
-function NativeSelect({ options, className, children, onChange, placeholder, ...rest }: NativeSelectProps) {
-  return (
-    <select {...rest} className={classNames("ui-input", "ui-select-native", className)} onChange={onChange === undefined ? undefined : (event) => onChange({ target: { value: event.target.value, name: event.target.name } })}>
-      {placeholder === undefined ? null : <option value="" disabled hidden>{placeholder}</option>}
-      {children ??
-        options.map((option) => (
-          <option key={option.value} value={option.value} disabled={option.isDisabled}>
-            {option.label}
-          </option>
-        ))}
-    </select>
-  );
 }
 
 interface OptionButtonProps {
@@ -83,8 +62,14 @@ function OptionButton({ option, index, isSelected, onPick }: OptionButtonProps) 
   );
 }
 
+/**
+ * A single choice: a trigger in the input look that opens a list in the menu look, never the system's popup.
+ * Arrows move, Enter picks, Escape closes, letters jump; a hidden input carries the value for forms.
+ * The list opens in the fixed layer under the trigger, at least as wide as it (above it when there is
+ * no room below), so a dialog or card that scrolls never clips an option out of reach.
+ */
 export function Select(props: SelectProps) {
-  const { name = "", value, defaultValue, onChange, options: given, children, disabled = false, required, className, size = "md", submitOnChange = false, native = false, id, placeholder } = props;
+  const { name = "", value, defaultValue, onChange, options: given, children, disabled = false, required, className, size = "md", submitOnChange = false, id, placeholder } = props;
   const options = given ?? optionsOfChildren(children);
   const [isOpen, setOpen] = useState(false);
   /** The trigger's width when the list opened: the list's least width. */
@@ -110,8 +95,6 @@ export function Select(props: SelectProps) {
     const items = optionItems(list.current);
     (items.find((item) => item.getAttribute("aria-selected") === "true") ?? items[0])?.focus();
   }, [isPlaced]);
-
-  if (native) return <NativeSelect {...props} name={name} options={options} />;
 
   const toggle = (next: boolean) => {
     if (next) setListWidth(trigger.current?.offsetWidth ?? 0);

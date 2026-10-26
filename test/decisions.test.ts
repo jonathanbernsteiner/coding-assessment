@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import { DecisionError, nextDecision } from "../lib/decisions/rules.ts";
 import { DECISION_MESSAGES } from "../lib/decisions/texts.ts";
 import { decisionInputSchema, decisionRecordSchema } from "../lib/decisions/schema.ts";
-import { type DecisionDeps, decisionsByToken, getDecision, setDecision } from "../lib/decisions/service.ts";
+import { type DecisionDeps, decisionsByToken, setDecision } from "../lib/decisions/service.ts";
 import { DECISION_OPTIONS, decisionViewOf } from "../lib/decisions/view.ts";
 import { historyEntries } from "../lib/history/timeline.ts";
 import { reviewIdFor } from "../lib/review/identity.ts";
@@ -59,7 +59,7 @@ describe("setting decisions", () => {
     ctx = await createTestContext();
     const token = await submittedInvite(ctx, 0);
     const before = await ctx.deps.invites.findByToken(token);
-    expect(await getDecision(depsOf().decisions, token)).toBe("pending");
+    expect(await depsOf().decisions.get(token)).toBeNull();
     expect(await setDecision(depsOf(), token, "pending", MAX)).toBe("pending");
     expect(await depsOf().decisions.list()).toEqual([]);
 
@@ -67,7 +67,7 @@ describe("setting decisions", () => {
     ctx.clock.advance(MINUTE_MS);
     expect(await setDecision(depsOf(), token, "advance", ISAAC)).toBe("advance");
     expect(await setDecision(depsOf(), token, "reject", ISAAC)).toBe("reject");
-    expect(await getDecision(depsOf().decisions, token)).toBe("reject");
+    expect((await depsOf().decisions.get(token))?.decision).toBe("reject");
     expect((await depsOf().decisions.list()).map(({ decision, decidedBy, version }) => [decision, decidedBy.name, version])).toEqual([["reject", "Isaac", 2]]);
 
     const entries = historyEntries(await depsOf().events.listByToken(token)).filter((entry) => entry.type === "decision");

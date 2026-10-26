@@ -1,4 +1,5 @@
-import { DEADLINE_TIME_ZONE } from "../invite/deadline.ts";
+/** The zone label is "PT", the one the candidate sees on their deadline ("<Mon D, YYYY> at 11:59 PM PT"), so no page shows PT beside PDT. Pure. */
+import { DEADLINE_TIME_ZONE } from "./time-zone.ts";
 
 export const ZONE_LABEL = "PT";
 
@@ -25,4 +26,8 @@ const zoneFormatter = new Intl.DateTimeFormat("en-US", { timeZone: DEADLINE_TIME
 /** "PDT" or "PST" for that moment. */
 const zoneAt = (at: Instant): string => zoneFormatter.formatToParts(dateOf(at)).find((part) => part.type === "timeZoneName")?.value ?? ZONE_LABEL;
 
+/**
+ * "Oct 25, 2026 at 1:45 PM PDT": the candidate's "Submitted …" lines name the zone in force;
+ * deadlines keep "PT".
+ */
 export const formatSubmittedAt = (at: Instant): string => `${formatDate(at)} at ${formatTime(at)} ${zoneAt(at)}`;

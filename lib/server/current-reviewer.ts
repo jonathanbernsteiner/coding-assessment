@@ -2,7 +2,7 @@ import { type Actor, SHARED_REVIEWER } from "../history/actor.ts";
 import { currentActor } from "./reviewer-session.ts";
 
 /**
- * Who acts on a reviewer page: the name on verdicts and in the candidate history. Null without a
+ * Who acts on a reviewer page: the name on notes, decisions and in the candidate history. Null without a
  * valid login. A team member is themselves; the shared break-glass password is "Reviewer".
  */
 export async function currentReviewer(): Promise<Actor | null> {

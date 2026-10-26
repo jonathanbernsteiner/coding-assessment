@@ -2,7 +2,7 @@
 
 import { type FormEvent, useState, useTransition } from "react";
 import { changeRoleAction } from "../../app/r/settings/team/actions.ts";
-import { ROLE_LABELS, TEAM_ROLES, type TeamRole } from "../../lib/team/schema.ts";
+import { ROLE_OPTIONS, type TeamRole } from "../../lib/team/schema.ts";
 import { Button } from "../admin/ui/button.tsx";
 import { Dialog, DialogFooter } from "../admin/ui/dialog.tsx";
 import { Field, Select } from "../admin/ui/field.tsx";
@@ -14,9 +14,7 @@ interface ChangeRoleDialogProps {
   readonly onClose: () => void;
 }
 
-const ROLE_OPTIONS = TEAM_ROLES.map((role) => ({ value: role, label: ROLE_LABELS[role] }));
-
-/** Change role: the custom Select Owner / Reviewer, Cancel and Save, which stays off until another role is picked (P3-14). The team always keeps an owner (lib/team/members.ts). */
+/** Change role: the custom Select Owner / Reviewer, Cancel and Save, which stays off until another role is picked. The team always keeps an owner (lib/team/members.ts). */
 export function ChangeRoleDialog({ member, onDone, onClose }: ChangeRoleDialogProps) {
   const [error, setError] = useState<string | null>(null);
   const [role, setRole] = useState<string>(member.role);

@@ -4,7 +4,7 @@ import { hasStatus } from "../invite/schema.ts";
 import type { TranscriptRecord } from "../transcription/record.ts";
 import { walkthroughVersionOf } from "./identity.ts";
 
-export const SUBMISSION_STATUSES = ["in_progress", "submitted", "walkthrough_done", "transcribed"] as const;
+const SUBMISSION_STATUSES = ["in_progress", "submitted", "walkthrough_done", "transcribed"] as const;
 export type SubmissionStatus = (typeof SUBMISSION_STATUSES)[number];
 
 /**

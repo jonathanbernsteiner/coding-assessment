@@ -2,9 +2,9 @@ import { createReadStream } from "node:fs";
 import { copyFile, mkdir, readFile, rm, stat } from "node:fs/promises";
 import { join } from "node:path";
 import { Readable } from "node:stream";
-import { inviteTokenSchema } from "../invite/schema.ts";
 import { hasErrorCode } from "./fs-errors.ts";
 import { type MediaStore, parseMediaKey as parseKey } from "./media-store.ts";
+import { checkedToken } from "./checked-token.ts";
 
 const MEDIA_FOLDER = "media";
 
@@ -53,8 +53,7 @@ export function createLocalMediaStore(dataDir: string): MediaStore {
     },
 
     async deleteAll(token) {
-      if (!inviteTokenSchema.safeParse(token).success) throw new Error("Refusing an invite token that is not 64 hex characters");
-      await rm(join(root, token), { recursive: true, force: true });
+      await rm(join(root, checkedToken(token)), { recursive: true, force: true });
     },
 
   };

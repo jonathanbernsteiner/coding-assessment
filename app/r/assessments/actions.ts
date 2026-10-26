@@ -7,7 +7,7 @@ import { CHALLENGE_MESSAGES, challengeIdInput, changeChallenge, type ChallengeRe
 import { UnknownChallengeError } from "../../../lib/challenges/registry.ts";
 import { challengeTitleSchema } from "../../../lib/challenges/schema.ts";
 import { loadConfig } from "../../../lib/config.ts";
-import { logError } from "../../../lib/log.ts";
+import { logError, logInfo } from "../../../lib/log.ts";
 import { hasReviewerSession } from "../../../lib/server/reviewer-session.ts";
 import { COPY_MESSAGES, copyChallengeToRole, copyFormSchema } from "../../../lib/services/challenge-copy.ts";
 import { UploadError } from "../../../lib/services/challenge-upload.ts";
@@ -31,6 +31,7 @@ export async function setChallengeArchivedAction(rawId: unknown, rawVersion: unk
 
 export type CopyResult = { readonly ok: true; readonly href: string } | { readonly ok: false; readonly message: string };
 
+/** Copy to role on the card menu: the assessment for another role, no new upload. */
 export async function copyChallengeAction(rawId: unknown, rawForm: unknown): Promise<CopyResult> {
   if (!(await hasReviewerSession())) return { ok: false, message: ADMIN_MESSAGES.loggedOut };
   const id = challengeIdInput.safeParse(rawId);
@@ -40,7 +41,7 @@ export async function copyChallengeAction(rawId: unknown, rawForm: unknown): Pro
   try {
     const stores = createStores(loadConfig().storage);
     const copy = await copyChallengeToRole({ challenges: stores.challenges, roles: stores.roles, artifacts: stores.artifacts, now: () => new Date() }, id.data, form.data);
-    console.info(`[assessment] Challenge ${id.data}: copied to ${copy.id} for role "${copy.role}"`);
+    logInfo(`Challenge ${id.data}: copied to ${copy.id} for role "${copy.role}"`);
     return { ok: true, href: challengePath(copy.id, "configuration") };
   } catch (error: unknown) {
     if (error instanceof UploadError) return { ok: false, message: error.message };

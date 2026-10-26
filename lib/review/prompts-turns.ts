@@ -1,5 +1,5 @@
 /**
- * The AI Prompts tab's conversation: messages folded into turns (the candidate's prompt, a request
+ * The AI chats tab's conversation: messages folded into turns (the candidate's prompt, a request
  * the tool wrote itself, or the tool's whole reply until the next prompt, its prose and tool calls in
  * the order they came), and the page of turns shown (the first PROMPTS_PAGE prompts, then Load more). Pure.
  */
@@ -7,6 +7,7 @@ import type { AiMessage, AiSession, AiToolCall } from "../ai-prompts/schema.ts";
 import { formatTime } from "../format/dates.ts";
 import { isCandidatePrompt } from "./prompts-count.ts";
 
+/** Prompts shown at first, and added by every "Load more". */
 export const PROMPTS_PAGE = 40;
 /** A text longer than this many lines is cut on the page until "Show more". */
 export const MAX_VISIBLE_LINES = 6;
@@ -38,7 +39,7 @@ export interface ConversationPage {
   readonly remaining: number;
 }
 
-export const toolCallsText = (calls: number) => `${calls} ${calls === 1 ? "tool call" : "tool calls"}`;
+const toolCallsText = (calls: number) => `${calls} ${calls === 1 ? "tool call" : "tool calls"}`;
 
 function partsOf(message: AiMessage): readonly TurnPart[] {
   const text: readonly TurnPart[] = message.text.trim() === "" ? [] : [{ kind: "text", text: message.text }];
@@ -46,6 +47,7 @@ function partsOf(message: AiMessage): readonly TurnPart[] {
   return [...text, ...tools];
 }
 
+/** Two pieces of prose in a row read as paragraphs. */
 function appendPart(parts: readonly TurnPart[], next: TurnPart): readonly TurnPart[] {
   const last = parts.at(-1);
   if (last?.kind === "text" && next.kind === "text") return [...parts.slice(0, -1), { kind: "text", text: `${last.text}${PART_SEPARATOR}${next.text}` }];

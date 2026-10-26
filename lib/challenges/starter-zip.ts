@@ -47,7 +47,7 @@ function checkEntry(entry: ZipEntry): void {
 }
 
 /** "" when README.md is at the root, the one top folder when it sits in it, else null. */
-export function rootOf(names: readonly string[]): string | null {
+function rootOf(names: readonly string[]): string | null {
   if (names.includes(README_NAME)) return "";
   const folders = new Set(names.map((name) => segmentsOf(name)[0] ?? ""));
   const [folder] = folders;

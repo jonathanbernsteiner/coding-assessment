@@ -10,7 +10,7 @@ const HTTP_UNAVAILABLE = 503;
  * Vercel Cron calls with `Authorization: Bearer $CRON_SECRET`. Null when the request carries it;
  * otherwise the response to send. An unset secret keeps the route closed.
  */
-export function cronRefusal(request: Request, config: AppConfig): Response | null {
+function cronRefusal(request: Request, config: AppConfig): Response | null {
   if (config.cronSecret === undefined) {
     return Response.json({ ok: false, error: "CRON_SECRET is not configured" }, { status: HTTP_UNAVAILABLE });
   }

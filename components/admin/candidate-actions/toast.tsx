@@ -4,7 +4,7 @@ import { useEffect } from "react";
 import "./toast.css";
 
 /** How long a toast stays. */
-export const TOAST_MS = 4_000;
+const TOAST_MS = 4_000;
 
 /** One line, and an optional second muted line ("Email sent", "Re-sent to ada@example.com"). */
 export interface ToastMessage {
@@ -18,6 +18,7 @@ interface ToastProps {
   readonly onDone: () => void;
 }
 
+/** A small notice bottom right in the app's look (2 px corners, shadow-md), gone after 4 s. */
 export function Toast({ message, onDone }: ToastProps) {
   useEffect(() => {
     if (message === null) return;

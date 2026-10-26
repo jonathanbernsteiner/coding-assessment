@@ -6,12 +6,13 @@
 import { mkdir, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import type { Mailer, MailMessage } from "./mailer.ts";
+import { logLine } from "../log.ts";
 
 const SAFE_NAME = /[^a-z0-9@.-]+/gi;
 
 const fileNameOf = (message: MailMessage, at: Date) => `${at.toISOString().replace(/[:.]/g, "-")}-${message.to.replace(SAFE_NAME, "_")}.json`;
 
-export function createOutboxMailer(dir: string, now: () => Date = () => new Date(), log: (line: string) => void = (line) => console.info(line)): Mailer {
+export function createOutboxMailer(dir: string, now: () => Date = () => new Date(), log: (line: string) => void = logLine): Mailer {
   return {
     async send(message) {
       await mkdir(dir, { recursive: true });

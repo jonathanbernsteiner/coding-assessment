@@ -2,6 +2,8 @@
  * STORAGE_DEBUG=1 logs every Supabase round trip (REST and Storage) with its duration, so the speed
  * harness (scripts/speed) can count the calls one page makes. Off by default: no wrapper, no log.
  */
+import { logLine } from "../../log.ts";
+
 const STORAGE_DEBUG = process.env.STORAGE_DEBUG === "1";
 const LOG_PREFIX = "[supabase]";
 
@@ -18,9 +20,7 @@ export const storageFetch: typeof fetch = STORAGE_DEBUG
       try {
         return await fetch(input, init);
       } finally {
-        console.log(`${LOG_PREFIX} ${(performance.now() - started).toFixed(0)}ms ${describe(input, init)}`);
+        logLine(`${LOG_PREFIX} ${(performance.now() - started).toFixed(0)}ms ${describe(input, init)}`);
       }
     }
   : fetch;
-
-export const isStorageDebug = () => STORAGE_DEBUG;

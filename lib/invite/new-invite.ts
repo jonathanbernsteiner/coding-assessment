@@ -2,7 +2,7 @@ import type { Challenge } from "../challenges/schema.ts";
 import { inviteDeadline } from "./deadline.ts";
 import { INVITE_TOKEN_BYTES, type Invite, type NewInviteInput } from "./schema.ts";
 
-export function newInviteToken(): string {
+function newInviteToken(): string {
   // Web Crypto (Node and browsers alike): node:crypto here would land in every client bundle that imports the board.
   return Array.from(globalThis.crypto.getRandomValues(new Uint8Array(INVITE_TOKEN_BYTES)), (byte) => byte.toString(16).padStart(2, "0")).join("");
 }

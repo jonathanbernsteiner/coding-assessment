@@ -5,15 +5,15 @@ import { isUniqueViolation, supabaseError } from "../../storage/supabase/client.
 import { storedEmailChangeSchema, storedEmailCodeSchema, storedLoginChallengeSchema, storedTwoFactorSchema } from "../schema.ts";
 import type { EmailChangeStore, EmailCodeStore, LoginChallengeStore, TwoFactorStore } from "../store.ts";
 import { countOf, failIf, rowOf, rowsOf } from "./supabase-rows.ts";
+import { isoOf, isoOrNull } from "../../storage/supabase/client.ts";
 
-const isoOf = (value: string) => new Date(value).toISOString();
 
 const twoFactorRowSchema = z.object({ member_id: z.string(), secret_sealed: z.string(), enabled_at: z.string().nullable(), last_step: z.coerce.number().nullable(), created_at: z.string() });
 const challengeRowSchema = z.object({ token_hash: z.string(), member_id: z.string(), created_at: z.string(), expires_at: z.string() });
 
 function twoFactorOf(row: unknown) {
   const r = twoFactorRowSchema.parse(row);
-  return storedTwoFactorSchema.parse({ memberId: r.member_id, sealedSecret: r.secret_sealed, enabledAt: r.enabled_at === null ? null : isoOf(r.enabled_at), lastStep: r.last_step, createdAt: isoOf(r.created_at) });
+  return storedTwoFactorSchema.parse({ memberId: r.member_id, sealedSecret: r.secret_sealed, enabledAt: isoOrNull(r.enabled_at), lastStep: r.last_step, createdAt: isoOf(r.created_at) });
 }
 
 function challengeOf(row: unknown) {

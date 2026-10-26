@@ -4,10 +4,9 @@ import { redirect } from "next/navigation";
 import type { NextRequest } from "next/server";
 import { cache } from "react";
 import { z } from "zod";
-import { canManageTeam, type Actor } from "../team/schema.ts";
+import type { Actor } from "../team/schema.ts";
 import { actorOf } from "../team/session.ts";
 import { LOGIN_CODE_COOKIE, LOGIN_CODE_COOKIE_MAX_AGE_SECONDS, LOGIN_PATH, loginPath, REQUEST_PATH_HEADER, REVIEWER_COOKIE, REVIEWER_COOKIE_MAX_AGE_SECONDS, REVIEWER_COOKIE_PATH } from "./reviewer-auth.ts";
-import { SUBMISSIONS_PATH } from "../submissions/params.ts";
 import { teamDeps } from "./team-context.ts";
 
 /** Who this request belongs to, looked up once per render. Null without a valid login. */
@@ -28,13 +27,6 @@ async function pathWithQuery(path: string): Promise<string> {
 export async function requireReviewer(path: string): Promise<Actor> {
   const actor = await currentActor();
   if (actor === null) redirect(loginPath(await pathWithQuery(path)));
-  return actor;
-}
-
-/** For owner-only pages: reviewers go back to the submissions list. */
-export async function requireOwner(path: string): Promise<Actor> {
-  const actor = await requireReviewer(path);
-  if (!canManageTeam(actor)) redirect(SUBMISSIONS_PATH);
   return actor;
 }
 

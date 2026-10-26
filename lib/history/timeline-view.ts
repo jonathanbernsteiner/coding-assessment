@@ -1,3 +1,12 @@
+/**
+ * The review page's Timeline tab: what we store about one candidate as a
+ * vertical list in four groups, newest on top: REVIEW
+ * (the decision, the notes, a withdrawal), WALKTHROUGH (the recording, each answer, the transcription),
+ * SESSION (the start, every commit with its changed lines, files and hash, the
+ * submit; AI prompt rows join through `SessionExtras.rows`) and INVITATION (the team's steps before the
+ * start), and inside each group the newest entry first. It holds the whole candidate history (the
+ * Feedback panel's History list is cut). No edit events: we do not stream the editor. Pure.
+ */
 import type { ChallengeQuestion } from "../challenges/schema.ts";
 import type { DecisionKey } from "../decisions/schema.ts";
 import { DECISION_LABELS } from "../decisions/texts.ts";
@@ -15,7 +24,7 @@ import { byTime, type InviteEvent } from "./events.ts";
 /** candidate: what the candidate or the system did (a muted dot). review: the team's step (an accent dot). */
 export type TimelineKind = "candidate" | "review";
 /** In display order: the latest phase first. */
-export const TIMELINE_GROUPS = ["review", "walkthrough", "session", "invitation"] as const;
+const TIMELINE_GROUPS = ["review", "walkthrough", "session", "invitation"] as const;
 export type TimelineGroupId = (typeof TIMELINE_GROUPS)[number];
 
 export interface TimelineEntry {
@@ -44,6 +53,7 @@ export interface TimelineGroup {
 
 export const TIMELINE_LABELS: Readonly<Record<TimelineGroupId, string>> = { invitation: "INVITATION", session: "SESSION", walkthrough: "WALKTHROUGH", review: "REVIEW" };
 
+/** A row another source adds to the SESSION group (the AI prompts): when, what, and a muted detail and note. */
 export interface SessionRow {
   readonly key: string;
   readonly at: string;
@@ -58,7 +68,7 @@ export interface SessionExtras {
   readonly rows?: readonly SessionRow[];
 }
 
-export const TIMELINE_TEXT = {
+const TIMELINE_TEXT = {
   invited: "Invited",
   emailSent: "Invitation email sent",
   emailResent: "Invitation email resent",

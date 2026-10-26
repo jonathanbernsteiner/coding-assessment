@@ -11,7 +11,8 @@ import { Button } from "../ui/button.tsx";
 import { Dialog, DialogFooter } from "../ui/dialog.tsx";
 import { SettingsIcon } from "../ui/icons.tsx";
 import { Menu, type MenuItem } from "../ui/menu.tsx";
-import { CircleCheckIcon, RotateIcon } from "./role-icons.tsx";
+import { CircleCheckIcon } from "../ui/icons.tsx";
+import { RotateIcon } from "./role-icons.tsx";
 import { ROLE_TEXT } from "./texts.ts";
 
 export type RoleRowView = Pick<Role, "id" | "title" | "version" | "isOpen"> & {

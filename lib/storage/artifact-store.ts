@@ -3,10 +3,10 @@ import { challengeIdSchema } from "../challenges/schema.ts";
 import { type ArtifactRef, inviteTokenSchema } from "../invite/schema.ts";
 
 /** An uploaded challenge's zip is stored under its id: `starters/<id>/starter.zip` beside the submissions. */
-export const STARTERS_FOLDER = "starters";
-export const STARTER_ARCHIVE_NAME = "starter.zip";
+const STARTERS_FOLDER = "starters";
+const STARTER_ARCHIVE_NAME = "starter.zip";
 /** A zip on its way in from the browser (direct upload) waits under `uploads/<upload id>/starter.zip` until the server checked it. */
-export const UPLOADS_FOLDER = "uploads";
+const UPLOADS_FOLDER = "uploads";
 const UPLOAD_ID_HEX_LENGTH = 32;
 
 /** The id of a pending direct upload: 16 random bytes as hex, minted by the server. */
@@ -38,11 +38,11 @@ export const ARTIFACT_NAMES = {
   notes: "NOTES.md",
   gitLog: "git-log.txt",
   tarball: "repo.tar.gz",
-  /** `git log --numstat` of the session (lib/review/commit-log.ts), stored since Oct 25; older submissions lack it. */
+  /** `git log --numstat` of the session (lib/review/commit-log.ts), stored; older submissions lack it. */
   commitLog: "commits.txt",
   /** The AI tools' session files (lib/ai-prompts), packed by workspace/ai-sessions.ts. */
   aiSessions: "ai-sessions.tar.gz",
-  /** Live activity's text at the submit (lib/capture/script.ts, secrets masked): file edits and terminal commands. Stored since Oct 26; older submissions lack it. */
+  /** Live activity's text at the submit (lib/capture/script.ts, secrets masked): file edits and terminal commands. Stored; older submissions lack it. */
   activity: "activity.txt",
 } as const;
 

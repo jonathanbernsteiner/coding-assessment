@@ -1,4 +1,4 @@
-import { mkdir, readdir, readFile, rename, rm, writeFile } from "node:fs/promises";
+import { mkdir, readFile, rm } from "node:fs/promises";
 import { join } from "node:path";
 import { z } from "zod";
 import { logError } from "../log.ts";
@@ -7,10 +7,10 @@ import { checkedToken } from "./checked-token.ts";
 import { withFileLock } from "./file-lock.ts";
 import { hasErrorCode } from "./fs-errors.ts";
 import type { VerdictRepository } from "./verdict-repository.ts";
+import { jsonText, namesIn, writeFileAtomic } from "./local-files.ts";
 
 const VERDICTS_FOLDER = "verdicts";
 const JSON_EXTENSION = ".json";
-const JSON_INDENT = 2;
 const fileSchema = z.array(verdictSchema);
 
 async function readVerdicts(path: string): Promise<readonly Verdict[]> {
@@ -33,9 +33,7 @@ async function readForListing(path: string): Promise<readonly Verdict[]> {
 }
 
 async function writeVerdicts(path: string, verdicts: readonly Verdict[]): Promise<void> {
-  const tempPath = `${path}.${process.pid}.${Date.now()}.tmp`;
-  await writeFile(tempPath, `${JSON.stringify(fileSchema.parse(verdicts), null, JSON_INDENT)}\n`);
-  await rename(tempPath, path);
+  await writeFileAtomic(path, jsonText(fileSchema.parse(verdicts)));
 }
 
 /** The stored list with `next` in its reviewer's place, or null when the compare and set fails. */
@@ -44,12 +42,6 @@ function replaced(stored: readonly Verdict[], next: Verdict, expectedVersion: nu
   if ((current?.version ?? null) !== expectedVersion) return null;
   return current === null ? [...stored, next] : stored.map((verdict) => (verdict === current ? next : verdict));
 }
-
-const namesIn = (folder: string) =>
-  readdir(folder).catch((error: unknown) => {
-    if (hasErrorCode(error, "ENOENT")) return [];
-    throw error;
-  });
 
 /** Local dev store: one JSON file per submission under `<dataDir>/verdicts/`, written under a lock file. */
 export function createJsonFileVerdictRepository(dataDir: string): VerdictRepository {

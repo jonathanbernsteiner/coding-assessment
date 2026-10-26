@@ -4,6 +4,7 @@ import { logError } from "../log.ts";
 import { isUniqueViolation, supabaseError, type SupabaseOptions, tableName } from "../storage/supabase/client.ts";
 import type { ChallengeRepository } from "./repository.ts";
 import { type Challenge, challengeIdSchema, challengeSchema } from "./schema.ts";
+import { isoOrNull } from "../storage/supabase/client.ts";
 
 const PAGE_SIZE = 1_000;
 
@@ -34,7 +35,6 @@ const ROW_COLUMNS =
   "id, title, role, time_limit_minutes, deadline_days, read_seconds, readme, transcription_hint, questions, created_on, updated_at, version, " +
   "snapshot_id, snapshot_state, snapshot_at, snapshot_error, starter_archive, archived_at, desktop_editors";
 
-const isoOrNull = (value: string | null) => (value === null ? null : new Date(value).toISOString());
 
 function challengeOfRow(raw: unknown): Challenge {
   const row = rowSchema.parse(raw);

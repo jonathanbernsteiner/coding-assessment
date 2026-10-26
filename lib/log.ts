@@ -4,6 +4,9 @@ export { errorMessage };
 
 /** Characters of a token kept in the log: enough to find the invite, never enough to open the link. */
 const HINT_LENGTH = 8;
+
+/** The start of a token, enough to find an invite in the logs without leaking the link. */
+export const tokenHint = (token: string): string => token.slice(0, HINT_LENGTH);
 const HINT_MARK = "…";
 /** Longest text one log line carries; a huge error body is cut, never scanned whole. */
 const MAX_LOG_CHARS = 8_000;
@@ -16,13 +19,13 @@ const JWT = /\beyJ[\w-]{4,}\.[\w-]{4,}\.[\w-]{4,}/gu;
 /** A candidate's link token (64 hex) or any other long hex secret, as a whole word or path segment. */
 const LONG_HEX = /\b[0-9a-f]{32,}\b/giu;
 
-const hint = (secret: string) => `${secret.slice(0, HINT_LENGTH)}${HINT_MARK}`;
+const hint = (secret: string) => `${tokenHint(secret)}${HINT_MARK}`;
 
 /**
  * The text with what could open a candidate's link or a stored file taken out: URL query strings
  * and fragments (signed URLs), JWTs, and long hex tokens (kept as an 8 character hint). Pure.
  */
-export function sanitizeLogText(text: string): string {
+function sanitizeLogText(text: string): string {
   return text
     .slice(0, MAX_LOG_CHARS)
     .replace(URL_QUERY, (_, base: string) => `${base}?${HINT_MARK}`)
@@ -58,6 +61,14 @@ export function logError(context: string, error: unknown): void {
   console.error(sanitizeLogText(`[assessment] ${context}: ${messageOf(error)}`), `\n${sanitizeLogText(describeError(error))}`);
 }
 
+/**
+ * A line printed as it is, without the [assessment] mark: the local outbox's mail and STORAGE_DEBUG's
+ * Supabase round trips, which scripts/speed/bench.ts reads by their own "[supabase]" start.
+ */
+export function logLine(line: string): void {
+  console.info(line);
+}
+
 /** A line for the server log about a change the team made (who changed what). Never shown to candidates. */
 export function logInfo(line: string): void {
   console.info(`[assessment] ${line}`);
@@ -65,7 +76,7 @@ export function logInfo(line: string): void {
 
 /**
  * A warning: something is off that the page already says in words (a stored blob that is no
- * archive, a Slack webhook Slack refuses). Kept out of the error log so real failures stay visible.
+ * archive). Kept out of the error log so real failures stay visible.
  */
 export function logWarning(context: string, error: unknown): void {
   console.warn(sanitizeLogText(error === null ? `[assessment] ${context}` : `[assessment] ${context}: ${messageOf(error)}`));

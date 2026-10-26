@@ -1,7 +1,6 @@
 /**
  * How a teammate's link goes out: by email only while sending is really on (Resend), else handed back
- * to copy (lib/team/link-delivery.ts). The local outbox sends nothing, so it hands the link back too
- * (Chrome walkthrough 3, #20: never promise an email that does not go out).
+ * to copy (lib/team/link-delivery.ts). The local outbox sends nothing, so it hands the link back too.
  */
 import { COMPANY } from "../../../../lib/assessment.ts";
 import { loadEmailSettings } from "../../../../lib/mail/email-settings.ts";
@@ -16,8 +15,8 @@ const isSending = (mail: MailSetup): mail is Extract<MailSetup, { readonly backe
 
 export const isTeamMailReady = (): boolean => isSending(mailSetup());
 
-/** Who the email says added or reset them: the owner's name, or the company for the shared login. */
-export const senderNameOf = (actor: Actor): string => (actor.kind === "member" ? actor.member.name : COMPANY);
+/** Who the email says added or reset them. */
+const senderNameOf = (actor: Actor): string => (actor.kind === "member" ? actor.member.name : COMPANY);
 
 /** The invitation sender: emails when set up, else the copy fallback. */
 export async function invitationSender(actor: Actor, wantsEmail: boolean): Promise<LinkSender> {

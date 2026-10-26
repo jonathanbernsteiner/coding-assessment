@@ -1,3 +1,4 @@
+/** The company side's view of a candidate. Pure. */
 import { isPastDeadline } from "../invite/deadline.ts";
 import { hasStatus, type Invite, type ReopenWindow } from "../invite/schema.ts";
 import { stageOf } from "../invite/stage.ts";
@@ -37,10 +38,7 @@ export function boardStatusOf(invite: Invite, record: TranscriptRecord | null, n
   return stageOf(invite) === "not_started" ? "invited" : "in_progress";
 }
 
-/** The code is in (the video may still be missing, the transcripts may still run). */
-export const isSubmittedStatus = (status: BoardStatus): boolean => status === "video_missing" || status === "submitted" || status === "transcribed";
-
-
+/** Which card menu items a candidate gets; the services check the same rules again. Items that do not apply are hidden. */
 export interface MenuOffer {
   readonly copy: boolean;
   readonly resend: boolean;
@@ -61,21 +59,22 @@ const isOpen = (invite: Invite, now: Date) => !hasStatus(invite, "submitted") &&
 const isActiveRecord = (invite: Invite) => invite.withdrawn === null && !hasStatus(invite, "uploaded");
 const hasStarted = (invite: Invite) => stageOf(invite) !== "not_started";
 
-export const canCopyLink = (invite: Invite, now: Date) => isActiveRecord(invite) && isOpen(invite, now);
+const canCopyLink = (invite: Invite, now: Date) => isActiveRecord(invite) && isOpen(invite, now);
 export const canResend = (invite: Invite, now: Date) => isActiveRecord(invite) && isOpen(invite, now) && stageOf(invite) === "not_started";
 export const canExtend = (invite: Invite) => isActiveRecord(invite) && !hasStatus(invite, "submitted");
 export const canRemove = (invite: Invite) => invite.withdrawn === null && stageOf(invite) === "not_started";
 
 /** The reopened video step while its window is open and nothing was recorded in it yet; null otherwise. */
-export function openReopenWindowOf(invite: Invite, now: Date): ReopenWindow | null {
+function openReopenWindowOf(invite: Invite, now: Date): ReopenWindow | null {
   if (!hasStatus(invite, "submitted") || invite.state.reopen === null) return null;
   const { reopen, walkthrough } = invite.state;
   return walkthrough?.status !== "submitted" && now.getTime() <= Date.parse(reopen.until) ? reopen : null;
 }
 
-export const canReopen = (invite: Invite, now: Date) => invite.withdrawn === null && hasStatus(invite, "submitted") && openReopenWindowOf(invite, now) === null;
-export const canWithdraw = (invite: Invite) => invite.withdrawn === null && hasStarted(invite);
-export const canForceDelete = (invite: Invite) => invite.withdrawn !== null || hasStarted(invite);
+/** Reopen walkthrough: once the code is in, and not again while a window is open. */
+const canReopen = (invite: Invite, now: Date) => invite.withdrawn === null && hasStatus(invite, "submitted") && openReopenWindowOf(invite, now) === null;
+const canWithdraw = (invite: Invite) => invite.withdrawn === null && hasStarted(invite);
+const canForceDelete = (invite: Invite) => invite.withdrawn !== null || hasStarted(invite);
 
 export function menuOf(invite: Invite, now: Date): MenuOffer {
   return {

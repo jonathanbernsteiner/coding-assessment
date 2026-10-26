@@ -12,7 +12,8 @@ import { remindAll } from "../../../lib/services/actions/remind-all.ts";
 import { reopenWalkthrough } from "../../../lib/services/actions/reopen-walkthrough.ts";
 import { markWithdrawn } from "../../../lib/services/actions/withdraw.ts";
 import { createStores } from "../../../lib/storage/stores.ts";
-import { type AdminResult, failure, guarded, originOf, tokenOf } from "./guarded.ts";
+import { type AdminResult, guarded, originOf, tokenOf } from "./guarded.ts";
+import { failure } from "../../../lib/server/action-failure.ts";
 
 export type ReopenResult = { readonly ok: true; readonly name: string; readonly until: string; readonly isNotified: boolean } | { readonly ok: false; readonly message: string };
 export type DetailsResult = { readonly ok: true; readonly isEmailChanged: boolean } | { readonly ok: false; readonly message: string };
@@ -20,7 +21,7 @@ export type RemindResult = { readonly ok: true; readonly sent: number; readonly 
 export type UploadResult = { readonly ok: true; readonly added: number; readonly skipped: readonly string[]; readonly problems: readonly string[] } | { readonly ok: false; readonly message: string };
 export type InviteAllResult = { readonly ok: true; readonly invited: number; readonly emailed: number } | { readonly ok: false; readonly message: string };
 
-/** Re-record walkthrough and Request missing video: reopens the video step for `days` days, with the email when asked. */
+/** Record the walkthrough again and Ask for the missing video: reopens the video step for `days` days, with the email when asked. */
 export async function reopenAction(rawToken: unknown, input: unknown): Promise<ReopenResult> {
   const token = tokenOf(rawToken);
   if (token === null) return failure(ADMIN_MESSAGES.notFound);
@@ -70,7 +71,7 @@ export async function remindAllAction(rawTokens: unknown): Promise<RemindResult>
 export async function bulkUploadAction(input: unknown): Promise<UploadResult> {
   const form = uploadFormSchema.safeParse(input);
   if (!form.success) return failure(firstIssue(form.error));
-  return guarded("Upload candidates", async (context) => {
+  return guarded("Add candidates from a file", async (context) => {
     const outcome = await bulkUpload(context.deps, form.data);
     return { ok: true, added: outcome.added.length, skipped: outcome.skipped, problems: outcome.problems } as const;
   });

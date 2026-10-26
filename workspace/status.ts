@@ -2,7 +2,7 @@ import type { Sandbox } from "@vercel/sandbox";
 import { getSandbox } from "./sandbox.ts";
 
 /** What a sandbox reports when it has no session at all. */
-export const NO_SESSION_STATUS = "no-session";
+const NO_SESSION_STATUS = "no-session";
 
 /**
  * The status of the sandbox's current session ("running", "stopped", ...).

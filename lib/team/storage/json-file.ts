@@ -1,4 +1,4 @@
-import { mkdir, readFile, rename, writeFile } from "node:fs/promises";
+import { mkdir, readFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { z } from "zod";
 import { withFileLock } from "../../storage/file-lock.ts";
@@ -6,9 +6,9 @@ import { hasErrorCode } from "../../storage/fs-errors.ts";
 import { storedEmailChangeSchema, storedEmailCodeSchema, storedLinkSchema, storedLoginChallengeSchema, storedRecoveryCodeSchema, storedSessionSchema, storedTwoFactorSchema, teamMemberSchema } from "../schema.ts";
 import { type AttemptStore, type LinkStore, MemberExistsError, type MemberStore, type SessionStore, type TeamStore } from "../store.ts";
 import { jsonChallenges, jsonEmailChanges, jsonEmailCodes, jsonTwoFactor } from "./json-file-two-factor.ts";
+import { jsonText, writeFileAtomic } from "../../storage/local-files.ts";
 
 const TEAM_FILE = "team.json";
-const JSON_INDENT = 2;
 
 const attemptSchema = z.object({ keyHash: z.string(), failedAt: z.iso.datetime() });
 const teamFileSchema = z.object({
@@ -16,6 +16,7 @@ const teamFileSchema = z.object({
   sessions: z.array(storedSessionSchema),
   links: z.array(storedLinkSchema),
   attempts: z.array(attemptSchema),
+  // Files from before two-factor have none of these.
   twoFactor: z.array(storedTwoFactorSchema).default([]),
   recoveryCodes: z.array(storedRecoveryCodeSchema).default([]),
   challenges: z.array(storedLoginChallengeSchema).default([]),
@@ -48,9 +49,7 @@ function fileAccess(path: string): FileAccess {
     await mkdir(dirname(path), { recursive: true });
     return withFileLock(`${path}.lock`, async () => {
       const { next, result } = change(await read());
-      const tempPath = `${path}.${process.pid}.${Date.now()}.tmp`;
-      await writeFile(tempPath, `${JSON.stringify(teamFileSchema.parse(next), null, JSON_INDENT)}\n`);
-      await rename(tempPath, path);
+      await writeFileAtomic(path, jsonText(teamFileSchema.parse(next)));
       return result;
     });
   }

@@ -17,10 +17,10 @@ import { settingsRepository } from "../../../../lib/server/settings-access.ts";
 import { loadOrganisation } from "../../../../lib/settings/organisation.ts";
 import { SETUP_LINK_HOURS } from "../../../../lib/team/policy.ts";
 import { ROLE_LABELS, type Actor } from "../../../../lib/team/schema.ts";
+import { setupUrl } from "../../../../lib/team/setup-links.ts";
 
 export const SAMPLE_NAME = "Ada Lovelace";
 const SAMPLE_TOKEN = "0".repeat(64);
-const SETUP_PATH = "/r/setup";
 
 export type Samples = Readonly<Record<EmailType, PlaceholderValues>>;
 
@@ -40,7 +40,7 @@ export async function loadSamples(): Promise<Samples> {
   const [origin, challenge, actor, organisation] = await Promise.all([requestOrigin(loadConfig().appBaseUrl), reviewerStores().challenges.get(DEFAULT_CHALLENGE_ID), currentActor(), loadOrganisation(settingsRepository())]);
   const person = { name: SAMPLE_NAME, firstName: firstNameOf(SAMPLE_NAME) };
   const candidate: PlaceholderValues = { ...person, assessmentTitle: challenge.title, deadline: formatDeadline(inviteDeadline(new Date(), challenge.deadlineDays)), timeLimit: timeLimitText(challenge.timeLimitMinutes), link: `${origin}${candidatePath(SAMPLE_TOKEN)}` };
-  const teammate: PlaceholderValues = { ...person, inviter: inviterOf(actor, organisation.companyName), link: `${origin}${SETUP_PATH}/${SAMPLE_TOKEN}`, linkHours: String(SETUP_LINK_HOURS), role: ROLE_LABELS.reviewer };
+  const teammate: PlaceholderValues = { ...person, inviter: inviterOf(actor, organisation.companyName), link: setupUrl(origin, SAMPLE_TOKEN), linkHours: String(SETUP_LINK_HOURS), role: ROLE_LABELS.reviewer };
   return Object.fromEntries(EMAIL_TYPES.map((type) => [type, EMAIL_TYPE_INFO[type].to === "candidate" ? candidate : teammate])) as Record<EmailType, PlaceholderValues>;
 }
 

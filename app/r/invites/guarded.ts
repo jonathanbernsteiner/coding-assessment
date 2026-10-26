@@ -7,11 +7,10 @@ import { logError } from "../../../lib/log.ts";
 import { type AdminContext, adminContext } from "../../../lib/server/admin-context.ts";
 import { currentReviewer } from "../../../lib/server/current-reviewer.ts";
 import { requestOrigin } from "../../../lib/server/request-origin.ts";
+import { failure } from "../../../lib/server/action-failure.ts";
 
 /** What a card menu action gets back: ok with a line to show, or why not. */
 export type AdminResult = { readonly ok: true; readonly message: string } | { readonly ok: false; readonly message: string };
-
-export const failure = (message: string) => ({ ok: false, message }) as const;
 
 /** Session check, then the work (logged as done by the reviewer, who is handed in); an AdminError's text is shown, anything else is logged. */
 export async function guarded<T>(label: string, work: (context: AdminContext, reviewer: Actor) => Promise<T>): Promise<T | { readonly ok: false; readonly message: string }> {

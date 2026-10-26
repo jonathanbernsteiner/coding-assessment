@@ -3,7 +3,7 @@
 import type { CandidateCard } from "../../../lib/admin/board.ts";
 import { isMenuChoice, menuItemsOf } from "../../../lib/admin/card-menu.ts";
 import { ExtendDialog } from "../extend-dialog.tsx";
-import { RemoveDialog } from "../remove-dialog.tsx";
+import { ConfirmDialog } from "../ui/confirm-dialog.tsx";
 import { BOARD_TEXT } from "../texts.ts";
 import { Menu, type MenuPlacement } from "../ui/menu.tsx";
 import { DetailsDialog } from "./details-dialog.tsx";
@@ -14,6 +14,7 @@ import { ToastHost } from "./toast-host.tsx";
 import { type DialogKind, useCandidateActions } from "./use-candidate-actions.ts";
 import { WithdrawDialog } from "./withdraw-dialog.tsx";
 import "./candidate-actions.css";
+import { removeAction } from "../../../app/r/invites/actions.ts";
 
 interface CandidateActionsMenuProps {
   /** The candidate as the board builds it (lib/admin/board.ts candidateCardOf): status, offers and dialog facts. */
@@ -43,7 +44,7 @@ function Dialogs({ open, card, close, done }: DialogsProps) {
     case "extend":
       return card.extend === null ? null : <ExtendDialog card={card} extend={card.extend} isMailReady={card.canEmail} onDone={(message) => done({ title: message })} onClose={close} />;
     case "remove":
-      return <RemoveDialog card={card} onDone={(message) => done({ title: message })} onClose={close} />;
+      return <ConfirmDialog title={BOARD_TEXT.removeTitle(card.name)} text={BOARD_TEXT.removeText} action={BOARD_TEXT.removeButton} run={() => removeAction(card.token)} onDone={(message) => done({ title: message })} onClose={close} />;
     default:
       return null;
   }
@@ -68,7 +69,7 @@ export function CandidateActionsView({ candidate, actions, placement = "bottom-e
 
 /**
  * The "⋯" menu of one candidate, with its dialogs and toast: the same on a board card, a Submissions
- * row and a challenge's Submissions tab (refs 12, 13, 32). Only the items that apply (lib/admin/card-menu.ts).
+ * row and a challenge's Submissions tab. Only the items that apply (lib/admin/card-menu.ts).
  */
 export function CandidateActionsMenu({ candidate, placement = "bottom-end" }: CandidateActionsMenuProps) {
   const actions = useCandidateActions(candidate);

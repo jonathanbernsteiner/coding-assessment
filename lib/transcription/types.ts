@@ -12,10 +12,10 @@ export const transcriptSegmentSchema = z.object({
 });
 export type TranscriptSegment = z.infer<typeof transcriptSegmentSchema>;
 
-export const mediaRefSchema = z.object({ key: z.string().min(1), bytes: count });
+const mediaRefSchema = z.object({ key: z.string().min(1), bytes: count });
 
 /** The files cut for one answer. Null where a track was not recorded or could not be cut. */
-export const answerClipsSchema = z.object({
+const answerClipsSchema = z.object({
   /** Screen with the microphone, H.264/AAC MP4. */
   screen: mediaRefSchema.nullable(),
   /** Camera without sound, played alongside the screen. */
@@ -32,8 +32,7 @@ export const NO_CLIPS: AnswerClips = { screen: null, camera: null, audio: null }
  * silent: the answer ran but nothing was said. not_answered: the answer never started.
  * failed: the recording of this answer could not be cut (see error).
  */
-export const TRANSCRIPT_STATUSES = ["pending", "transcribed", "silent", "not_answered", "failed"] as const;
-export type TranscriptStatus = (typeof TRANSCRIPT_STATUSES)[number];
+const TRANSCRIPT_STATUSES = ["pending", "transcribed", "silent", "not_answered", "failed"] as const;
 
 /** One video answer as the review page shows it. */
 export const questionTranscriptSchema = z.object({

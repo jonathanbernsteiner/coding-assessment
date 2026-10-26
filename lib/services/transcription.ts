@@ -23,7 +23,7 @@ import { attemptOf, MAX_AUTO_ATTEMPTS, TRANSCRIPTION_STALE_MS } from "./transcri
 import { attempt, tokenHint } from "./common.ts";
 import { InviteNotFoundError, UserFacingError } from "./errors.ts";
 
-export { attemptOf, MAX_AUTO_ATTEMPTS, TRANSCRIPTION_STALE_MS };
+export { MAX_AUTO_ATTEMPTS, TRANSCRIPTION_STALE_MS };
 const UNEXPECTED_FAILURE = "Transcription failed unexpectedly. Check the server log, then transcribe again.";
 
 export interface TranscriptionDeps {
@@ -53,7 +53,7 @@ export class NotTranscribableError extends UserFacingError {
 }
 
 /** The automatic trigger does a version once; it retries only failed or crashed runs. */
-export function needsTranscription(current: TranscriptRecord | null, version: string, now: Date): boolean {
+function needsTranscription(current: TranscriptRecord | null, version: string, now: Date): boolean {
   if (current === null || current.walkthroughVersion !== version) return true;
   if (current.status === "transcribing") return now.getTime() - Date.parse(current.startedAt) >= TRANSCRIPTION_STALE_MS;
   return current.status === "failed";

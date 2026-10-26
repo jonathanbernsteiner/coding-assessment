@@ -1,11 +1,11 @@
 import type { NoteView } from "../../lib/verdicts/view.ts";
-import { NoteAvatar } from "./note-avatar.tsx";
+import { Avatar } from "../admin/ui/avatar.tsx";
 import { NOTE_TEXT } from "./texts.ts";
 
 function NoteItem({ note }: { readonly note: NoteView }) {
   return (
     <li className="review-note">
-      <NoteAvatar initials={note.initials} name={note.name} />
+      <Avatar initials={note.initials} title={note.name} />
       <div className="review-note-body">
         <p className="review-note-head">
           <span className="review-note-who">{note.name}</span>

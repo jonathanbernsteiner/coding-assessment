@@ -4,7 +4,7 @@ import { useState } from "react";
 import type { KnownChoices } from "../../../lib/roles/options.ts";
 import { Button } from "../ui/button.tsx";
 import { NewRoleDialog } from "./new-role-dialog.tsx";
-import { PlusIcon } from "./role-icons.tsx";
+import { PlusIcon } from "../board/board-icons.tsx";
 import { ROLE_TEXT } from "./texts.ts";
 
 /** The roles list's one primary button, in the topbar: opens New role with the teams and locations on offer. */

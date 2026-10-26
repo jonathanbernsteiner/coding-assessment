@@ -2,7 +2,7 @@ import { type ChunkParams, RECORDING_TRACKS, type RecordingTrack } from "../walk
 
 const SEQ_DIGITS = 6;
 export const TAKE_FOLDER_PATTERN = /^take-(\d+)$/;
-export const CHUNK_FILE_PATTERN = new RegExp(`^(${RECORDING_TRACKS.join("|")})-(\\d{${SEQ_DIGITS}})\\.chunk$`);
+const CHUNK_FILE_PATTERN = new RegExp(`^(${RECORDING_TRACKS.join("|")})-(\\d{${SEQ_DIGITS}})\\.chunk$`);
 
 export const takeFolder = (take: number) => `take-${take}`;
 export const chunkFile = (track: RecordingTrack, seq: number) => `${track}-${String(seq).padStart(SEQ_DIGITS, "0")}.chunk`;

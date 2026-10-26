@@ -66,7 +66,7 @@ export function summarizeBuildError(error: unknown): string {
 }
 
 /** Builds one challenge's image and records the outcome. */
-export async function buildSnapshot(deps: SnapshotJobDeps, challenge: Challenge): Promise<Challenge> {
+async function buildSnapshot(deps: SnapshotJobDeps, challenge: Challenge): Promise<Challenge> {
   try {
     const snapshotId = await deps.snapshots.build(challenge, deps.starter);
     return await writeSnapshot(deps, challenge.id, { snapshotId, snapshotState: "ready", snapshotAt: deps.now().toISOString(), snapshotError: null });

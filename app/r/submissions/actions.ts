@@ -11,10 +11,10 @@ import { reviewIdSchema } from "../../../lib/review/identity.ts";
 import { currentReviewer } from "../../../lib/server/current-reviewer.ts";
 import { findInviteByReviewId } from "../../../lib/server/review-page.ts";
 import { createStores } from "../../../lib/storage/stores.ts";
+import { failure } from "../../../lib/server/action-failure.ts";
 
 export type DecisionResult = { readonly ok: true; readonly decision: DecisionKey } | { readonly ok: false; readonly message: string };
 
-const failure = (message: string) => ({ ok: false, message }) as const;
 
 /** Every page that shows the decision or the Controlled status it makes: their router cache goes with the save. */
 const DECISION_PATHS: readonly (readonly [string, "page" | "layout"])[] = [

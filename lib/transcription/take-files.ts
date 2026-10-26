@@ -8,7 +8,7 @@ import type { MediaHost } from "./media-host.ts";
 const CHUNK_FETCH_WINDOW = 16;
 
 /** Loads the items a window at a time and yields the results in order. */
-export async function* loadInWindows<T, R>(items: readonly T[], load: (item: T) => Promise<R>, windowSize: number): AsyncGenerator<R> {
+async function* loadInWindows<T, R>(items: readonly T[], load: (item: T) => Promise<R>, windowSize: number): AsyncGenerator<R> {
   for (let start = 0; start < items.length; start += windowSize) {
     yield* await Promise.all(items.slice(start, start + windowSize).map(load));
   }

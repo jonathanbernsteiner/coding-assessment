@@ -2,7 +2,7 @@
 
 import type { FilterSelection } from "../admin/ui/filter-state.ts";
 import { chosenLabelsOf, clearedSelection, type FilterGroup } from "./filter-model.ts";
-import { XIcon } from "./filter-icons.tsx";
+import { CloseIcon } from "../admin/ui/icons.tsx";
 import { SUBMISSIONS_TEXT as TEXT } from "./texts.ts";
 
 interface ActiveFiltersProps {
@@ -11,6 +11,10 @@ interface ActiveFiltersProps {
   readonly onChange: (next: FilterSelection) => void;
 }
 
+/**
+ * One chip per field with ticked values, "Status | is | Review pending, Reviewed" with a × that drops the
+ * field, and Clear all at the end. Nothing while no filter is set.
+ */
 export function ActiveFilters({ groups, selection, onChange }: ActiveFiltersProps) {
   const active = groups.map((group) => ({ group, labels: chosenLabelsOf(group, selection) })).filter(({ labels }) => labels.length > 0);
   if (active.length === 0) return null;
@@ -27,7 +31,7 @@ export function ActiveFilters({ groups, selection, onChange }: ActiveFiltersProp
             {labels.join(", ")}
           </span>
           <button type="button" className="submissions-active-remove" aria-label={TEXT.removeFilter(group.label)} onClick={() => onChange({ ...selection, [group.id]: [] })}>
-            <XIcon />
+            <CloseIcon />
           </button>
         </span>
       ))}

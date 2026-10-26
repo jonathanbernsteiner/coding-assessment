@@ -1,11 +1,11 @@
 import { randomUUID } from "node:crypto";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { z } from "zod";
-import { inviteTokenSchema } from "../../invite/schema.ts";
 import { logError } from "../../log.ts";
 import { type TranscriptRecord, transcriptRecordSchema } from "../../transcription/record.ts";
 import type { TranscriptRepository } from "../transcript-repository.ts";
 import { isUniqueViolation, supabaseError, type SupabaseOptions, tableName } from "./client.ts";
+import { checkedToken } from "../checked-token.ts";
 
 const PAGE_SIZE = 1_000;
 const rowSchema = z.object({ data: z.unknown(), revision: z.uuid() });
@@ -13,12 +13,6 @@ const rowSchema = z.object({ data: z.unknown(), revision: z.uuid() });
 interface StoredRecord {
   readonly record: TranscriptRecord;
   readonly revision: string;
-}
-
-function checkedToken(token: string): string {
-  const parsed = inviteTokenSchema.safeParse(token);
-  if (!parsed.success) throw new Error("Refusing an invite token that is not 64 hex characters");
-  return parsed.data;
 }
 
 function parseRow(row: unknown): StoredRecord {
