@@ -1,5 +1,8 @@
 import type { Sandbox } from "@vercel/sandbox";
 import { ERROR_OUTPUT_CHARS } from "./config.ts";
+import { errorMessage } from "./error-message.ts";
+
+export { errorMessage };
 
 export interface RunScriptOptions {
   readonly sudo?: boolean;
@@ -33,8 +36,4 @@ export async function runScript(
   const stderr = await result.stderr();
   const output = (stderr.trim() || stdout.trim()).slice(-ERROR_OUTPUT_CHARS);
   throw new Error(`${step}: exited with code ${result.exitCode}\n${output}`);
-}
-
-export function errorMessage(error: unknown): string {
-  return error instanceof Error ? error.message : String(error);
 }

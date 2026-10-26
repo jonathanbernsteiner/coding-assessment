@@ -1,4 +1,4 @@
-import { errorMessage } from "../workspace/run-script.ts";
+import { errorMessage } from "../workspace/error-message.ts";
 
 export { errorMessage };
 

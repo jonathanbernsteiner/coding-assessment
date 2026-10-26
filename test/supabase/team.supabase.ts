@@ -59,6 +59,22 @@ describe("Supabase team store", () => {
     expect(await store.members.remove(added.id)).toBe(false);
   });
 
+  it("reads a session with its member and whether their two-factor is on, in one go", async () => {
+    const store = testTeamStore();
+    const added = member();
+    await store.members.insert(added);
+    const tokenHash = hashToken(newSecretToken());
+    await store.sessions.insert({ tokenHash, memberId: added.id, createdAt: START.toISOString(), expiresAt: new Date(START.getTime() + HOUR_MS).toISOString() });
+    const read = () => store.sessions.findWithMember?.(tokenHash);
+    expect(await read()).toMatchObject({ member: added, hasTwoFactor: false });
+    expect(await store.twoFactor.begin({ memberId: added.id, sealedSecret: "v1.iv.tag.data", enabledAt: null, lastStep: null, createdAt: START.toISOString() })).toBe(true);
+    expect((await read())?.hasTwoFactor).toBe(false);
+    expect(await store.twoFactor.enable(added.id, START, [])).toBe(true);
+    expect((await read())?.hasTwoFactor).toBe(true);
+    expect(await store.sessions.findWithMember?.(hashToken(newSecretToken()))).toBeNull();
+    await store.members.remove(added.id);
+  });
+
   it("lets exactly one of several concurrent uses of a link through, and none once expired", async () => {
     const store = testTeamStore();
     const added = member();

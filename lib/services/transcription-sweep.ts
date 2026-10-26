@@ -8,22 +8,12 @@ import { logError } from "../log.ts";
 import { walkthroughVersionOf } from "../review/identity.ts";
 import type { TranscriptRecord } from "../transcription/record.ts";
 import { tokenHint } from "./common.ts";
-import { attemptOf, MAX_AUTO_ATTEMPTS, TRANSCRIPTION_STALE_MS, type TranscriptionDeps, transcribeWalkthrough } from "./transcription.ts";
+import { MAX_AUTO_ATTEMPTS, retryAction } from "./transcription-policy.ts";
+import { type TranscriptionDeps, transcribeWalkthrough } from "./transcription.ts";
 
-export type RetryAction = "run" | "give_up" | "skip";
+export { type RetryAction, retryAction } from "./transcription-policy.ts";
 
 export const GAVE_UP_MESSAGE = `Transcription did not finish after ${MAX_AUTO_ATTEMPTS} tries, each cut off by a time limit.`;
-
-const isStale = (record: TranscriptRecord, now: Date) => now.getTime() - Date.parse(record.startedAt) >= TRANSCRIPTION_STALE_MS;
-
-/** What the sweep does for one finished walkthrough, given its stored record. Pure. */
-export function retryAction(record: TranscriptRecord | null, version: string, now: Date): RetryAction {
-  if (record === null || record.walkthroughVersion !== version) return "run";
-  if (record.status === "ready") return "skip";
-  if (record.status === "transcribing" && !isStale(record, now)) return "skip";
-  if (attemptOf(record) < MAX_AUTO_ATTEMPTS) return "run";
-  return record.status === "transcribing" ? "give_up" : "skip";
-}
 
 export interface TranscriptionSweepResult {
   readonly checked: number;

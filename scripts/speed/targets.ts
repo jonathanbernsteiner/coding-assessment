@@ -6,8 +6,11 @@
  */
 import { hasStatus, type Invite } from "../../lib/invite/schema.ts";
 import { ALL_INVITE_STATUSES } from "../../lib/invite/stage.ts";
+import { SETTINGS_NAV_SECTIONS, settingsPath } from "../../lib/admin/settings.ts";
+import { CHALLENGE_TABS, CHALLENGES_PATH, challengePath, NEW_CHALLENGE_PATH } from "../../lib/challenges/catalog.ts";
 import { loadConfig } from "../../lib/config.ts";
 import { reviewIdFor } from "../../lib/review/identity.ts";
+import { REVIEW_TABS, reviewPath } from "../../lib/review/tabs.ts";
 import { createStores } from "../../lib/storage/stores.ts";
 
 export interface SpeedTarget {
@@ -19,18 +22,11 @@ const ADMIN_STATIC: readonly SpeedTarget[] = [
   { label: "Dashboard", path: "/r/dashboard" },
   { label: "Roles", path: "/r/roles" },
   { label: "Submissions", path: "/r/submissions" },
-  { label: "Challenges", path: "/r/challenges" },
-  { label: "New challenge", path: "/r/challenges/new" },
-  { label: "Settings: Individual", path: "/r/settings/individual" },
-  { label: "Settings: Team", path: "/r/settings/team" },
-  { label: "Settings: Organisation", path: "/r/settings/organisation" },
-  { label: "Settings: Email", path: "/r/settings/email" },
-  { label: "Settings: Retention", path: "/r/settings/retention" },
-  { label: "Settings: Challenges", path: "/r/settings/challenges" },
+  { label: "Assessments", path: CHALLENGES_PATH },
+  { label: "New assessment", path: NEW_CHALLENGE_PATH },
+  ...SETTINGS_NAV_SECTIONS.map((section) => ({ label: `Settings: ${section.label}`, path: section.href })),
+  { label: "Settings: Emails › invitation", path: `${settingsPath("emails")}/invitation` },
 ];
-
-const REVIEW_TABS = ["overview", "code", "video", "timeline"] as const;
-const CHALLENGE_TABS = ["overview", "try-it-out", "configuration", "submissions"] as const;
 
 const bySubmitted = (a: Invite, b: Invite) => (hasStatus(b, "submitted") ? Date.parse(b.state.submittedAt) : 0) - (hasStatus(a, "submitted") ? Date.parse(a.state.submittedAt) : 0);
 
@@ -45,8 +41,8 @@ export async function speedTargets(): Promise<readonly SpeedTarget[]> {
   return [
     ...ADMIN_STATIC,
     ...(role === null ? [] : [{ label: "Role board", path: `/r/roles/${role.id}` }, { label: "Role settings", path: `/r/roles/${role.id}/settings` }]),
-    ...(challenge === null ? [] : CHALLENGE_TABS.map((tab) => ({ label: `Challenge: ${tab}`, path: tab === "overview" ? `/r/challenges/${challenge.id}` : `/r/challenges/${challenge.id}?tab=${tab}` }))),
-    ...(reviewId === null ? [] : REVIEW_TABS.map((tab) => ({ label: `Review: ${tab}`, path: tab === "overview" ? `/r/${reviewId}` : `/r/${reviewId}?tab=${tab}` }))),
+    ...(challenge === null ? [] : CHALLENGE_TABS.map((tab) => ({ label: `Assessment: ${tab}`, path: challengePath(challenge.id, tab) }))),
+    ...(reviewId === null ? [] : REVIEW_TABS.map((tab) => ({ label: `Review: ${tab}`, path: reviewPath(reviewId, tab) }))),
     ...(submitted === null
       ? []
       : [

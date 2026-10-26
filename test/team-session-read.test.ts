@@ -8,14 +8,15 @@ import { addActiveMember, createTeamContext, REVIEWER, type TeamTestContext } fr
 let ctx: TeamTestContext;
 let calls: Record<string, number>;
 
-/** The JSON store, counting its reads, with the joined read the hosted store offers. */
-function joining(store: TeamStore): TeamStore {
+/** The JSON store, counting its reads, with the joined read the hosted store offers (two-factor included when `withTwoFactor`). */
+function joining(store: TeamStore, withTwoFactor = false): TeamStore {
   const count = (key: string) => {
     calls = { ...calls, [key]: (calls[key] ?? 0) + 1 };
   };
   return {
     ...store,
     members: { ...store.members, findById: (id) => (count("members.findById"), store.members.findById(id)) },
+    twoFactor: { ...store.twoFactor, find: (memberId) => (count("twoFactor.find"), store.twoFactor.find(memberId)) },
     sessions: {
       ...store.sessions,
       find: (tokenHash) => (count("sessions.find"), store.sessions.find(tokenHash)),
@@ -25,7 +26,8 @@ function joining(store: TeamStore): TeamStore {
         if (session === null) return null;
         const member = await store.members.findById(session.memberId);
         if (member === null) throw new Error("the session's member is missing");
-        return { session, member };
+        if (!withTwoFactor) return { session, member };
+        return { session, member, hasTwoFactor: (await store.twoFactor.find(member.id))?.enabledAt != null };
       },
     },
   };
@@ -56,5 +58,22 @@ describe("actorOf", () => {
     const actor = await actorOf(deps, cookie);
     expect(actor?.kind).toBe("member");
     expect(calls).toEqual({ "sessions.find": 1, "members.findById": 1 });
+  });
+
+  it("takes two-factor from the joined read: no second read while two-factor is required", async () => {
+    const required = await createTeamContext({ requireTwoFactor: true });
+    try {
+      const member = await addActiveMember(required.deps, REVIEWER);
+      const cookie = await startSession(required.deps, member);
+      const deps: TeamDeps = { ...required.deps, store: joining(required.store, true) };
+      expect(await actorOf(deps, cookie)).toBeNull();
+      expect(calls).toEqual({ "sessions.findWithMember": 1 });
+      calls = {};
+      const plain: TeamDeps = { ...required.deps, store: joining(required.store) };
+      expect(await actorOf(plain, cookie)).toBeNull();
+      expect(calls).toEqual({ "sessions.findWithMember": 1, "twoFactor.find": 1 });
+    } finally {
+      await required.cleanup();
+    }
   });
 });

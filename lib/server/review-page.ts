@@ -1,5 +1,6 @@
 /** What the review page reads: one candidate's invite, notes, git log and submitted files. */
 import { hasStatus, type Invite, type InviteStatus } from "../invite/schema.ts";
+import { ALL_INVITE_STATUSES } from "../invite/stage.ts";
 import { reviewIdFor } from "../review/identity.ts";
 import { loadSubmittedRepo, type SubmittedRepo } from "../services/submitted-files.ts";
 import type { Stores } from "../storage/stores.ts";
@@ -13,8 +14,12 @@ export function reviewerStores(): Stores {
 /** From the moment the clock started: an invite nobody opened, or one still booting, is not a submission. */
 export const STARTED_STATUSES: readonly InviteStatus[] = ["active", "resetting", "submitting", "submitted"];
 
-/** Every started invite, the one read the review page and its switcher share. */
-export const startedInvites = (stores: Pick<Stores, "invites">) => stores.invites.listByStatus(STARTED_STATUSES);
+/**
+ * Every started invite, for the review page, its switcher and its routes. Read as the whole list the
+ * Submissions rows read too (lib/admin/find.ts), so the review page and its previous / next share one read.
+ */
+export const startedInvites = async (stores: Pick<Stores, "invites">): Promise<readonly Invite[]> =>
+  (await stores.invites.listByStatus(ALL_INVITE_STATUSES)).filter((invite) => STARTED_STATUSES.includes(invite.state.status));
 
 export async function findInviteByReviewId(stores: Pick<Stores, "invites">, id: string): Promise<Invite | null> {
   const invites = await startedInvites(stores);
