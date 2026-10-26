@@ -27,3 +27,12 @@ export const DownloadIcon = () => (
     <path d="M12 15V3" />
   </Icon>
 );
+
+/** The Feedback tab (lucide "message-square-text"). */
+export const FeedbackIcon = () => (
+  <Icon className={ICON_CLASS}>
+    <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
+    <path d="M13 8H7" />
+    <path d="M17 12H7" />
+  </Icon>
+);
