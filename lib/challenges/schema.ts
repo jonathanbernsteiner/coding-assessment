@@ -67,6 +67,16 @@ const questionSchema = z
   })
   .strict();
 
+/**
+ * The questions as one invite's walkthrough asks them (lib/invite/schema.ts), copied from the challenge
+ * when the record page first opens. Stored on invites, so it checks only the shape: a later change of
+ * the form's limits must not make a stored invite unreadable.
+ */
+export const questionSnapshotSchema = z
+  .array(z.object({ text: z.string().min(1), answerSeconds: z.number().int().positive() }).strict())
+  .max(MAX_QUESTIONS);
+export type QuestionSnapshot = z.infer<typeof questionSnapshotSchema>;
+
 const questionsSchema = z.array(questionSchema, CHALLENGE_FORM_MESSAGES.questionCount).min(1, CHALLENGE_FORM_MESSAGES.questionCount).max(MAX_CONFIGURED_QUESTIONS, CHALLENGE_FORM_MESSAGES.questionCount);
 
 /** The seed: challenges/<id>/challenge.json, read once per id when the database has no row yet. */

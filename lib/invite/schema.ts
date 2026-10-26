@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { DEFAULT_CHALLENGE_ID } from "../challenges/registry.ts";
-import { challengeIdSchema } from "../challenges/schema.ts";
+import { challengeIdSchema, questionSnapshotSchema } from "../challenges/schema.ts";
 import { walkthroughSchema } from "../walkthrough/schema.ts";
 
 /** 32 random bytes as hex: the only secret in a candidate link. */
@@ -77,11 +77,21 @@ const reopenSchema = z.object({
 });
 export type ReopenWindow = z.infer<typeof reopenSchema>;
 
+/**
+ * The questions a walkthrough asks (text and answer seconds), copied from the assessment when the record
+ * page first opens: answers, clips and transcripts are kept by question index, so a later reorder or
+ * removal in Setup must never relabel them. Null before that, and on invites from before Oct 26,
+ * which read the assessment's current questions (lib/walkthrough/questions.ts).
+ */
+const questionSnapshot = questionSnapshotSchema.nullable().default(null);
+
 /** A walkthrough set aside by "Re-record walkthrough": its takes and answers stay, numbered on from here. */
 const archivedWalkthroughSchema = z.object({
   /** 1 for the first recording, 2 for the next, ... */
   version: z.number().int().positive(),
   walkthrough: walkthroughSchema,
+  /** The questions that recording asked; null for one archived before Oct 26. */
+  questionSnapshot,
   archivedAt: isoDate,
   reason: z.string().max(MAX_REOPEN_REASON_LENGTH),
 });
@@ -129,6 +139,8 @@ const stateSchema = z.discriminatedUnion("status", [
      * when the candidate leaves and comes back. Null until then; older files lack it.
      */
     exploreStartedAt: isoDate.nullable().default(null),
+    /** The questions this walkthrough asks, set with exploreStartedAt (see questionSnapshot above). */
+    questionSnapshot,
     /** The open re-record or missing-video window; null when the company never reopened the video step. */
     reopen: reopenSchema.nullable().default(null),
     /** Earlier recordings set aside by "Re-record walkthrough", oldest first. */

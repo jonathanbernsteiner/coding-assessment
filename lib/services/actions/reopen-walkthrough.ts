@@ -21,11 +21,11 @@ export interface ReopenOutcome {
   readonly isNotified: boolean;
 }
 
-/** The live recording, set aside with the next version number; nothing when none was recorded. */
+/** The live recording with the questions it asked, set aside with the next version number; nothing when none was recorded. */
 function archived(invite: InviteIn<"submitted">, reason: string, now: Date): readonly ArchivedWalkthrough[] {
-  const { walkthrough, walkthroughArchive } = invite.state;
+  const { walkthrough, walkthroughArchive, questionSnapshot } = invite.state;
   if (walkthrough === null) return walkthroughArchive;
-  return [...walkthroughArchive, { version: walkthroughArchive.length + 1, walkthrough, archivedAt: now.toISOString(), reason }];
+  return [...walkthroughArchive, { version: walkthroughArchive.length + 1, walkthrough, questionSnapshot, archivedAt: now.toISOString(), reason }];
 }
 
 function reopened(invite: Invite, form: ReopenForm, now: Date): InviteIn<"submitted"> {

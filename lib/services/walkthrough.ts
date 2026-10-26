@@ -3,6 +3,7 @@ import { startExplore, withWalkthrough } from "../invite/transitions.ts";
 import type { ChunkRef } from "../storage/recording-store.ts";
 import { applyEvent, currentTake, firstTakeAfter, progressOf } from "../walkthrough/progress.ts";
 import { isWindowClosed } from "../walkthrough/window.ts";
+import { questionsOf } from "../walkthrough/questions.ts";
 import type { ChunkParams, WalkthroughEvent, WalkthroughProgress } from "../walkthrough/schema.ts";
 import { requireInvite } from "./common.ts";
 import type { Deps } from "./deps.ts";
@@ -38,11 +39,12 @@ export async function recordWalkthroughEvent(
   attempt: number = 1,
 ): Promise<WalkthroughProgress> {
   const invite = await submittedInvite(deps, token);
-  const questionCount = (await deps.challenges.get(invite.challengeId)).questions.length;
-  const result = applyEvent(invite.state.walkthrough, event, deps.now(), questionCount, firstTakeAfter(invite.state.walkthroughArchive));
+  // The invite's own questions once its record page opened: a reorder in Setup meanwhile changes nothing here.
+  const questions = questionsOf(invite, await deps.challenges.get(invite.challengeId));
+  const result = applyEvent(invite.state.walkthrough, event, deps.now(), questions.length, firstTakeAfter(invite.state.walkthroughArchive));
   if (!result.ok) throw new WalkthroughConflictError(result.reason);
   if (!result.changed) return progressOf(result.walkthrough);
-  const saved = withWalkthrough(invite, result.walkthrough);
+  const saved = withWalkthrough(invite, result.walkthrough, questions);
   if (await deps.invites.save(saved, invite.version)) {
     if (result.walkthrough.status === "submitted") deps.notify?.({ kind: "walkthroughDone", invite: saved });
     return progressOf(result.walkthrough);
@@ -53,14 +55,16 @@ export async function recordWalkthroughEvent(
 
 /**
  * The record page opened: its explore clock starts once and keeps running, so a candidate who leaves
- * and comes back gets no fresh explore time. Returns when it started; a repeat changes nothing.
+ * and comes back gets no fresh explore time, and the assessment's questions are copied onto the invite.
+ * Returns when it started; a repeat changes nothing.
  */
 export async function startExploreClock(deps: Deps, token: string, attempt: number = 1): Promise<string> {
   const invite = await submittedInvite(deps, token);
   if (invite.state.walkthrough?.status === "submitted") throw new WalkthroughClosedError(USER_MESSAGES.walkthroughSubmitted);
   if (invite.state.exploreStartedAt !== null) return invite.state.exploreStartedAt;
   const now = deps.now();
-  if (await deps.invites.save(startExplore(invite, now), invite.version)) return now.toISOString();
+  const { questions } = await deps.challenges.get(invite.challengeId);
+  if (await deps.invites.save(startExplore(invite, now, questions), invite.version)) return now.toISOString();
   if (attempt >= MAX_SAVE_ATTEMPTS) throw new Error(`Explore start lost ${attempt} saves in a row`);
   return startExploreClock(deps, token, attempt + 1);
 }
