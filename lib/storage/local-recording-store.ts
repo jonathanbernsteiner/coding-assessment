@@ -1,6 +1,5 @@
-import { mkdir, readdir, readFile, rename, rm, stat, writeFile } from "node:fs/promises";
+import { mkdir, readFile, rm, stat } from "node:fs/promises";
 import { join } from "node:path";
-import { inviteTokenSchema } from "../invite/schema.ts";
 import { type ChunkParams, chunkParamsSchema } from "../walkthrough/schema.ts";
 import { hasErrorCode } from "./fs-errors.ts";
 import {
@@ -12,24 +11,10 @@ import {
   TAKE_FOLDER_PATTERN,
   takeFolder,
 } from "./recording-store.ts";
+import { checkedToken } from "./checked-token.ts";
+import { namesIn, writeFileAtomic } from "./local-files.ts";
 
 const RECORDINGS_FOLDER = "recordings";
-
-/** Tokens and chunk numbers become paths: both are checked so nothing can leave the folder. */
-function checkedToken(token: string): string {
-  const parsed = inviteTokenSchema.safeParse(token);
-  if (!parsed.success) throw new Error("Refusing an invite token that is not 64 hex characters");
-  return parsed.data;
-}
-
-async function namesIn(folder: string): Promise<readonly string[]> {
-  try {
-    return await readdir(folder);
-  } catch (error: unknown) {
-    if (hasErrorCode(error, "ENOENT")) return [];
-    throw error;
-  }
-}
 
 /** Local dev store: `<dataDir>/recordings/<token>/take-<n>/<track>-<seq>.chunk`. */
 export function createLocalRecordingStore(dataDir: string): RecordingStore {
@@ -53,9 +38,7 @@ export function createLocalRecordingStore(dataDir: string): RecordingStore {
       const path = pathOf(token, chunk);
       await mkdir(join(folderOf(token), takeFolder(chunk.take)), { recursive: true });
       // A crash mid write must never leave a cut off chunk under the final name.
-      const tempPath = `${path}.${process.pid}.${Date.now()}.tmp`;
-      await writeFile(tempPath, content);
-      await rename(tempPath, path);
+      await writeFileAtomic(path, content);
       return { ...chunk, bytes: content.byteLength };
     },
 

@@ -1,22 +1,15 @@
-import { mkdir, readdir, readFile, rename, rm, writeFile } from "node:fs/promises";
+import { mkdir, readFile, rm } from "node:fs/promises";
 import { join } from "node:path";
-import { inviteTokenSchema } from "../invite/schema.ts";
 import { logError } from "../log.ts";
 import { type TranscriptRecord, transcriptRecordSchema } from "../transcription/record.ts";
 import { withFileLock } from "./file-lock.ts";
 import { hasErrorCode } from "./fs-errors.ts";
 import type { TranscriptRepository } from "./transcript-repository.ts";
+import { checkedToken } from "./checked-token.ts";
+import { jsonText, namesIn, writeFileAtomic } from "./local-files.ts";
 
 const TRANSCRIPTS_FOLDER = "transcripts";
 const JSON_EXTENSION = ".json";
-const JSON_INDENT = 2;
-
-/** Tokens become file names, so anything but 64 hex characters is refused before touching disk. */
-function checkedToken(token: string): string {
-  const parsed = inviteTokenSchema.safeParse(token);
-  if (!parsed.success) throw new Error("Refusing an invite token that is not 64 hex characters");
-  return parsed.data;
-}
 
 async function readRecord(path: string): Promise<TranscriptRecord | null> {
   try {
@@ -29,9 +22,7 @@ async function readRecord(path: string): Promise<TranscriptRecord | null> {
 
 /** Readers never see a half-written file: the full temp file is renamed into place. */
 async function writeRecord(path: string, record: TranscriptRecord): Promise<void> {
-  const tempPath = `${path}.${process.pid}.${Date.now()}.tmp`;
-  await writeFile(tempPath, `${JSON.stringify(transcriptRecordSchema.parse(record), null, JSON_INDENT)}\n`);
-  await rename(tempPath, path);
+  await writeFileAtomic(path, jsonText(transcriptRecordSchema.parse(record)));
 }
 
 /** One broken file must not hide every other candidate's transcripts. */
@@ -41,15 +32,6 @@ async function readForListing(path: string): Promise<TranscriptRecord | null> {
   } catch (error: unknown) {
     logError(`Skip unreadable transcript file ${path}`, error);
     return null;
-  }
-}
-
-async function namesIn(folder: string): Promise<readonly string[]> {
-  try {
-    return await readdir(folder);
-  } catch (error: unknown) {
-    if (hasErrorCode(error, "ENOENT")) return [];
-    throw error;
   }
 }
 

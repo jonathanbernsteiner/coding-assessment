@@ -1,13 +1,13 @@
-import { mkdir, readFile, rename, rm, writeFile } from "node:fs/promises";
+import { mkdir, readFile, rm } from "node:fs/promises";
 import { join } from "node:path";
 import { checkedToken } from "../storage/checked-token.ts";
 import { hasErrorCode } from "../storage/fs-errors.ts";
 import type { AiPromptsRepository } from "./repository.ts";
 import { type AiPromptsRecord, aiPromptsRecordSchema } from "./schema.ts";
+import { jsonText, writeFileAtomic } from "../storage/local-files.ts";
 
 const FOLDER = "ai-prompts";
 const JSON_EXTENSION = ".json";
-const JSON_INDENT = 2;
 
 async function readRecord(path: string): Promise<AiPromptsRecord | null> {
   try {
@@ -28,10 +28,7 @@ export function createJsonFileAiPromptsRepository(dataDir: string): AiPromptsRep
     async save(record) {
       const valid = aiPromptsRecordSchema.parse(record);
       await mkdir(folder, { recursive: true });
-      const path = pathOf(valid.token);
-      const tempPath = `${path}.${process.pid}.${Date.now()}.tmp`;
-      await writeFile(tempPath, `${JSON.stringify(valid, null, JSON_INDENT)}\n`);
-      await rename(tempPath, path);
+      await writeFileAtomic(pathOf(valid.token), jsonText(valid));
     },
     delete: async (token) => rm(pathOf(token), { force: true }),
   };

@@ -1,19 +1,14 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { z } from "zod";
-import { type Invite, inviteSchema, inviteTokenSchema } from "../../invite/schema.ts";
+import { type Invite, inviteSchema } from "../../invite/schema.ts";
 import { logError } from "../../log.ts";
 import { InviteExistsError, type InviteRepository } from "../invite-repository.ts";
 import { isUniqueViolation, supabaseError, type SupabaseOptions, tableName } from "./client.ts";
+import { checkedToken } from "../checked-token.ts";
 
 /** PostgREST hands out at most this many rows per request; listings page through. */
 const PAGE_SIZE = 1_000;
 const rowSchema = z.object({ data: z.unknown() });
-
-function checkedToken(token: string): string {
-  const parsed = inviteTokenSchema.safeParse(token);
-  if (!parsed.success) throw new Error("Refusing an invite token that is not 64 hex characters");
-  return parsed.data;
-}
 
 const TOKEN_HINT_LENGTH = 8;
 const tokenOfRow = z.object({ token: z.string() });

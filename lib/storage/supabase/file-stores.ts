@@ -4,12 +4,12 @@
  * media/<token>/<name>. Keys stored on invites and transcripts stay `<token>/<name>`, as locally.
  */
 import { readFile } from "node:fs/promises";
-import { inviteTokenSchema } from "../../invite/schema.ts";
 import { type ChunkParams, chunkParamsSchema } from "../../walkthrough/schema.ts";
 import { ARTIFACT_NAMES, type ArtifactName, type ArtifactStore, parseArtifactKey, starterArchiveKey, uploadKey } from "../artifact-store.ts";
 import { type MediaStore, parseMediaKey } from "../media-store.ts";
 import { chunkFile, chunkOf, compareChunks, type RecordingStore, takeFolder } from "../recording-store.ts";
 import type { Bucket } from "./bucket.ts";
+import { checkedToken } from "../checked-token.ts";
 
 const SUBMISSIONS = "submissions";
 const RECORDINGS = "recordings";
@@ -28,12 +28,6 @@ const ARTIFACT_TYPES: Readonly<Record<ArtifactName, string>> = {
 
 /** "starters/<id>/" from "starters/<id>/starter.zip". */
 const folderOf = (key: string) => key.replace(/[^/]+$/, "");
-
-function checkedToken(token: string): string {
-  const parsed = inviteTokenSchema.safeParse(token);
-  if (!parsed.success) throw new Error("Refusing an invite token that is not 64 hex characters");
-  return parsed.data;
-}
 
 export function createSupabaseArtifactStore(bucket: Bucket): ArtifactStore {
   const pathOf = (key: string) => {

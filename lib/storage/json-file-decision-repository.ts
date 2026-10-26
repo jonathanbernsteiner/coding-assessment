@@ -1,4 +1,4 @@
-import { mkdir, readdir, readFile, rename, rm, writeFile } from "node:fs/promises";
+import { mkdir, readFile, rm } from "node:fs/promises";
 import { join } from "node:path";
 import { type DecisionRecord, decisionRecordSchema } from "../decisions/schema.ts";
 import { logError } from "../log.ts";
@@ -6,10 +6,10 @@ import { checkedToken } from "./checked-token.ts";
 import type { DecisionRepository } from "./decision-repository.ts";
 import { withFileLock } from "./file-lock.ts";
 import { hasErrorCode } from "./fs-errors.ts";
+import { jsonText, namesIn, writeFileAtomic } from "./local-files.ts";
 
 const DECISIONS_FOLDER = "decisions";
 const JSON_EXTENSION = ".json";
-const JSON_INDENT = 2;
 
 async function readDecision(path: string): Promise<DecisionRecord | null> {
   try {
@@ -31,16 +31,8 @@ async function readForListing(path: string): Promise<DecisionRecord | null> {
 }
 
 async function writeDecision(path: string, record: DecisionRecord): Promise<void> {
-  const tempPath = `${path}.${process.pid}.${Date.now()}.tmp`;
-  await writeFile(tempPath, `${JSON.stringify(record, null, JSON_INDENT)}\n`);
-  await rename(tempPath, path);
+  await writeFileAtomic(path, jsonText(record));
 }
-
-const namesIn = (folder: string) =>
-  readdir(folder).catch((error: unknown) => {
-    if (hasErrorCode(error, "ENOENT")) return [];
-    throw error;
-  });
 
 /** Local dev store: one JSON file per submission under `<dataDir>/decisions/`, written under a lock file. */
 export function createJsonFileDecisionRepository(dataDir: string): DecisionRepository {

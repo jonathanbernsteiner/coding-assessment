@@ -1,10 +1,10 @@
-import { mkdir, readFile, rename, writeFile } from "node:fs/promises";
+import { mkdir, readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { hasErrorCode } from "../storage/fs-errors.ts";
 import { SETTINGS_KEYS, type SettingsKey, type SettingsRepository } from "./repository.ts";
+import { jsonText, writeFileAtomic } from "../storage/local-files.ts";
 
 const SETTINGS_FOLDER = "settings";
-const JSON_INDENT = 2;
 
 /** Keys become file names, so only the known ones get near the disk. */
 function checkedKey(key: SettingsKey): SettingsKey {
@@ -28,10 +28,7 @@ export function createJsonFileSettingsRepository(dataDir: string): SettingsRepos
     },
     async write(key, data) {
       await mkdir(folder, { recursive: true });
-      const path = pathOf(key);
-      const tempPath = `${path}.${process.pid}.${Date.now()}.tmp`;
-      await writeFile(tempPath, `${JSON.stringify(data, null, JSON_INDENT)}\n`);
-      await rename(tempPath, path);
+      await writeFileAtomic(pathOf(key), jsonText(data));
     },
   };
 }

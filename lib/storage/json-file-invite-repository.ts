@@ -1,24 +1,18 @@
-import { link, mkdir, readdir, readFile, rename, rm, unlink, writeFile } from "node:fs/promises";
+import { link, mkdir, readFile, rm, unlink, writeFile } from "node:fs/promises";
 import { join } from "node:path";
-import { inviteSchema, inviteTokenSchema, type Invite, type InviteStatus } from "../invite/schema.ts";
+import { inviteSchema, type Invite, type InviteStatus } from "../invite/schema.ts";
 import { withFileLock } from "./file-lock.ts";
 import { logError } from "../log.ts";
 import { hasErrorCode } from "./fs-errors.ts";
 import { InviteExistsError, type InviteRepository } from "./invite-repository.ts";
+import { checkedToken } from "./checked-token.ts";
+import { jsonText, namesIn, tempPathOf, writeFileAtomic } from "./local-files.ts";
 
 const INVITES_FOLDER = "invites";
 const JSON_EXTENSION = ".json";
-const JSON_INDENT = 2;
-
-/** Tokens become file names, so anything but 64 hex characters is refused before touching disk. */
-function checkedToken(token: string): string {
-  const parsed = inviteTokenSchema.safeParse(token);
-  if (!parsed.success) throw new Error("Refusing an invite token that is not 64 hex characters");
-  return parsed.data;
-}
 
 function serialize(invite: Invite): string {
-  return `${JSON.stringify(inviteSchema.parse(invite), null, JSON_INDENT)}\n`;
+  return jsonText(inviteSchema.parse(invite));
 }
 
 /**
@@ -38,13 +32,8 @@ export function createJsonFileInviteRepository(dataDir: string): InviteRepositor
     }
   }
 
-  const tempPathOf = (path: string) => `${path}.${process.pid}.${Date.now()}.tmp`;
-
   async function write(invite: Invite): Promise<void> {
-    const path = pathOf(invite.token);
-    const tempPath = tempPathOf(path);
-    await writeFile(tempPath, serialize(invite));
-    await rename(tempPath, path);
+    await writeFileAtomic(pathOf(invite.token), serialize(invite));
   }
 
   /** Readers never see a half-written file: the full temp file is linked in, which fails if the name is taken. */
@@ -70,10 +59,7 @@ export function createJsonFileInviteRepository(dataDir: string): InviteRepositor
   }
 
   async function readAll(): Promise<readonly Invite[]> {
-    const names = await readdir(folder).catch((error: unknown) => {
-      if (hasErrorCode(error, "ENOENT")) return [];
-      throw error;
-    });
+    const names = await namesIn(folder);
     const invites = await Promise.all(
       names.filter((name) => name.endsWith(JSON_EXTENSION)).map((name) => readForListing(join(folder, name))),
     );
