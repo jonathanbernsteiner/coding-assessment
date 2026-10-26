@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 import { Dialog } from "../components/admin/ui/dialog.tsx";
 import { type TeamRowData, teamRow } from "../components/team/team-rows.tsx";
 
-const person: TeamRowData = { id: "m1", name: "Lena Owner", email: "lena@example.org", role: "owner", displayName: null, isPending: false, date: "Oct 25, 2026", sortDate: "2026-10-25T10:00:00.000Z", hasTwoFactor: true };
+const person: TeamRowData = { id: "m1", name: "Lena Owner", email: "lena@example.org", role: "owner", displayName: null, date: "Oct 25, 2026", sortDate: "2026-10-25T10:00:00.000Z", hasTwoFactor: true };
 const actionsOf = (selfId: string | null) => teamRow(person, { canManage: true, selfId, onAction: () => undefined }).cells.actions;
 
 describe("pass 3", () => {

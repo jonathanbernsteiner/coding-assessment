@@ -65,7 +65,8 @@ describe("break-glass password guard", () => {
     expect(safeNextPath("/r/dashboard")).toBe("/r/dashboard");
     expect(safeNextPath("/r/roles")).toBe("/r/roles");
     expect(safeNextPath("/r/roles/software-engineer")).toBe("/r/roles/software-engineer");
-    expect(safeNextPath("/r/settings/notifications")).toBe("/r/settings/notifications");
+    expect(safeNextPath("/r/settings/emails")).toBe("/r/settings/emails");
+    expect(safeNextPath("/r/settings/notifications")).toBe("/r");
     expect(safeNextPath("/r/settings/other")).toBe("/r");
     for (const unsafe of ["//evil.example", "https://evil.example/r", "/r/../c/x", "/c/abc", "/r/roles/../x", "/r/roles/a/b", "/r/setup/abc", undefined, 42]) {
       expect(safeNextPath(unsafe)).toBe("/r");

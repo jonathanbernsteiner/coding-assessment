@@ -52,11 +52,9 @@ async function collectAndStore(deps: Deps, invite: Invite, sandboxId: string): P
   return submission;
 }
 
-/** Saves the submit; the one call whose save lands tells the team. */
+/** Saves the submit. */
 async function finish(deps: Deps, submitting: InviteIn<"submitting">, outcome: SubmitOutcome): Promise<Commit> {
-  const result = await commit(deps, submitting, completeSubmit(submitting, outcome, deps.now()));
-  if (result.saved) deps.notify?.({ kind: "submitted", invite: result.invite });
-  return result;
+  return commit(deps, submitting, completeSubmit(submitting, outcome, deps.now()));
 }
 
 /**
@@ -85,6 +83,11 @@ async function collectAndFinish(deps: Deps, submitting: InviteIn<"submitting">):
   return (await commit(deps, submitting, revertSubmit(submitting, USER_MESSAGES.submitFailed))).invite;
 }
 
+/**
+ * A sandbox stops by itself once its lifetime (the time limit plus a grace) is over: a collect that
+ * still fails then has nothing left to reach, so the submit ends without files instead of being
+ * retried on every page load. Before that, a retry may still succeed.
+ */
 async function isSandboxLifetimeOver(deps: Deps, submitting: InviteIn<"submitting">): Promise<boolean> {
   const since = submitting.state.bootedAt ?? submitting.state.startedAt;
   if (since === null) return false;

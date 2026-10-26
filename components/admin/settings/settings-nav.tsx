@@ -1,47 +1,31 @@
+"use client";
+
 import Link from "next/link";
-import { activeSettingsSection, SETTINGS_NAV_GROUPS, type SettingsSection, type SettingsSectionId } from "../../../lib/admin/settings.ts";
-import { SETTINGS_ICONS } from "../shell/nav-icons.tsx";
-import { ChevronLeftIcon } from "../ui/icons.tsx";
+import { usePathname } from "next/navigation";
+import { activeSettingsSection, SETTINGS_NAV_SECTIONS } from "../../../lib/admin/settings.ts";
 
-const TEXT = { label: "Settings", back: "Back to app" } as const;
+const NAV_LABEL = "Settings";
 
-interface SettingsNavProps {
-  readonly pathname: string;
-  /** Where "Back to app" goes: the app's first page. */
-  readonly backHref: string;
-}
-
-function SectionLink({ section, active }: { readonly section: SettingsSection; readonly active: SettingsSectionId | null }) {
-  const SectionIcon = SETTINGS_ICONS[section.id];
+/**
+ * The settings column beside the app sidebar (as on Production before Oct 25; the owner: "there is just
+ * a new one where you can click through"): the label "Settings", then Individual, Team, Organisation,
+ * Emails; the current one filled at medium weight, each label keeping that width so a
+ * click moves no text (#28).
+ */
+export function SettingsNav() {
+  const active = activeSettingsSection(usePathname() ?? "");
   return (
-    <Link className="admin-nav-item" href={section.href} aria-current={section.id === active ? "page" : undefined} title={section.label}>
-      <SectionIcon />
-      {/* data-label: the bold copy that keeps the width when the item becomes current (shell.css) */}
-      <span className="admin-nav-label" data-label={section.label}>{section.label}</span>
-    </Link>
-  );
-}
-
-export function SettingsNav({ pathname, backHref }: SettingsNavProps) {
-  const active = activeSettingsSection(pathname);
-  return (
-    <nav className="admin-nav admin-nav--settings" aria-label={TEXT.label}>
-      <Link className="admin-nav-item admin-nav-back" href={backHref} title={TEXT.back}>
-        <ChevronLeftIcon />
-        <span className="admin-nav-label" data-label={TEXT.back}>{TEXT.back}</span>
-      </Link>
-      {SETTINGS_NAV_GROUPS.map((group) => (
-        <div key={group.label} className="admin-nav-section">
-          <p className="admin-nav-group">{group.label}</p>
-          <ul>
-            {group.sections.map((section) => (
-              <li key={section.id}>
-                <SectionLink section={section} active={active} />
-              </li>
-            ))}
-          </ul>
-        </div>
-      ))}
+    <nav className="settings-nav" aria-label={NAV_LABEL}>
+      <p className="settings-nav-label">{NAV_LABEL}</p>
+      <ul>
+        {SETTINGS_NAV_SECTIONS.map((section) => (
+          <li key={section.id}>
+            <Link className="settings-nav-link" href={section.href} aria-current={section.id === active ? "page" : undefined}>
+              <span className="settings-nav-text" data-label={section.label}>{section.label}</span>
+            </Link>
+          </li>
+        ))}
+      </ul>
     </nav>
   );
 }
