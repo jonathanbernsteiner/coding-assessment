@@ -25,7 +25,7 @@ export function useCandidateActions(card: CandidateCard) {
   const setToast = showToast;
 
   const copyLink = () => {
-    void copyText(card.link).then((isCopied) => setToast(isCopied ? { title: ACTIONS_TEXT.copy.done, detail: ACTIONS_TEXT.copy.hint } : { title: BOARD_TEXT.copyFailed(card.link) }));
+    void copyText(card.link).then((isCopied) => setToast(isCopied ? { title: ACTIONS_TEXT.copy.done } : { title: BOARD_TEXT.copyFailed(card.link) }));
     void linkCopiedAction(card.token);
   };
 
