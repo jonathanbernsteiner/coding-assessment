@@ -4,24 +4,18 @@ import { classNames } from "./class-names.ts";
 
 interface StatusChipViewProps {
   readonly view: StatusView;
-  /** "dot": the chip with a dot before the label, for tables. */
-  readonly variant?: "chip" | "dot";
-  /** "beside" (default): the detail word after the chip; "under": on its own line, for narrow cells. */
-  readonly detail?: "beside" | "under";
   readonly className?: string;
 }
 
 /**
- * A candidate's status as every list shows it: the Invited / Completed / Controlled chip and, when
- * the fine state adds something ("started", "expired", "video missing"), that word in muted 12 px.
+ * A candidate's status as every list, card and header shows it: the chip alone, Not started, In progress, Review
+ * pending, Reviewed or Expired (no "video missing", "transcribing" or other detail word beside it;
+ * the fine states are Filter choices). `data-fine` keeps the fine state for tests and styles.
  */
-export function StatusChipView({ view, variant = "chip", detail = "beside", className }: StatusChipViewProps) {
+export function StatusChipView({ view, className }: StatusChipViewProps) {
   return (
-    <span className={classNames("ui-status", detail === "under" && "ui-status--under", className)} data-status={view.list} data-fine={view.key}>
-      <Chip tone={view.tone} dot={variant === "dot"}>
-        {view.label}
-      </Chip>
-      {view.detail === null ? null : <span className="ui-status-detail">{view.detail}</span>}
+    <span className={classNames("ui-status", className)} data-status={view.list} data-fine={view.key}>
+      <Chip tone={view.tone}>{view.label}</Chip>
     </span>
   );
 }
