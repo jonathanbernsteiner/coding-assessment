@@ -24,9 +24,9 @@ export default async function DashboardPage() {
   const { deps } = adminContext();
   const stores = reviewerStores();
   // The Invite shortcut offers the live assessments of open roles (lib/challenges/invite-choices.ts).
-  const [invites, records, challenges, decisions, inviteSetup] = await Promise.all([listedInvites(deps.invites), deps.transcripts.list(), stores.challenges.list(), decisionsByToken(stores.decisions), loadInviteSetup()]);
+  const [invites, challenges, decisions, inviteSetup] = await Promise.all([listedInvites(deps.invites), stores.challenges.list(), decisionsByToken(stores.decisions), loadInviteSetup()]);
   const now = deps.now();
-  const { recent, reviewPending } = dashboardOf({ invites, records, now, decisions, challenges });
+  const { recent, reviewPending } = dashboardOf({ invites, now, decisions, challenges });
   const firstName = actor.kind === "member" ? firstNameOf(actor.member.name) : null;
   return (
     <div className="dx-page">
