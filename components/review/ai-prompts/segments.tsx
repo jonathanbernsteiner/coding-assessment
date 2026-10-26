@@ -12,14 +12,16 @@ interface SegmentsProps {
   readonly label: string;
   readonly items: readonly Segment[];
   readonly activeId: string;
+  /** "tools" (with their prompt counts) or "sessions"; both are the same control. */
   readonly kind: "tools" | "sessions";
 }
 
+/** The AI chats tab's own choices below the page's tabs: Links, so the URL picks them and they work without JavaScript. */
 export function Segments({ label, items, activeId, kind }: SegmentsProps) {
   return (
-    <nav className={`prompts-segments prompts-segments--${kind}`} aria-label={label}>
+    <nav className={`segments prompts-segments prompts-segments--${kind}`} aria-label={label}>
       {items.map((item) => (
-        <Link key={item.id} href={item.href} className="prompts-segment" aria-current={item.id === activeId ? "page" : undefined} scroll={false}>
+        <Link key={item.id} href={item.href} className="segment prompts-segment" aria-current={item.id === activeId ? "page" : undefined} scroll={false}>
           {item.label}
           {item.count === undefined ? null : <CountPill count={item.count} className="prompts-segment-count" />}
         </Link>
