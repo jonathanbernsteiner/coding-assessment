@@ -1,6 +1,6 @@
 import type { Crumb } from "../page-top.tsx";
 import { PageTop } from "../page-top.tsx";
-import { UploadIcon } from "../candidate-actions/icons.tsx";
+import { UploadIcon } from "../challenges/icons.tsx";
 import { ROLE_MESSAGES } from "../../../lib/roles/texts.ts";
 import { BOARD_TEXT } from "../texts.ts";
 import { ROLE_TEXT } from "../roles/texts.ts";
@@ -15,6 +15,7 @@ export interface RoleHeaderView {
   readonly locations: readonly string[];
   readonly employmentType: string;
   readonly team: string;
+  /** A filled role takes no invites until it is reopened. */
   readonly isOpen: boolean;
 }
 
@@ -29,7 +30,7 @@ interface RoleHeaderProps {
 
 /**
  * The top of a role's page: the topbar with crumbs "Roles › <role>", Invite (primary), Bulk upload and
- * the Settings gear (ref 11; Invite and Bulk upload off, with the reason as their title, while the role
+ * the Settings gear (Invite and Bulk upload off, with the reason as their title, while the role
  * is filled); under it the title as the page's h1 with its chips beside it, the way the role's Settings
  * tab heads its page.
  */
@@ -60,6 +61,7 @@ export function RoleHeader({ role, rolesHref, settingsHref, onInvite, onBulkUplo
   );
 }
 
+/** The role's facts as chips, each with its glyph and its label on hover: every location with a pin, the employment type with a clock, the team with people. */
 function RoleChips({ role }: { readonly role: RoleHeaderView }) {
   return (
     <span className="role-chips">

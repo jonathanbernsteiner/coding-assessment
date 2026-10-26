@@ -7,6 +7,7 @@ import { Button } from "../admin/ui/button.tsx";
 import { DialogFooter } from "../admin/ui/dialog.tsx";
 import { Field, Input } from "../admin/ui/field.tsx";
 import { TWO_FACTOR_TEXT as TEXT } from "../team/security-texts.ts";
+import { QrCode } from "../team/qr-code.tsx";
 
 type Enrolment = Extract<EnrolmentResult, { ok: true }>;
 
@@ -14,16 +15,6 @@ interface TwoFactorSetupProps {
   /** Turned on: the recovery codes to show next. */
   readonly onEnabled: (codes: readonly string[]) => void;
   readonly onCancel: () => void;
-}
-
-/** The QR code, drawn as one SVG path from the server's matrix. */
-function QrCode({ qr }: { readonly qr: Enrolment["qr"] }) {
-  return (
-    <svg className="two-factor-qr" viewBox={`0 0 ${qr.size} ${qr.size}`} role="img" aria-label={TEXT.qrLabel} shapeRendering="crispEdges">
-      <rect width={qr.size} height={qr.size} fill="#fff" />
-      <path d={qr.path} fill="#000" />
-    </svg>
-  );
 }
 
 function SetupKey({ setupKey }: { readonly setupKey: string }) {

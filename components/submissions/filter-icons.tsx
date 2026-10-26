@@ -20,14 +20,6 @@ export const StatusIcon = () => (
   </Icon>
 );
 
-/** Decision: a check in a circle. */
-export const DecisionIcon = () => (
-  <Icon className={ICON_CLASS}>
-    <circle cx="12" cy="12" r="10" />
-    <path d="m9 12 2 2 4-4" />
-  </Icon>
-);
-
 /** Needs a nudge: a bell. */
 export const NudgeIcon = () => (
   <Icon className={ICON_CLASS}>

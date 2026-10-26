@@ -6,7 +6,7 @@ import { type NoteResult, saveNoteAction } from "../../app/r/[reviewId]/note-act
 import { MAX_NOTE_LENGTH } from "../../lib/verdicts/schema.ts";
 import type { NoteView } from "../../lib/verdicts/view.ts";
 import { Button } from "../admin/ui/button.tsx";
-import { NoteAvatar } from "./note-avatar.tsx";
+import { Avatar } from "../admin/ui/avatar.tsx";
 import { NOTE_TEXT } from "./texts.ts";
 
 interface NoteBoxProps {
@@ -27,6 +27,11 @@ function fitHeight(element: HTMLTextAreaElement, chosen: number): number {
   return height;
 }
 
+/**
+ * Grows the box with its text, also when it first shows or its width changes, and keeps the grip at its
+ * bottom edge: a height
+ * the reviewer drags to stays, the text only grows the box beyond it.
+ */
 function useAutoGrow(text: string) {
   const box = useRef<HTMLTextAreaElement>(null);
   /** The height this hook set last, to tell its own resizes from the reviewer's drag. */
@@ -59,6 +64,7 @@ function useAutoGrow(text: string) {
 }
 
 const formatCount = (count: number) => count.toLocaleString("en-US");
+/** The counter shows from here on, so the cap never comes as a surprise. */
 const COUNTER_FROM = Math.round(MAX_NOTE_LENGTH * 0.9);
 
 /** "3,612 / 4,000", and at the cap the sentence that says so. */
@@ -72,6 +78,10 @@ function LengthLine({ length }: { readonly length: number }) {
   );
 }
 
+/**
+ * The reviewer's own note: a box that grows with the text and Save. Emptying a saved
+ * note and pressing "Delete note" deletes it, with Undo beside "Note deleted.".
+ */
 export function NoteBox({ reviewId, own, me }: NoteBoxProps) {
   const [text, setText] = useState(own?.text ?? "");
   // The note as saved: the panel and the Feedback tab each hold a box; a save in one shows in the other
@@ -120,7 +130,7 @@ export function NoteBox({ reviewId, own, me }: NoteBoxProps) {
   return (
     <form className="review-note-form" onSubmit={submit}>
       <div className="review-note-head">
-        <NoteAvatar initials={me.initials} name={me.name} />
+        <Avatar initials={me.initials} title={me.name} />
         <label className="review-note-who" htmlFor={id}>{NOTE_TEXT.yourNote}</label>
         {own === null ? null : <time className="review-note-when" dateTime={own.at}>{own.when}</time>}
       </div>

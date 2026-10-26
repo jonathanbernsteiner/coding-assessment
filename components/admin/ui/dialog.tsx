@@ -3,13 +3,13 @@
 import { type ReactNode, useEffect, useId, useRef } from "react";
 import { classNames } from "./class-names.ts";
 import { CloseIcon } from "./icons.tsx";
+import { UI_TEXT } from "./texts.ts";
 
 /** The X's name; not "Close", which the dialogs' own Close buttons carry. */
-const DISMISS_LABEL = "Dismiss";
 
 interface DialogProps {
   readonly title: string;
-  /** One line under the title, e.g. "Correct this candidate's name or email." */
+  /** One line under the title, e.g. "Change how this candidate is listed." */
   readonly description?: string;
   readonly onClose: () => void;
   /** sm 448 px (details), md 512 px (invite), lg 640 px. */
@@ -43,7 +43,7 @@ export function Dialog({ title, description, onClose, size = "md", isDismissable
       if (!isDismissableRef.current) event.preventDefault();
     };
     // Escape with a list, picker or menu open inside closes that alone (its own handlers still run): the dialog and
-    // what was typed stay, for every dropdown in every dialog (Chrome walk #15). Seen first, while the popover is still open.
+    // what was typed stay, for every dropdown in every dialog. Seen first, while the popover is still open.
     const keepOpenForPopover = (event: KeyboardEvent) => {
       if (event.key === "Escape" && dialog.querySelector('[aria-expanded="true"]') !== null) event.preventDefault();
     };
@@ -62,7 +62,7 @@ export function Dialog({ title, description, onClose, size = "md", isDismissable
     <dialog ref={ref} className={classNames("ui-dialog", `ui-dialog--${size}`)} aria-labelledby={titleId} aria-describedby={description === undefined ? undefined : descriptionId}>
       <div className="ui-dialog-body">
         {isDismissable ? (
-          <button type="button" className="ui-dialog-dismiss" aria-label={DISMISS_LABEL} onClick={onClose}>
+          <button type="button" className="ui-dialog-dismiss" aria-label={UI_TEXT.dismiss} onClick={onClose}>
             <CloseIcon />
           </button>
         ) : null}

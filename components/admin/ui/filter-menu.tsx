@@ -5,6 +5,7 @@ import { Button } from "./button.tsx";
 import { activeFilterCount, type FilterSelection, toggleFilter } from "./filter-state.ts";
 import { FilterIcon, SearchIcon } from "./icons.tsx";
 import { useDismiss } from "./use-dismiss.ts";
+import { UI_TEXT } from "./texts.ts";
 
 export interface FilterOption {
   readonly value: string;
@@ -26,7 +27,6 @@ interface FilterMenuProps {
   readonly label?: string;
 }
 
-const FILTER_TEXT = { clear: "Clear", done: "Done", search: "Search filters", searchPlaceholder: "Search for a filter" } as const;
 /** Fewer options than this and the popover needs no search field. */
 const SEARCH_FROM_OPTIONS = 8;
 
@@ -81,7 +81,7 @@ export function FilterMenu({ groups, selection, onChange, label = "Filter" }: Fi
           {hasSearch ? (
             <span className="ui-filter-search">
               <SearchIcon />
-              <input type="search" value={search} aria-label={FILTER_TEXT.search} placeholder={FILTER_TEXT.searchPlaceholder} onChange={(event) => setSearch(event.target.value)} autoFocus />
+              <input type="search" value={search} aria-label={UI_TEXT.filter.search} placeholder={UI_TEXT.filter.searchPlaceholder} onChange={(event) => setSearch(event.target.value)} autoFocus />
             </span>
           ) : null}
           {filteredGroups(groups, search).map((group) => (
@@ -89,10 +89,10 @@ export function FilterMenu({ groups, selection, onChange, label = "Filter" }: Fi
           ))}
           <div className="ui-filter-footer">
             <button type="button" className="ui-text-button" disabled={count === 0} onClick={() => onChange(cleared)}>
-              {FILTER_TEXT.clear}
+              {UI_TEXT.filter.clear}
             </button>
             <button type="button" className="ui-text-button ui-text-button--strong" onClick={close}>
-              {FILTER_TEXT.done}
+              {UI_TEXT.filter.done}
             </button>
           </div>
         </div>

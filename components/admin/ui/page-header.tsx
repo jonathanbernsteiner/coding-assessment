@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Fragment, type ReactNode } from "react";
 import { NavTrigger } from "../shell/nav-trigger.tsx";
 import { ChevronRightIcon } from "./icons.tsx";
+import { UI_TEXT } from "./texts.ts";
 
 export interface Breadcrumb {
   readonly label: string;
@@ -28,7 +29,6 @@ interface PageHeaderProps {
   readonly isCrumbHeading?: boolean;
 }
 
-const BREADCRUMB_LABEL = "Breadcrumb";
 
 /** The crumbs a page gives, or the ones its old title and back link imply. */
 function crumbsOf({ breadcrumbs, title, back }: Pick<PageHeaderProps, "breadcrumbs" | "title" | "back">): readonly Breadcrumb[] {
@@ -57,7 +57,7 @@ export function PageHeader({ breadcrumbs, actions, title, subtitle, chips, back,
     <>
       <header className="ui-topbar">
         <NavTrigger />
-        <nav className="ui-breadcrumbs" aria-label={BREADCRUMB_LABEL}>
+        <nav className="ui-breadcrumbs" aria-label={UI_TEXT.breadcrumb}>
           {crumbs.map((crumb, index) => (
             <Fragment key={`${crumb.label}-${index}`}>
               {index === 0 ? null : (
