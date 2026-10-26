@@ -3,6 +3,7 @@ import { EMAIL_PREVIEW_CSP, securityHeaders } from "./lib/server/security-header
 
 /** Every starter file. Turbopack's trace leaves out dot folders (.github) even when a pattern names them. */
 const STARTER_FILES = ["./challenges/*/starter/**/*"];
+const DEV_ONLY_FILES = ["test/**", "e2e/**", "supabase/**", ".env*"];
 
 const nextConfig: NextConfig = {
   // The sandbox SDK talks to the Vercel API from Node; load it as is instead of bundling it.
@@ -15,6 +16,7 @@ const nextConfig: NextConfig = {
   // Booting a challenge without its WORKSPACE_SNAPSHOT_ID_<ID> copies challenges/<id>/starter into the sandbox at runtime.
   // The Challenges page shows the starter files of each challenge.
   outputFileTracingIncludes: { "/c/[token]": STARTER_FILES, "/r/assessments/[id]": STARTER_FILES },
+  outputFileTracingExcludes: { "/**": DEV_ONLY_FILES },
   // proxy.ts fronts /r, which caps request bodies at 10 MB by default: the local upload route takes a 50 MB zip.
   experimental: { proxyClientMaxBodySize: "60mb" },
   redirects: async () => [
