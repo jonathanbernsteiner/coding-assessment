@@ -38,7 +38,7 @@ export function RoleRowMenu({ role }: { readonly role: RoleRowView }) {
       const result = await (id === "fill" ? markFilledAction(role.id, role.version) : reopenRoleAction(role.id, role.version));
       if (!result.ok) return setError(result.message);
       setError(null);
-      showToast(id === "fill" ? { title: ROLE_TEXT.toastFilled, detail: ROLE_TEXT.toastFilledDetail } : { title: ROLE_TEXT.toastReopened, detail: role.title });
+      showToast(id === "fill" ? { title: ROLE_TEXT.toastFilled, detail: role.title } : { title: ROLE_TEXT.toastReopened, detail: role.title });
       router.refresh();
     });
   const remove = () =>
