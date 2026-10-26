@@ -12,9 +12,9 @@ export const TEST_RUN_LIFETIME_MS = TEST_RUN_LIFETIME_HOURS * HOUR_MS;
 export const TEST_RUN_NAME = "Test run";
 export const TEST_RUN_EMAIL = "test-run@assessment.invalid";
 
-/** A fresh test invite to `challenge`. Throws a ZodError for a challenge this app does not have. */
-export function buildTestRun(challenge: Pick<Challenge, "id" | "deadlineDays">, now: Date): Invite {
-  const input = newInviteInputSchema.parse({ name: TEST_RUN_NAME, email: TEST_RUN_EMAIL, challengeId: challenge.id });
+/** A fresh test invite to `challenge` under the runner's name and email ("Test run" by default). Throws a ZodError for a challenge this app does not have. */
+export function buildTestRun(challenge: Pick<Challenge, "id" | "deadlineDays"> & Partial<Pick<Challenge, "desktopEditors">>, now: Date, runner: { readonly name: string; readonly email: string } = { name: TEST_RUN_NAME, email: TEST_RUN_EMAIL }): Invite {
+  const input = newInviteInputSchema.parse({ name: runner.name, email: runner.email, challengeId: challenge.id });
   return { ...buildInvite(input, challenge, now), isTest: true };
 }
 

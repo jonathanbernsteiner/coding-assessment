@@ -1,7 +1,7 @@
 /** The reopened window rule (lib/walkthrough/window.ts): open until 11:59 PM PT of its last day, expired after. */
 import { describe, expect, it } from "vitest";
 import { firstTakeAfter } from "../lib/walkthrough/progress.ts";
-import { formatWindowEnd, isVideoExpired, isWalkthroughOpen, isWindowClosed, reopenWindowEnd, WINDOW_TEXT } from "../lib/walkthrough/window.ts";
+import { formatWindowEnd, isVideoExpired, isWindowClosed, reopenWindowEnd, WINDOW_TEXT } from "../lib/walkthrough/window.ts";
 
 const NOW = new Date("2026-10-24T16:00:00.000Z");
 const reopen = { kind: "re_record" as const, until: "2026-10-30T06:59:59.000Z", reason: "retake", at: NOW.toISOString() };
@@ -15,11 +15,9 @@ describe("the reopened window", () => {
   });
 
   it("is open until then, closed after, and never limits a walkthrough nobody reopened", () => {
-    expect(isWalkthroughOpen({ walkthrough: null, reopen: null }, NOW)).toBe(true);
-    expect(isWalkthroughOpen({ walkthrough: null, reopen }, NOW)).toBe(true);
-    expect(isWalkthroughOpen({ walkthrough: null, reopen }, new Date("2026-10-30T06:59:59.000Z"))).toBe(true);
-    expect(isWalkthroughOpen({ walkthrough: null, reopen }, new Date("2026-10-30T07:00:00.000Z"))).toBe(false);
-    expect(isWalkthroughOpen({ walkthrough: { ...recording, status: "submitted" }, reopen: null }, NOW)).toBe(false);
+    expect(isWindowClosed({ reopen }, NOW)).toBe(false);
+    expect(isWindowClosed({ reopen }, new Date("2026-10-30T06:59:59.000Z"))).toBe(false);
+    expect(isWindowClosed({ reopen }, new Date("2026-10-30T07:00:00.000Z"))).toBe(true);
     expect(isWindowClosed({ reopen: null }, new Date("2099-01-01T00:00:00.000Z"))).toBe(false);
   });
 

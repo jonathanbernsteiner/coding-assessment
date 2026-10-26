@@ -27,8 +27,6 @@ export interface BoardFilter {
   readonly statuses: readonly string[];
 }
 
-export const NO_FILTER: BoardFilter = { search: "", challengeIds: [], statuses: [] };
-
 /** The search box and the popover's ticks as one filter. */
 export function boardFilterOf(search: string, selection: FilterSelection): BoardFilter {
   return { search, challengeIds: selection[FILTER_GROUP_IDS.challenge] ?? [], statuses: selection[FILTER_GROUP_IDS.status] ?? [] };

@@ -33,7 +33,6 @@ export const NO_CLIPS: AnswerClips = { screen: null, camera: null, audio: null }
  * failed: the recording of this answer could not be cut (see error).
  */
 export const TRANSCRIPT_STATUSES = ["pending", "transcribed", "silent", "not_answered", "failed"] as const;
-export type TranscriptStatus = (typeof TRANSCRIPT_STATUSES)[number];
 
 /** One video answer as the review page shows it. */
 export const questionTranscriptSchema = z.object({

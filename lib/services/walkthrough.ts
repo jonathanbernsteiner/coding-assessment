@@ -22,11 +22,6 @@ async function submittedInvite(deps: Deps, token: string): Promise<InviteIn<"sub
   return invite;
 }
 
-/** Where the walkthrough stands, for the record page to start or resume. */
-export async function walkthroughProgress(deps: Deps, token: string): Promise<WalkthroughProgress> {
-  return progressOf((await submittedInvite(deps, token)).state.walkthrough);
-}
-
 /**
  * Applies one event from the record page and saves it (compare and set on the invite version).
  * A resent event changes nothing; one that does not fit throws WalkthroughConflictError.

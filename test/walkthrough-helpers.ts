@@ -1,6 +1,8 @@
-import { applyEvent } from "../lib/walkthrough/progress.ts";
+import { hasStatus } from "../lib/invite/schema.ts";
+import type { Deps } from "../lib/services/deps.ts";
+import { applyEvent, progressOf } from "../lib/walkthrough/progress.ts";
 import { QUESTION_COUNT } from "./challenge.ts";
-import type { Walkthrough, WalkthroughEvent } from "../lib/walkthrough/schema.ts";
+import type { Walkthrough, WalkthroughEvent, WalkthroughProgress } from "../lib/walkthrough/schema.ts";
 import type { RunEvent } from "../lib/walkthrough/sequence.ts";
 import type { WalkthroughTiming } from "../lib/walkthrough/timing.ts";
 import { START } from "./helpers.ts";
@@ -35,4 +37,10 @@ export function applyAll(start: Walkthrough | null, events: readonly Walkthrough
 
 export function inTake(take: number, events: readonly RunEvent[]): WalkthroughEvent[] {
   return events.map((event) => ({ ...event, take }));
+}
+
+/** Where the stored walkthrough stands, as the record page reads it; null before the submit. */
+export async function storedProgress(deps: Pick<Deps, "invites">, token: string): Promise<WalkthroughProgress | null> {
+  const invite = await deps.invites.findByToken(token);
+  return invite !== null && hasStatus(invite, "submitted") ? progressOf(invite.state.walkthrough) : null;
 }

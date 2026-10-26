@@ -18,13 +18,6 @@ export const CopyToIcon = () => (
   </Icon>
 );
 
-export const SendIcon = () => (
-  <Icon className={ICON_CLASS}>
-    <path d="M14.5 9.5 9 15" />
-    <path d="m21.9 3.1-7.4 18.1a.5.5 0 0 1-.9 0L9.9 14.1 3.8 10.4a.5.5 0 0 1 0-.9L21.4 2.2a.5.5 0 0 1 .5.9Z" />
-  </Icon>
-);
-
 export const PencilIcon = () => (
   <Icon className={ICON_CLASS}>
     <path d="M21.2 6.4a2 2 0 0 0 0-2.8l-.8-.8a2 2 0 0 0-2.8 0L4 16.4V20h3.6Z" />
@@ -68,9 +61,3 @@ export const ArchiveRestoreIcon = () => (
   </Icon>
 );
 
-export const TagIcon = () => (
-  <Icon className={ICON_CLASS}>
-    <path d="M12.6 2.6a2 2 0 0 0-1.4-.6H4a2 2 0 0 0-2 2v7.2a2 2 0 0 0 .6 1.4l9.3 9.3a2 2 0 0 0 2.8 0l7.2-7.2a2 2 0 0 0 0-2.8Z" />
-    <circle cx="7.5" cy="7.5" r="1" />
-  </Icon>
-);

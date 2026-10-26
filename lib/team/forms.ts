@@ -34,7 +34,6 @@ export const addMemberFormSchema = z.object({
   email: z.string(EMAIL_MESSAGE).trim().toLowerCase().max(MAX_EMAIL_LENGTH, EMAIL_MESSAGE).pipe(z.email(EMAIL_MESSAGE)),
   role: roleFormSchema,
 });
-export type AddMemberForm = z.infer<typeof addMemberFormSchema>;
 
 const FIRST_NAME_MESSAGE = "Enter your first name.";
 const CURRENT_PASSWORD_MESSAGE = "Enter your current password.";
@@ -60,7 +59,6 @@ export type ProfileForm = Omit<z.infer<typeof profileFormSchema>, "displayName">
 export const changePasswordFormSchema = z
   .object({ current: z.string(CURRENT_PASSWORD_MESSAGE).min(1, CURRENT_PASSWORD_MESSAGE).max(MAX_PASSWORD_LENGTH) })
   .and(passwordFormSchema);
-export type ChangePasswordForm = z.infer<typeof changePasswordFormSchema>;
 
 /** What a login or setup form shows after a failed try. */
 export interface FormState {

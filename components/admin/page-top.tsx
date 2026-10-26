@@ -1,6 +1,6 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { ChevronRightIcon } from "./board/board-icons.tsx";
+import { ChevronRightIcon } from "./ui/icons.tsx";
 import { NavTrigger } from "./shell/nav-trigger.tsx";
 import "./admin-pages.css";
 
@@ -22,6 +22,11 @@ interface PageTopProps {
 
 const BREADCRUMB_LABEL = "Breadcrumb";
 
+/**
+ * The 48 px topbar of every admin page in the app's look: breadcrumbs at the left, the current crumb in the
+ * text colour, actions at the right, the page's one primary among them (never in the body). on a phone it
+ * starts with the menu button.
+ */
 export function PageTop({ crumbs = [], current, isPageTitle = true, actions }: PageTopProps) {
   return (
     <header className="dx-topbar">
@@ -46,15 +51,6 @@ export function PageTop({ crumbs = [], current, isPageTitle = true, actions }: P
   );
 }
 
-export function EntityChip({ icon, children }: { readonly icon?: ReactNode; readonly children: ReactNode }) {
-  return (
-    <span className="dx-entity">
-      {icon}
-      {children}
-    </span>
-  );
-}
-
 /** A count after a title: mono 12 px on a muted fill. */
 export function CountPill({ children, title }: { readonly children: ReactNode; readonly title?: string }) {
   return (
@@ -72,6 +68,7 @@ interface SectionLabelProps {
   readonly action?: ReactNode;
 }
 
+/** The uppercase 12 px label row with a bottom border that heads a section of a page. */
 export function SectionLabel({ label, badge, action }: SectionLabelProps) {
   return (
     <div className="dx-section-label">
@@ -95,6 +92,7 @@ interface DxCardProps {
   readonly children: ReactNode;
 }
 
+/** A list or detail card in the app's look: white, 1 px border, 2 px radius, a 44 px header with icon, title and count pill. */
 export function DxCard({ title, icon, badge, actions, padding = "md", label, className, children }: DxCardProps) {
   const hasHead = title !== undefined || actions !== undefined;
   return (

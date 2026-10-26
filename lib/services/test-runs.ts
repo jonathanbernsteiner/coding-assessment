@@ -6,10 +6,9 @@
  */
 import { hasQuestions } from "../challenges/schema.ts";
 import { nextRunName } from "../challenges/test-run-rows.ts";
-import { buildInvite } from "../invite/new-invite.ts";
-import { hasStatus, type Invite, newInviteInputSchema } from "../invite/schema.ts";
+import { hasStatus, type Invite } from "../invite/schema.ts";
 import { ALL_INVITE_STATUSES } from "../invite/stage.ts";
-import { isExpiredTestRun, TEST_RUN_EMAIL, TEST_RUN_NAME } from "../invite/test-run.ts";
+import { buildTestRun, isExpiredTestRun, TEST_RUN_EMAIL, TEST_RUN_NAME } from "../invite/test-run.ts";
 import { logError } from "../log.ts";
 import type { Stores } from "../storage/stores.ts";
 import type { Actor } from "../team/schema.ts";
@@ -53,8 +52,7 @@ export async function createTestRun(deps: TestRunDeps, challengeId: string, runn
   const challenge = await deps.challenges.get(challengeId);
   if (!hasQuestions(challenge)) throw new NoQuestionsError(NO_QUESTIONS_MESSAGE);
   const existing = await listTestRuns(deps.invites, challengeId, runner);
-  const input = newInviteInputSchema.parse({ name: nextRunName(runner.name, existing), email: runner.email, challengeId });
-  const invite: Invite = { ...buildInvite(input, challenge, deps.now()), isTest: true };
+  const invite = buildTestRun(challenge, deps.now(), { name: nextRunName(runner.name, existing), email: runner.email });
   await deps.invites.create(invite);
   return invite;
 }

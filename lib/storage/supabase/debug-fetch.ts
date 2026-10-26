@@ -22,5 +22,3 @@ export const storageFetch: typeof fetch = STORAGE_DEBUG
       }
     }
   : fetch;
-
-export const isStorageDebug = () => STORAGE_DEBUG;

@@ -56,7 +56,3 @@ export async function reopenWalkthrough(deps: AdminDeps, token: string, form: Re
   const until = new Date(after.state.reopen.until);
   return { invite: after, until, isNotified: await notify(deps, after, form, until, origin) };
 }
-
-/** "Request missing video": the same window, only while the walkthrough is missing. */
-export const requestMissingVideo = (deps: AdminDeps, token: string, form: Omit<ReopenForm, "kind">, origin: string): Promise<ReopenOutcome> =>
-  reopenWalkthrough(deps, token, { ...form, kind: "missing_video" }, origin);

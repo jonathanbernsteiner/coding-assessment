@@ -7,7 +7,6 @@ export const WALKTHROUGH_VERSION_PATTERN = /^[0-9a-f]{16}$/;
 
 /** transcribing: a run holds the record. ready: every answer done. failed: the run stopped, `error` says why. */
 export const TRANSCRIPT_RECORD_STATUSES = ["transcribing", "ready", "failed"] as const;
-export type TranscriptRecordStatus = (typeof TRANSCRIPT_RECORD_STATUSES)[number];
 
 const isoDate = z.iso.datetime();
 

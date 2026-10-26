@@ -39,13 +39,6 @@ export const ChallengesIcon = () => (
   </Icon>
 );
 
-export const PinIcon = () => (
-  <Icon className={ICON_CLASS}>
-    <path d="M20 10c0 4.99-5.54 10.19-7.4 11.8a1 1 0 0 1-1.2 0C9.54 20.19 4 14.99 4 10a8 8 0 0 1 16 0" />
-    <circle cx="12" cy="10" r="3" />
-  </Icon>
-);
-
 export const SettingsIcon = () => (
   <Icon className={ICON_CLASS}>
     <path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z" />
@@ -121,13 +114,6 @@ export const SortDownIcon = () => (
   </Icon>
 );
 
-export const BackIcon = () => (
-  <Icon className={ICON_CLASS}>
-    <path d="m12 19-7-7 7-7" />
-    <path d="M19 12H5" />
-  </Icon>
-);
-
 export const ChevronDownIcon = () => (
   <Icon className={ICON_CLASS}>
     <path d="m6 9 6 6 6-6" />
@@ -188,20 +174,6 @@ export const UserIcon = () => (
   <Icon className={ICON_CLASS}>
     <circle cx="12" cy="8" r="5" />
     <path d="M20 21a8 8 0 0 0-16 0" />
-  </Icon>
-);
-
-export const InboxIcon = () => (
-  <Icon className={ICON_CLASS}>
-    <path d="M22 12h-6l-2 3h-4l-2-3H2" />
-    <path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z" />
-  </Icon>
-);
-
-export const ArrowUpRightIcon = () => (
-  <Icon className={ICON_CLASS}>
-    <path d="M7 7h10v10" />
-    <path d="M7 17 17 7" />
   </Icon>
 );
 

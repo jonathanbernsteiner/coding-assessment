@@ -78,7 +78,6 @@ export type StoredTwoFactor = z.infer<typeof storedTwoFactorSchema>;
 
 /** One recovery code, stored as its SHA-256 only; used once. */
 export const storedRecoveryCodeSchema = z.object({ codeHash: sha256Hex, memberId: memberIdSchema, usedAt: isoDate.nullable() });
-export type StoredRecoveryCode = z.infer<typeof storedRecoveryCodeSchema>;
 
 /** A login half done: the password matched, the code from the app is still to come. The cookie holds the token. */
 export const storedLoginChallengeSchema = z.object({ tokenHash: sha256Hex, memberId: memberIdSchema, createdAt: isoDate, expiresAt: isoDate });

@@ -38,24 +38,12 @@ export function parseSeedRoles(raw: unknown, challenges: readonly Challenge[]): 
 
 export const ROLE_SEEDS: readonly Role[] = parseSeedRoles(registeredRoles, CHALLENGE_SEEDS);
 
-/**
- * The seeds under their old name, for the readers that still take a role list without a store at hand
- * (the role board page, the Challenges cards' default). A page that can reads `Stores.roles`.
- */
-export const ROLES: readonly Role[] = ROLE_SEEDS;
-
 /** The roles list; each role's page sits under it, its Settings tab under that. */
 export const ROLES_PATH = "/r/roles";
 export const rolePath = (roleId: string) => `${ROLES_PATH}/${roleId}`;
 /** A role's Settings tab, under its board's path. */
 export const settingsPathOf = (boardPath: string) => `${boardPath}/settings`;
 export const roleSettingsPath = (roleId: string) => settingsPathOf(rolePath(roleId));
-
-/** The seed with this id, as shown; a page with the store at hand uses `roleViewOf(await stores.roles.find(id))`. */
-export function findRole(roleId: string): RoleView | null {
-  const seed = ROLE_SEEDS.find((role) => role.id === roleId);
-  return seed === undefined ? null : roleViewOf(seed);
-}
 
 /** The role a challenge names, in a loaded list; null when the list has none (a stale seed list after a rename). */
 export function findRoleByTitle(roles: readonly Role[], title: string): Role | null {
@@ -73,9 +61,6 @@ export function roleOfChallenge(challenge: Challenge, roles: readonly Role[] = R
   if (role === null) throw new Error(`No role for challenge "${challenge.id}"`);
   return role;
 }
-
-/** The chips under the role title: every location ("Remote", "Munich"), "Full Time", "Engineering". */
-export const roleChipsOf = (role: Role): readonly string[] => [...role.locations, employmentTypeLabel(role.employmentType), role.team];
 
 /** The page of the default challenge's role: where the old invite page and the Invite shortcut lead. */
 export const defaultRolePath = () => rolePath(roleOfChallenge(seedOf(DEFAULT_CHALLENGE_ID)).id);

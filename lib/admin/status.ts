@@ -37,10 +37,6 @@ export function boardStatusOf(invite: Invite, record: TranscriptRecord | null, n
   return stageOf(invite) === "not_started" ? "invited" : "in_progress";
 }
 
-/** The code is in (the video may still be missing, the transcripts may still run). */
-export const isSubmittedStatus = (status: BoardStatus): boolean => status === "video_missing" || status === "submitted" || status === "transcribed";
-
-
 export interface MenuOffer {
   readonly copy: boolean;
   readonly resend: boolean;

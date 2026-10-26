@@ -149,7 +149,6 @@ const stateSchema = z.discriminatedUnion("status", [
 ]);
 
 export const INVITE_SOURCES = ["email_invite", "upload"] as const;
-export type InviteSource = (typeof INVITE_SOURCES)[number];
 export const MAX_SECTION_LENGTH = 80;
 
 export const MAX_WITHDRAW_REASON_LENGTH = 500;
@@ -159,7 +158,6 @@ const withdrawnSchema = z.object({
   at: isoDate,
   reason: z.string().trim().min(1).max(MAX_WITHDRAW_REASON_LENGTH),
 });
-export type Withdrawal = z.infer<typeof withdrawnSchema>;
 
 export const MAX_FEEDBACK_LENGTH = 4_000;
 
@@ -170,7 +168,6 @@ const feedbackSchema = z.object({
   generatedAt: isoDate,
   model: z.string().min(1),
 });
-export type CandidateFeedback = z.infer<typeof feedbackSchema>;
 
 export const MAX_EXTENSION_REASON_LENGTH = 500;
 export const MIN_EXTENSION_DAYS = 1;

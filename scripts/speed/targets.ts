@@ -6,7 +6,7 @@
  */
 import { hasStatus, type Invite } from "../../lib/invite/schema.ts";
 import { ALL_INVITE_STATUSES } from "../../lib/invite/stage.ts";
-import { SETTINGS_NAV_SECTIONS, settingsPath } from "../../lib/admin/settings.ts";
+import { SETTINGS_SECTIONS, settingsPath } from "../../lib/admin/settings.ts";
 import { CHALLENGE_TABS, CHALLENGES_PATH, challengePath, NEW_CHALLENGE_PATH } from "../../lib/challenges/catalog.ts";
 import { loadConfig } from "../../lib/config.ts";
 import { reviewIdFor } from "../../lib/review/identity.ts";
@@ -24,7 +24,7 @@ const ADMIN_STATIC: readonly SpeedTarget[] = [
   { label: "Submissions", path: "/r/submissions" },
   { label: "Assessments", path: CHALLENGES_PATH },
   { label: "New assessment", path: NEW_CHALLENGE_PATH },
-  ...SETTINGS_NAV_SECTIONS.map((section) => ({ label: `Settings: ${section.label}`, path: section.href })),
+  ...SETTINGS_SECTIONS.map((section) => ({ label: `Settings: ${section.label}`, path: section.href })),
   { label: "Settings: Emails › invitation", path: `${settingsPath("emails")}/invitation` },
 ];
 

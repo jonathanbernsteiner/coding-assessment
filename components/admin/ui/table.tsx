@@ -5,8 +5,6 @@ import { SortDownIcon, SortIcon, SortUpIcon } from "./icons.tsx";
 import { nextSort, type SortState, type SortValue, sortRows } from "./table-sort.ts";
 import { TableWrap } from "./table-wrap.tsx";
 
-export { TableFooter, type TableFooterProps } from "./table-footer.tsx";
-
 export interface TableColumn {
   readonly id: string;
   readonly header: string;
@@ -34,8 +32,6 @@ interface TableProps {
   readonly initialSort?: SortState;
   /** Shown instead of the table when there are no rows (an EmptyState). */
   readonly empty?: ReactNode;
-  /** The 48 px bar under the rows: a `TableFooter` with "Showing a–b of n" and the pages. */
-  readonly footer?: ReactNode;
 }
 
 const cellClass = (column: TableColumn) => [column.align === "end" && "ui-cell--end", column.font === "mono" && "ui-cell--mono"].filter(Boolean).join(" ") || undefined;
@@ -66,12 +62,12 @@ function HeaderCell({ column, sort, onSort }: HeaderCellProps) {
   );
 }
 
-/** An edge-to-edge table: an uppercase header on the subtle fill, 37 px rows, sortable columns, a footer with the pages. */
-export function Table({ label, columns, rows, initialSort, empty, footer }: TableProps) {
+/** An edge-to-edge table: an uppercase header on the subtle fill, 37 px rows, sortable columns. */
+export function Table({ label, columns, rows, initialSort, empty }: TableProps) {
   const [sort, setSort] = useState<SortState | null>(initialSort ?? null);
   if (rows.length === 0 && empty !== undefined) return <>{empty}</>;
   return (
-    <TableWrap footer={footer}>
+    <TableWrap>
       <table className="ui-table" aria-label={label}>
         <thead>
           <tr>

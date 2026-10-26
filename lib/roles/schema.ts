@@ -40,7 +40,6 @@ const seedShape = {
 
 /** The seed: one entry of challenges/roles.json. */
 export const roleSeedSchema = z.preprocess(withLocations, z.object(seedShape).strict());
-export type RoleSeed = Readonly<z.infer<typeof roleSeedSchema>>;
 
 /** The stored record: the seed plus whether it still takes candidates, when it was made and saved, and its version. */
 export const roleSchema = z.preprocess(

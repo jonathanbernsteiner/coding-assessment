@@ -12,14 +12,6 @@ export const ChallengeIcon = () => (
   </Icon>
 );
 
-/** Role: a briefcase. */
-export const RoleIcon = () => (
-  <Icon className={ICON_CLASS}>
-    <path d="M16 20V4a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16" />
-    <rect width="20" height="14" x="2" y="6" rx="2" />
-  </Icon>
-);
-
 /** Status: a dot in a circle. */
 export const StatusIcon = () => (
   <Icon className={ICON_CLASS}>
@@ -62,10 +54,3 @@ export const ReviewerIcon = () => (
   </Icon>
 );
 
-/** Remove a filter: a cross. */
-export const XIcon = () => (
-  <Icon className={ICON_CLASS}>
-    <path d="M18 6 6 18" />
-    <path d="m6 6 12 12" />
-  </Icon>
-);

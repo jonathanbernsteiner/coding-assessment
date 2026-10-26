@@ -12,8 +12,3 @@ export function toggleFilter(selection: FilterSelection, groupId: string, value:
 export function activeFilterCount(selection: FilterSelection): number {
   return Object.values(selection).reduce((total, values) => total + values.length, 0);
 }
-
-/** True when the row's value for each group is ticked, or nothing in that group is. */
-export function matchesFilters(selection: FilterSelection, values: Readonly<Record<string, string>>): boolean {
-  return Object.entries(selection).every(([groupId, ticked]) => ticked.length === 0 || ticked.includes(values[groupId] ?? ""));
-}

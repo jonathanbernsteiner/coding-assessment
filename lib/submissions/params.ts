@@ -34,7 +34,6 @@ export const FLAGS = ["deadline_24h", "stale_5d"] as const;
 export type Flag = (typeof FLAGS)[number];
 
 export const FILTER_GROUPS = ["challenge", "role", "status", "decision", "reviewer"] as const;
-export type FilterGroupId = (typeof FILTER_GROUPS)[number];
 
 export interface SubmissionsQuery {
   /** Part of a name or email. */
@@ -74,12 +73,6 @@ export const submissionsHref = (query: SubmissionsQuery): string => hrefWith(SUB
 
 /** The CSV of what the table shows, every page of it: the same search, filters and sort, no page. */
 export const submissionsExportHref = (query: SubmissionsQuery): string => hrefWith(SUBMISSIONS_EXPORT_PATH, changedParams({ ...query, page: DEFAULT_QUERY.page }));
-
-/** A header's link: the other direction when it already sorts, else its first direction; back to page 1. */
-export function sortHref(query: SubmissionsQuery, column: SortColumn): string {
-  const dir = query.sort === column ? (query.dir === "asc" ? "desc" : "asc") : FIRST_DIRECTION[column];
-  return submissionsHref({ ...query, sort: column, dir, page: 1 });
-}
 
 /**
  * The review page's link from a row: it carries the list it came from (search, filters, sort,

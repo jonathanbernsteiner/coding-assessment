@@ -75,7 +75,6 @@ const questionSchema = z
 export const questionSnapshotSchema = z
   .array(z.object({ text: z.string().min(1), answerSeconds: z.number().int().positive() }).strict())
   .max(MAX_QUESTIONS);
-export type QuestionSnapshot = z.infer<typeof questionSnapshotSchema>;
 
 const questionsSchema = z.array(questionSchema, CHALLENGE_FORM_MESSAGES.questionCount).min(1, CHALLENGE_FORM_MESSAGES.questionCount).max(MAX_CONFIGURED_QUESTIONS, CHALLENGE_FORM_MESSAGES.questionCount);
 
@@ -101,11 +100,9 @@ export const challengeSettingsSchema = z
     questions: questionsSchema,
   })
   .strict();
-export type ChallengeSettings = Readonly<z.infer<typeof challengeSettingsSchema>>;
 
 /** Where a challenge's workspace image stands: queued for the snapshot job, being built, built, or failed (Retry queues it again). */
 export const SNAPSHOT_STATES = ["pending", "building", "ready", "failed"] as const;
-export type SnapshotState = (typeof SNAPSHOT_STATES)[number];
 const MAX_SNAPSHOT_ERROR_LENGTH = 500;
 
 /** The zip a challenge was uploaded with, in the artifact store; `root` is the folder prefix every path loses ("" or "my-challenge/"). */
