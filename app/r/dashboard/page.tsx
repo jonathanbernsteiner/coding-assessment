@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { InviteButton } from "../../../components/admin/invite/invite-button.tsx";
 import { RecentSubmissions } from "../../../components/admin/dashboard/recent-submissions.tsx";
+import { Shortcuts } from "../../../components/admin/dashboard/shortcuts.tsx";
 import { PageTop } from "../../../components/admin/page-top.tsx";
 import { DASHBOARD_TEXT } from "../../../components/admin/texts.ts";
 import { DASHBOARD_PATH, dashboardOf } from "../../../lib/admin/dashboard.ts";
@@ -35,7 +36,10 @@ export default async function DashboardPage() {
           <p className="dash-date">{dateLineOf(now)}</p>
           <h1>{greetingOf(now, firstName)}</h1>
         </header>
-        <p className="dash-lead">{DASHBOARD_TEXT.lead}</p>
+        <div className="dash-intro">
+          <p className="dash-lead">{DASHBOARD_TEXT.lead}</p>
+          <Shortcuts {...inviteSetup} />
+        </div>
         <RecentSubmissions rows={recent} reviewPending={reviewPending} />
       </div>
     </div>
