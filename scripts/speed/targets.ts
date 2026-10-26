@@ -25,7 +25,6 @@ const ADMIN_STATIC: readonly SpeedTarget[] = [
   { label: "Settings: Team", path: "/r/settings/team" },
   { label: "Settings: Organisation", path: "/r/settings/organisation" },
   { label: "Settings: Email", path: "/r/settings/email" },
-  { label: "Settings: Notifications", path: "/r/settings/notifications" },
   { label: "Settings: Retention", path: "/r/settings/retention" },
   { label: "Settings: Challenges", path: "/r/settings/challenges" },
 ];

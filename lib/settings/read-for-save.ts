@@ -1,5 +1,5 @@
 /**
- * The read before a partial save (one email template, the Slack webhook): a save builds the new
+ * The read before a partial save (one email template, the sender): a save builds the new
  * document from the stored one, so it must never build on defaults that stand in for what could not
  * be read. Pages and senders read leniently; saves read through here.
  */

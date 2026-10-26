@@ -1,7 +1,6 @@
 import type { Challenge } from "../challenges/schema.ts";
 import type { ChallengeCatalog } from "../challenges/store.ts";
 import type { AiPromptsRepository } from "../ai-prompts/repository.ts";
-import type { TeamTrigger } from "../notifications/events.ts";
 import type { ArtifactStore } from "../storage/artifact-store.ts";
 import type { InviteRepository } from "../storage/invite-repository.ts";
 import type { MediaStore } from "../storage/media-store.ts";
@@ -21,6 +20,4 @@ export interface Deps {
   readonly now: () => Date;
   /** The assessment clock of a challenge (its own limit, or the shorter one env sets). */
   readonly timeLimitMsOf: (challenge: Pick<Challenge, "timeLimitMinutes">) => number;
-  /** Told once when an invite is saved as submitted or its walkthrough as done (team notifications). Never throws. */
-  readonly notify?: (trigger: TeamTrigger) => void;
 }

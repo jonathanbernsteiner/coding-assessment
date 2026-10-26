@@ -16,7 +16,6 @@ export default async function OrganisationSettingsPage() {
   return (
     <>
       <h1 className="dx-settings-title">{TEXT.title}</h1>
-      <p className="settings-intro">{TEXT.intro}</p>
       {/* Defaults stand in for what could not be read: the page says so instead of passing them off as saved. */}
       {isIntact ? null : <p className="settings-failed" role="alert">{SETTINGS_TEXT.unreadable}</p>}
       <OrganisationForm saved={organisation} canEdit={canEdit} />

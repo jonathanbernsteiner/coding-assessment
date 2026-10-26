@@ -6,7 +6,6 @@ import { inviteTokenSchema } from "../invite/schema.ts";
 import type { Deps } from "../services/deps.ts";
 import { syncInvite } from "../services/sync.ts";
 import { createSandboxGateway } from "../workspace-gateway.ts";
-import { notifyTeamAfterResponse } from "./notification-trigger.ts";
 import { requestStores } from "./request-stores.ts";
 
 export interface AppContext {
@@ -23,7 +22,6 @@ export function appContext(): AppContext {
     workspaces: createSandboxGateway({ snapshotIds: config.snapshotIds, starter: createStarterSource(stores.artifacts) }),
     now: () => new Date(),
     timeLimitMsOf: timeLimitsWith(config.clocks),
-    notify: notifyTeamAfterResponse,
   };
   return { config, deps };
 }

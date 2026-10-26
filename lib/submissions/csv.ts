@@ -1,6 +1,11 @@
+/**
+ * The Submissions table as CSV ("…" › Export CSV): one line per row the filters let through, in the
+ * table's order, without grades. Pure.
+ */
 import { DECISION_LABELS } from "../decisions/texts.ts";
 import type { SubmissionListRow } from "./row.ts";
 
+/** Every time column says its zone. */
 export const CSV_COLUMNS = ["Name", "Email", "Role", "Assessment", "Source", "Status", "Invited (UTC)", "Deadline (UTC)", "Submitted (UTC)", "Session minutes", "Decision", "Reviewers", "Review link"] as const;
 
 const MINUTE_MS = 60_000;
@@ -18,7 +23,8 @@ export function csvCell(value: string): string {
 }
 
 /** The status as the chip says it, with the detail word after it: "Review pending (video missing)". */
-const statusOf = (row: SubmissionListRow) => (row.status.detail === null ? row.status.label : `${row.status.label} (${row.status.detail})`);
+/** What the chip says, as on the page. */
+const statusOf = (row: SubmissionListRow) => row.status.label;
 
 function lineOf(row: SubmissionListRow, origin: string): readonly string[] {
   return [

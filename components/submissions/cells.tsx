@@ -27,7 +27,7 @@ export function CandidateCell({ row, href, onOpenDetails }: CandidateCellProps) 
         )}
         <span className="submissions-sub">{row.email}</span>
         {/* A phone has no Status column: the chip sits under the email there. */}
-        <StatusChipView view={row.status} className="submissions-status-inline" detail="under" />
+        <StatusChipView view={row.status} className="submissions-status-inline" />
       </div>
     </td>
   );

@@ -1,10 +1,10 @@
+/** A destructive job or a save reads the stored settings strictly; a read it cannot trust stops it before it deletes or overwrites anything. */
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import type { Invite } from "../lib/invite/schema.ts";
 import { saveSender, saveTemplate } from "../lib/mail/email-settings.ts";
-import { notificationFormSchema, readNotificationSettingsForSave, saveNotificationSettings, withForm } from "../lib/notifications/settings.ts";
 import { SettingsInputError } from "../lib/settings/errors.ts";
 import { SETTINGS_READ_MESSAGES } from "../lib/settings/texts.ts";
 import { bootWorkspace, recordWalkthroughEvent, storeRecordingChunk, submitAssessment } from "../lib/services/index.ts";
@@ -102,19 +102,5 @@ describe("a partial settings save builds only on what it could read", () => {
     const settings = createJsonFileSettingsRepository(dir);
     await saveTemplate(settings, "invitation", INVITATION);
     expect((await saveSender(settings, { senderName: "Coding Assessment Hiring" })).templates.invitation).toMatchObject(INVITATION);
-  });
-
-  it("refuses a notifications save that would drop the webhook it could not read", async () => {
-    dir = await mkdtemp(join(tmpdir(), "strict-notifications-"));
-    const settings = createJsonFileSettingsRepository(dir);
-    const stored = { events: { submitted: true, walkthroughDone: false }, recipients: ["ada@example.org"], slack: { sealed: "sealed-webhook", hint: "…XYZ1" }, extra: "from a newer version" };
-    expect(await readNotificationSettingsForSave(settings)).toMatchObject({ slack: null });
-    await settings.write("notifications", { ...stored, recipients: "ada@example.org" });
-    await expect(readNotificationSettingsForSave(settings)).rejects.toMatchObject(REFUSED);
-    await expect(readNotificationSettingsForSave(unreadable(settings, "notifications"))).rejects.toMatchObject(REFUSED);
-    await settings.write("notifications", stored);
-    const form = notificationFormSchema.parse({ submitted: false, walkthroughDone: true, recipients: [], slackWebhook: "" });
-    const saved = await saveNotificationSettings(settings, withForm(await readNotificationSettingsForSave(settings), form, [], null));
-    expect(saved.slack).toEqual(stored.slack);
   });
 });
