@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 import { AssessmentHeader } from "../../../../components/assessment-header.tsx";
 import { SmallScreenNote } from "../../../../components/small-screen-note.tsx";
+import { DoneScreen } from "../../../../components/walkthrough/done-screen.tsx";
 import { RecordRoom } from "../../../../components/walkthrough/record-room.tsx";
 import { donePath } from "../../../../lib/assessment.ts";
 import { challengeSetup } from "../../../../lib/challenges/clocks.ts";
@@ -42,12 +43,19 @@ export default async function RecordPage({ params }: RecordPageProps) {
       </div>
     );
   }
-  const files = await loadSubmittedFiles(deps, invite);
+  const [files, organisation] = await Promise.all([loadSubmittedFiles(deps, invite), currentOrganisation()]);
+  const finishedView = (
+    <>
+      <AssessmentHeader title={challenge.title} company={organisation.companyName} deadlineIso={invite.deadline} timeLimitMs={timeLimitMs} />
+      <DoneScreen token={invite.token} challengeTitle={challenge.title} contact={organisation.contactEmail} />
+    </>
+  );
 
   return (
     <div className="walkthrough-page">
       <SmallScreenNote />
       <RecordRoom
+        finishedView={finishedView}
         token={invite.token}
         files={files}
         initialProgress={progressOf(walkthrough)}

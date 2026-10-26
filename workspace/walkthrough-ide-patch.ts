@@ -1,14 +1,3 @@
-/**
- * The walkthrough IDE is the workspace's OpenVSCode embedded in the record page. Two edits make
- * that work, applied in the IDE's own sandbox only (never in the workspace image):
- * - the connection token cookie becomes SameSite=None; Secure; Partitioned, because a SameSite=Lax
- *   cookie is not sent to an iframe on another site, and VS Code then answers 403 after its redirect;
- * - the workbench opens the challenge's README (as source; VS Code's preview button renders it) and
- *   a terminal on first load (`defaultLayout`) and skips the welcome tab, on top of the image's own
- *   default settings (vscode-defaults.ts).
- * Each edit is found by an anchor that must match an exact number of times, so a new
- * OPENVSCODE_VERSION that moved the code fails the start instead of embedding a broken editor.
- */
 import type { Challenge } from "../lib/challenges/schema.ts";
 import { OPENVSCODE_DIR, repoDirOf } from "./config.ts";
 
@@ -22,11 +11,17 @@ export interface SourcePatch {
   readonly count: number;
 }
 
-/** Settings the walkthrough IDE adds to the image's defaults: no welcome tab, no trust question. */
+const HIDDEN_FOLDERS = ["**/.git", "**/.svn", "**/.hg", "**/CVS", "**/.DS_Store", "**/Thumbs.db", "**/.venv", "**/__pycache__", "**/.pytest_cache", "**/.ruff_cache", "**/.mypy_cache"] as const;
+
+/** Settings the walkthrough IDE adds to the image's defaults: no welcome tab, no trust question, no virtualenv in the tree. */
 export const IDE_DEFAULT_SETTINGS = {
   "workbench.startupEditor": "none",
   "security.workspace.trust.enabled": false,
+  "files.exclude": Object.fromEntries(HIDDEN_FOLDERS.map((pattern) => [pattern, true])),
 } as const;
+
+/** VS Code's Markdown preview editor: a .md README opens rendered. */
+const MARKDOWN_PREVIEW = "vscode.markdown.preview.editor";
 
 const SERVER_JS = `${OPENVSCODE_DIR}/out/server-main.js`;
 const WORKBENCH_JS = `${OPENVSCODE_DIR}/out/vs/code/browser/workbench/workbench.js`;
@@ -35,21 +30,23 @@ const COOKIE_COUNT = 2;
 
 const defaultLayoutJs = (firstFile: string) =>
   `{editors:[{uri:{scheme:"vscode-remote",authority:window.location.host,path:${JSON.stringify(firstFile)}},` +
-  `openOnlyIfExists:true}],` +
+  `openOnlyIfExists:true${firstFile.toLowerCase().endsWith(".md") ? `,openWith:${JSON.stringify(MARKDOWN_PREVIEW)}` : ""}}],` +
   `views:[{id:"workbench.explorer.fileView"},{id:"terminal"}]}`;
 
 const settingsEntries = JSON.stringify(IDE_DEFAULT_SETTINGS).slice(1, -1);
+
+const COOKIE_PATCH: SourcePatch = {
+  file: SERVER_JS,
+  anchor: String.raw`sameSite:"lax",maxAge:3600\*24\*7`,
+  replacement: `sameSite:"none",secure:!0,partitioned:!0,maxAge:3600*24*7`,
+  count: COOKIE_COUNT,
+};
 
 /** The edits for one challenge: its repo folder and README decide which file opens first. */
 export function idePatches(challenge: Pick<Challenge, "id" | "readme">): readonly SourcePatch[] {
   const firstFile = `${repoDirOf(challenge.id)}/${challenge.readme}`;
   return [
-    {
-      file: SERVER_JS,
-      anchor: String.raw`sameSite:"lax",maxAge:3600\*24\*7`,
-      replacement: `sameSite:"none",secure:!0,partitioned:!0,maxAge:3600*24*7`,
-      count: COOKIE_COUNT,
-    },
+    COOKIE_PATCH,
     {
       // The image's patch (vscode-defaults.ts) left `{...JSON.parse(x),configurationDefaults:{…}` here.
       // The IDE's settings go after the image's, so they win (its "readme" start becomes "none").
@@ -85,12 +82,22 @@ results.forEach((result) => fs.writeFileSync(result.file, result.text));
 
 const PATCH_FILE = "/tmp/walkthrough-ide-patch.cjs";
 
-/** Shell script that applies the challenge's idePatches inside the sandbox. */
-export function idePatchScript(challenge: Pick<Challenge, "id" | "readme">): string {
+/** Shell script that applies these patches inside the sandbox. */
+function patchScript(patches: readonly SourcePatch[]): string {
   return `
 cat > ${PATCH_FILE} <<'JS'
 ${PATCH_JS}
 JS
-${OPENVSCODE_DIR}/node ${PATCH_FILE} '${JSON.stringify(idePatches(challenge)).replaceAll("'", "'\\''")}'
+${OPENVSCODE_DIR}/node ${PATCH_FILE} '${JSON.stringify(patches).replaceAll("'", "'\\''")}'
 `;
+}
+
+/** Shell script that applies the challenge's idePatches inside the sandbox. */
+export function idePatchScript(challenge: Pick<Challenge, "id" | "readme">): string {
+  return patchScript(idePatches(challenge));
+}
+
+/** The workspace's editor, at boot before it starts: only the cookie, so it opens inside /c/<token>/editor. */
+export function embedPatchScript(): string {
+  return patchScript([COOKIE_PATCH]);
 }

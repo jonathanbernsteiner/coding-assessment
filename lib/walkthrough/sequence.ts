@@ -71,18 +71,30 @@ function initialClocks(nextIndex: number, timing: SequenceTiming): readonly Ques
   );
 }
 
-/** Shows a question: read first if its answer never started, else straight back to answering. */
-function enter(index: number, atMs: number, base: Pick<Visit, "clocks" | "firstIndex">): Step {
-  const visit: Visit = { index, shownAtMs: atMs, clocks: base.clocks, firstIndex: base.firstIndex };
+/**
+ * Shows a question: read first if its answer never started, else straight back to answering.
+ * `readUsedMs` is read time already spent before it showed (the first question's reading ran while
+ * the share modal waited): the reading ends that much sooner.
+ */
+function enter(index: number, atMs: number, base: Pick<Visit, "clocks" | "firstIndex">, readUsedMs: number = 0): Step {
+  const visit: Visit = { index, shownAtMs: atMs - readUsedMs, clocks: base.clocks, firstIndex: base.firstIndex };
   const shown: RunEvent = { type: "question_shown", index, atMs };
   if (!clockOf(base.clocks, index).isAnswerStarted) return { run: { stage: "reading", ...visit }, events: [shown] };
   return { run: { stage: "answering", ...visit, answerStartedAtMs: atMs }, events: [shown, { type: "answer_started", index, atMs }] };
 }
 
-/** Starts (or resumes) at the first unanswered question. Past the last one there is nothing to ask. */
-export function startRun(nextIndex: number, nowMs: number, timing: SequenceTiming): Step {
+/**
+ * Starts (or resumes) at the first unanswered question. Past the last one there is nothing to ask.
+ * `readUsedMs`: the first question's reading that already ran while the screen was not shared yet; used up, it starts answering.
+ */
+export function startRun(nextIndex: number, nowMs: number, timing: SequenceTiming, readUsedMs: number = 0): Step {
   if (nextIndex >= questionCountOf(timing)) return { run: FINISHED, events: [] };
-  return enter(nextIndex, nowMs, { clocks: initialClocks(nextIndex, timing), firstIndex: nextIndex });
+  const base = { clocks: initialClocks(nextIndex, timing), firstIndex: nextIndex };
+  const usedMs = Math.min(Math.max(0, readUsedMs), timing.readMs);
+  const shown = enter(nextIndex, nowMs, base, usedMs);
+  if (usedMs < timing.readMs || shown.run.stage !== "reading") return shown;
+  const answering = startAnswer(shown.run, nowMs);
+  return { run: answering.run, events: [...shown.events, ...answering.events] };
 }
 
 function startAnswer(run: Reading, atMs: number): Step {
@@ -141,7 +153,7 @@ function actOnScreen(run: Run, nowMs: number, timing: SequenceTiming, act: (curr
   return acted === null ? caughtUp : { run: acted.run, events: [...caughtUp.events, ...acted.events] };
 }
 
-/** "Next ›" (or "Finish walkthrough" on the last question): ends the answer now. Does nothing while reading. */
+/** "Next ›" (or "Finish recording" on the last question): ends the answer now. Does nothing while reading. */
 export function moveOn(run: Run, nowMs: number, timing: SequenceTiming): Step {
   return actOnScreen(run, nowMs, timing, (current) => (current.stage === "answering" ? goTo(current, nowMs, "next", current.index + 1) : null));
 }

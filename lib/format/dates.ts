@@ -20,3 +20,9 @@ export const formatDateTime = (at: Instant): string => `${formatDate(at)}, ${for
 
 /** "Oct 25, 2026 at 1:45 PM PT": inside a sentence, the way the deadline reads ("Submitted …", "went out …"). */
 export const formatDateAtTime = (at: Instant): string => `${formatDate(at)} at ${formatTime(at)} ${ZONE_LABEL}`;
+
+const zoneFormatter = new Intl.DateTimeFormat("en-US", { timeZone: DEADLINE_TIME_ZONE, timeZoneName: "short" });
+/** "PDT" or "PST" for that moment. */
+const zoneAt = (at: Instant): string => zoneFormatter.formatToParts(dateOf(at)).find((part) => part.type === "timeZoneName")?.value ?? ZONE_LABEL;
+
+export const formatSubmittedAt = (at: Instant): string => `${formatDate(at)} at ${formatTime(at)} ${zoneAt(at)}`;

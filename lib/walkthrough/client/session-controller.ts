@@ -37,9 +37,13 @@ export interface SessionDeps {
   readonly now: () => number;
 }
 
+export interface StartOptions {
+  readonly readUsedMs: number;
+}
+
 export interface SessionController {
   /** Opens a take and starts recording at the first unanswered question. */
-  start(streams: TakeStreams): Promise<void>;
+  start(streams: TakeStreams, options?: StartOptions): Promise<void>;
   /** Applies due read and answer timers. Call a few times a second while recording. */
   tick(): void;
   /** "Next ›", or "Finish walkthrough" on the last question. Flushes the recorders first. */
@@ -110,7 +114,7 @@ class BrowserSessionController implements SessionController {
     });
   }
 
-  async start(streams: TakeStreams): Promise<void> {
+  async start(streams: TakeStreams, options: StartOptions = { readUsedMs: 0 }): Promise<void> {
     if (this.#stage !== "idle" && this.#stage !== "interrupted") return;
     this.#moveTo("starting");
     const mimeTypes = this.#deps.mimeTypes();
@@ -120,7 +124,7 @@ class BrowserSessionController implements SessionController {
       // Screen sharing may have stopped while the take opened.
       if (!this.#isStage("starting")) return;
       if (progress.nextIndex >= questionCountOf(this.#timing)) return this.#finish();
-      this.#record(streams, mimeTypes, progress);
+      this.#record(streams, mimeTypes, progress, options.readUsedMs);
     } catch (error: unknown) {
       this.#fail(failureText(error));
     }
@@ -236,7 +240,7 @@ class BrowserSessionController implements SessionController {
     if (step.run.stage === "finished") void this.#finish();
   }
 
-  #record(streams: TakeStreams, mimeTypes: MimeTypes, progress: WalkthroughProgress): void {
+  #record(streams: TakeStreams, mimeTypes: MimeTypes, progress: WalkthroughProgress, readUsedMs: number): void {
     const take = progress.take;
     if (take === null) throw new Error("The server opened no take");
     this.#take = take;
@@ -247,7 +251,7 @@ class BrowserSessionController implements SessionController {
       () => this.#fail(MEDIA_MESSAGES.recorderFailed),
     );
     this.#moveTo("recording");
-    this.#apply(startRun(progress.nextIndex, 0, this.#timing));
+    this.#apply(startRun(progress.nextIndex, 0, this.#timing, readUsedMs));
   }
 }
 
