@@ -1,11 +1,15 @@
+/*
+ * The admin pages in the app's look: the topbar with crumbs, section label rows, list and detail cards,
+ * count and entity chips, settings rows, the right context panel. colours come from app/tokens.css (the new
+ * names have fallbacks until the tokens land).
+ */
 :root {
   --dx-subtle: var(--color-surface-subtle, #fbfaf9);
-  --dx-secondary: var(--color-text-secondary, #6d7478);
+  --dx-secondary: var(--color-text-secondary, #7f766b);
   --dx-card-border: var(--color-border-card, #d8dbdb);
   --dx-topbar-height: var(--topbar-height, 48px);
   --dx-radius-surface: 2px;
   --dx-radius-control: 4px;
-  --dx-panel-width: 300px;
 }
 
 /* A page is a column: the topbar, then its body. It takes the shell's padding back so the topbar runs edge to edge. */
@@ -14,6 +18,7 @@
 .dx-body--text { padding: 32px; }
 .dx-body--flush { padding: 0; gap: 0; }
 
+/* Topbar: 48 px, crumbs left, actions right. */
 .dx-topbar {
   display: flex; align-items: center; justify-content: flex-start; gap: 12px; height: var(--dx-topbar-height); flex: none;
   padding: 0 16px; border-bottom: 1px solid var(--color-border); background: var(--color-surface);
@@ -43,17 +48,10 @@
 /* Ghost icon button, 32 px */
 .dx-icon-button {
   display: inline-grid; place-items: center; width: 32px; height: 32px; border: 0; border-radius: var(--dx-radius-control);
-  background: none; color: #52585d; cursor: pointer; text-decoration: none;
+  background: none; color: #57606a; cursor: pointer; text-decoration: none;
 }
 .dx-icon-button:hover, .dx-icon-button[aria-pressed="true"] { background: var(--dx-subtle); color: var(--color-text); }
 .dx-icon-button:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 1px; }
-
-/* Entity chip: white, a thin ring, 12 px 500 */
-.dx-entity {
-  display: inline-flex; align-items: center; gap: 4px; height: 20px; padding: 0 6px; border-radius: var(--dx-radius-control);
-  background: var(--color-surface); box-shadow: inset 0 0 0 1px var(--dx-card-border); color: #52585d; font-size: 12px; font-weight: 500; line-height: 16px; white-space: nowrap;
-}
-.dx-entity .ui-icon { width: 12px; height: 12px; }
 
 /* Count pill: mono 12 px on the muted fill */
 .dx-count {
@@ -109,6 +107,7 @@
 /* Settings rows: label and hint left, the control right */
 .dx-settings-title { font-family: var(--font-sans); font-size: 24px; line-height: 32px; font-weight: 600; }
 .dx-settings-heading { font-family: var(--font-sans); font-size: 14px; line-height: 20px; font-weight: 600; padding: 24px 0 0; }
+/* Settings rows: the card is 0.5 px #d0d7de with 2 px corners */
 .dx-settings-card { background: var(--color-surface); border: 0.5px solid var(--dx-card-border); border-radius: var(--dx-radius-surface); max-width: 672px; }
 .dx-settings-card--wide { max-width: none; }
 .dx-settings-rows { margin: 0; display: grid; }
@@ -116,7 +115,7 @@
 .dx-row:last-child { border-bottom: 0; }
 .dx-row dt, .dx-row-label { display: grid; gap: 2px; min-width: 0; }
 .dx-row-name { font-size: 14px; line-height: 21px; font-weight: 500; color: var(--dx-secondary); }
-.dx-row-hint { font-size: 12px; line-height: 18px; color: var(--color-text-subtle, #a4adaf); }
+.dx-row-hint { font-size: 12px; line-height: 18px; color: var(--color-text-subtle, #b5bcbe); }
 .dx-row dd, .dx-row-control { margin: 0; display: flex; align-items: center; justify-content: flex-end; gap: 8px; flex: none; font-size: 14px; line-height: 20px; }
 .dx-row-control .ui-input { height: 40px; width: 208px; border-radius: var(--dx-radius-surface); box-shadow: none; }
 .dx-row-control .ui-input--short { width: 72px; text-align: right; font-variant-numeric: tabular-nums; }
@@ -124,29 +123,12 @@
 .dx-row-unit { color: var(--color-text-muted); font-size: 14px; }
 .dx-row--stack { flex-direction: column; align-items: stretch; gap: 12px; }
 .dx-row--stack .dx-row-control { justify-content: flex-start; }
-.dx-row-note { padding: 12px 24px; color: var(--color-text-muted); font-size: 12px; line-height: 18px; border-top: 1px solid var(--color-border-soft); }
 .dx-settings-actions { display: flex; justify-content: flex-end; align-items: center; gap: 12px; max-width: 672px; }
-
-/* Detail layout with the right context panel */
-.dx-detail { display: grid; grid-template-columns: minmax(0, 1fr) var(--dx-panel-width); flex: 1; min-height: 0; }
-.dx-detail[data-panel="closed"] { grid-template-columns: minmax(0, 1fr); }
-.dx-detail[data-panel="closed"] .dx-panel { display: none; }
-/* The panel sticks to the viewport and scrolls on its own; the page scrolls the body beside it. A classic scrollbar keeps its gutter, so nothing shifts. */
-.dx-panel {
-  border-left: 1px solid var(--color-border); background: var(--color-surface); min-width: 0; display: flex; flex-direction: column;
-  position: sticky; top: 0; align-self: start; max-height: 100vh; overflow-y: auto; overscroll-behavior: contain; scrollbar-gutter: stable;
-}
-.dx-panel-body { flex: none; }
-.dx-panel-body { display: grid; gap: 16px; padding: 16px; align-content: start; font-size: 14px; line-height: 20px; }
-.dx-panel-section { display: grid; gap: 8px; }
-.dx-panel-section h3 { font-family: var(--font-sans); font-size: 11px; line-height: 16px; font-weight: 500; color: var(--color-text-muted); text-transform: uppercase; letter-spacing: 0.6px; }
 
 @media (max-width: 900px) {
   .dx-page { margin: 0; }
   /* A menu never runs past a phone's edge. */
   .ui-menu-list { max-width: calc(100vw - 16px); }
-  .dx-detail, .dx-detail[data-panel="closed"] { grid-template-columns: minmax(0, 1fr); }
-  .dx-panel { border-left: 0; border-top: 1px solid var(--color-border); position: static; max-height: none; overflow: visible; }
   .dx-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .dx-stat:nth-child(3n) { border-right: 1px solid var(--color-border); }
   .dx-stat:nth-child(2n) { border-right: 0; }

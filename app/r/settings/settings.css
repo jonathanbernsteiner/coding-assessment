@@ -1,6 +1,6 @@
 /*
- * Settings (/r/settings), the look on Production before Oct 25: the settings column beside the app
- * sidebar, the section next to it at the left (not centred far from the column: layout sweep), 704 px
+ * Settings (/r/settings): the settings column beside the app
+ * sidebar, the section next to it at the left, 704 px
  * for the text pages, 1040 px for Individual (two cards) and Team (a table).
  */
 .settings-layout { display: grid; grid-template-columns: 224px minmax(0, 1fr); flex: 1; min-height: 0; }
@@ -14,9 +14,8 @@
 .settings-title-row > .ui-button { flex: none; margin-top: 4px; }
 .settings-content .dx-settings-heading { padding: 24px 0 16px; }
 .settings-content .dx-settings-card { max-width: none; }
-.settings-value { font-size: 14px; }
 
-/* The settings column: a group label, 36 px items, the current one filled at medium weight with its width kept (#28) */
+/* The settings column: a group label, 36 px items, the current one filled at medium weight with its width kept */
 .settings-nav { padding: 8px; border-right: 1px solid var(--color-border); background: var(--color-surface-subtle); }
 .settings-nav-label { height: 32px; display: flex; align-items: center; margin: 0; padding: 0 8px; color: var(--color-text-muted); font-size: 12px; line-height: 18px; font-weight: 500; }
 .settings-nav ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }

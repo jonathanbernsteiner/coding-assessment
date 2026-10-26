@@ -1,3 +1,4 @@
+/* Tables, their footer, tabs and the topbar (components/admin/ui), in the app's look. Loaded by ui.css. */
 
 /* Table: edge to edge, no frame; header 38 px on the subtle fill, uppercase 12 px; rows 37 px, hover on the subtle fill */
 .ui-table-wrap { background: var(--color-surface); }
@@ -26,31 +27,18 @@
 .ui-table a:hover { text-decoration: underline; text-underline-offset: 3px; }
 .ui-table .ui-cell--end { text-align: right; }
 .ui-table .ui-cell--mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
-.ui-table .ui-cell--empty { color: var(--color-text-muted); }
 .ui-cell-sub { display: block; font-size: var(--text-xs); line-height: 16px; color: var(--color-text-muted); }
 .ui-sort { display: inline-flex; align-items: center; background: none; border: 0; padding: 0; font: inherit; color: inherit; text-transform: inherit; letter-spacing: inherit; cursor: pointer; border-radius: var(--radius-xs); }
+/*
+ * On every sortable column, 8 px after the label, 14 px; lucide's arrow-up-down in the header's tertiary
+ * grey (black while hovered) until the column sorts, then the up or down arrow in blue.400.
+ */
 :is(.ui-sort, .submissions-sort) { gap: var(--space-2); }
 :is(.ui-sort, .submissions-sort) .ui-icon { width: 14px; height: 14px; color: var(--sort-icon); }
 :is(.ui-sort, .submissions-sort):hover .ui-icon { color: var(--color-text); }
 :is(th[aria-sort="ascending"], th[aria-sort="descending"]) :is(.ui-sort, .submissions-sort) .ui-icon { color: var(--sort-icon-active); }
 
-/* Table footer: 48 px, "Showing a–b of n" 12 px muted left, the page size and 32 px page buttons right */
-.ui-table-footer { display: flex; align-items: center; justify-content: space-between; gap: var(--space-4); min-height: 48px; padding: var(--space-2) var(--space-4); }
-.ui-table-shown { font-size: var(--text-xs); line-height: 18px; color: var(--color-text-muted); }
-.ui-table-pages { display: flex; align-items: center; gap: var(--space-4); font-size: var(--text-xs); color: var(--color-text-muted); }
-.ui-table-pages .ui-select { width: auto; }
-.ui-pagination { display: flex; align-items: center; gap: var(--space-1); }
-.ui-page-button {
-  display: inline-grid; place-items: center; min-width: var(--control-height-sm); height: var(--control-height-sm); padding: 0 6px;
-  border: 1px solid transparent; border-radius: var(--radius-sm); background: none; color: var(--color-text);
-  font: inherit; font-size: var(--text-xs); line-height: 20px; text-decoration: none; cursor: pointer;
-}
-.ui-page-button:hover:not(:disabled) { background: var(--color-surface-subtle); }
-.ui-page-button--current { border-color: var(--color-border); }
-.ui-page-button:disabled { opacity: 0.4; cursor: default; }
-.ui-page-button .ui-icon { color: var(--color-icon); }
-.ui-page-gap { display: inline-grid; place-items: center; min-width: 24px; color: var(--color-text-muted); }
-
+/* Tabs (.ui-tabs, .ui-tab). */
 
 /* Topbar: 48 px, white, 1 px bottom border; breadcrumbs 14 px muted with chevrons, the current one 500; actions right */
 .ui-topbar {
@@ -70,7 +58,6 @@
 @media (max-width: 640px) {
   .ui-topbar { height: auto; min-height: var(--topbar-height); flex-wrap: wrap; padding-block: var(--space-2); }
   .ui-topbar-actions { max-width: 100%; flex-wrap: wrap; }
-  .ui-table-footer { flex-wrap: wrap; }
 }
 
 /* A phone: the tabs lose their icons and sit 12 px apart, so a row of four fits the screen; a longer row wraps instead of scrolling */
