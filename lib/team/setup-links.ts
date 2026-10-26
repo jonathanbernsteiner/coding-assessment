@@ -26,7 +26,7 @@ export interface IssuedLink {
   readonly expiresAt: string;
 }
 
-const setupUrl = (origin: string, token: string): string => `${origin}${SETUP_PATH}/${token}`;
+export const setupUrl = (origin: string, token: string): string => `${origin}${SETUP_PATH}/${token}`;
 
 /** `lifetimeMs`: SETUP_LINK_HOURS for the links an owner hands out; shorter for one asked for on the login page. */
 export async function issueLink(deps: TeamDeps, member: TeamMember, purpose: LinkPurpose, origin: string, lifetimeMs: number = SETUP_LINK_MS): Promise<IssuedLink> {

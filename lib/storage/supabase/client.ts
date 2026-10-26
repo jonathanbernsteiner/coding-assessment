@@ -3,6 +3,10 @@ import { z } from "zod";
 import { storageFetch } from "./debug-fetch.ts";
 
 /** The private bucket the migration creates (supabase/migrations). */
+/** Postgres hands back timestamptz as `2026-10-23T19:36:00.123+00:00`; the schemas want ISO with Z. */
+export const isoOf = (value: string): string => new Date(value).toISOString();
+export const isoOrNull = (value: string | null): string | null => (value === null ? null : isoOf(value));
+
 export const DEFAULT_BUCKET = "coding-assessment";
 /** Postgres: duplicate key value violates a unique constraint. */
 const UNIQUE_VIOLATION = "23505";

@@ -1,4 +1,4 @@
-/** The "Your runs" table of the Test runs tab (ref 27): one row per test run of the signed-in reviewer. Pure. */
+/** The "Runs you started" table of the Test runs tab: one row per test run of the signed-in reviewer. Pure. */
 import { type BoardStatus, boardStatusOf } from "../admin/status.ts";
 import { candidatePath } from "../assessment.ts";
 import { formatDateTime } from "../format/dates.ts";
@@ -23,9 +23,6 @@ export interface TestRunRow {
   readonly isEnded: boolean;
 }
 
-/** "Oct 23, 2026, 2:02 PM PT" */
-const formatRunDate = (iso: string): string => formatDateTime(iso);
-
 const RUN_DATE_LABELS = { submitted: "Submitted", started: "Started", created: "Created" } as const;
 
 function activityOf(invite: Invite): { readonly at: string; readonly label: string } {
@@ -46,7 +43,7 @@ export function testRunRows(runs: readonly Invite[], records: readonly Transcrip
         version: invite.version,
         name: invite.name,
         status: boardStatusOf(invite, byToken.get(invite.token) ?? null, now),
-        date: formatRunDate(activity.at),
+        date: formatDateTime(activity.at),
         dateLabel: activity.label,
         reportHref: hasStatus(invite, "invited") ? null : `/r/${reviewIdFor(invite.token)}`,
         openHref: invite.withdrawn !== null || hasStatus(invite, "submitted") ? null : candidatePath(invite.token),

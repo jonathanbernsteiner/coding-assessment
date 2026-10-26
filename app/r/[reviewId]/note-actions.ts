@@ -11,12 +11,12 @@ import { NoteError } from "../../../lib/verdicts/rules.ts";
 import { NOTE_MESSAGES } from "../../../lib/verdicts/texts.ts";
 import { noteFormSchema } from "../../../lib/verdicts/schema.ts";
 import { saveNote } from "../../../lib/verdicts/service.ts";
+import { failure } from "../../../lib/server/action-failure.ts";
 
 export type NoteResult = { readonly ok: true; readonly message: string } | { readonly ok: false; readonly message: string };
 
 const NOTE_SAVED = "Note saved.";
 const NOTE_DELETED = "Note deleted.";
-const failure = (message: string) => ({ ok: false, message }) as const;
 
 /** The Feedback panel's note box: the logged in reviewer's own note on this submission. */
 export async function saveNoteAction(rawReviewId: unknown, input: unknown): Promise<NoteResult> {

@@ -4,7 +4,7 @@
  * stay as they are. Logging never fails a save: a lost event is logged, the candidate's work is not.
  */
 import type { Invite } from "../invite/schema.ts";
-import { logError } from "../log.ts";
+import { logError, tokenHint } from "../log.ts";
 import type { EventRepository } from "../storage/event-repository.ts";
 import type { InviteRepository } from "../storage/invite-repository.ts";
 import type { Stores } from "../storage/stores.ts";
@@ -14,16 +14,13 @@ import type { Actor } from "./actor.ts";
 import { eventsBetween, transcribedEvent } from "./derive.ts";
 import type { NewInviteEvent } from "./events.ts";
 
-const TOKEN_HINT_LENGTH = 8;
-const hint = (token: string) => token.slice(0, TOKEN_HINT_LENGTH);
-
 /** Appends, and logs instead of throwing when the history cannot be written. */
 export async function appendQuietly(events: EventRepository, list: readonly NewInviteEvent[]): Promise<void> {
   if (list.length === 0) return;
   try {
     await events.append(list);
   } catch (error: unknown) {
-    logError(`Log history events ${list.map((event) => event.type).join(", ")} of invite ${hint(list[0]?.token ?? "")}`, error);
+    logError(`Log history events ${list.map((event) => event.type).join(", ")} of invite ${tokenHint(list[0]?.token ?? "")}`, error);
   }
 }
 
@@ -50,7 +47,7 @@ export function withInviteHistory(invites: InviteRepository, events: EventReposi
       const stored = await invites.findByToken(token);
       return stored?.version === expectedVersion ? stored : null;
     } catch (error: unknown) {
-      logError(`Read invite ${hint(token)} before logging its save`, error);
+      logError(`Read invite ${tokenHint(token)} before logging its save`, error);
       return null;
     }
   }

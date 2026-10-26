@@ -3,7 +3,7 @@
  * happened, the day's active hours, commits, prompts and edits), the count on each filter chip and the
  * rows a chip shows. Pure.
  */
-import { DEADLINE_TIME_ZONE } from "../invite/deadline.ts";
+import { DEADLINE_TIME_ZONE } from "../format/time-zone.ts";
 import type { ActivityPoint } from "./events.ts";
 import { CAPTURE_KINDS, type CaptureDay, type CaptureEvent, type CaptureFilter, type CaptureKind, HOURS_PER_DAY, MAX_LEVEL } from "./schema.ts";
 

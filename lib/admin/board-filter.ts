@@ -1,5 +1,12 @@
+/**
+ * The role board's search and Filter, applied to the cards. Tick any
+ * number of challenges and statuses; within a group any ticked one matches, across groups all must.
+ * Nothing ticked in a group lets every card through, the withdrawn excepted: they show only while
+ * Withdrawn is ticked (status-filter.ts). Pure.
+ */
 import type { BoardColumn, CandidateCard } from "./board.ts";
 import { type FilterableStatus, matchesStatusFilter, presentStatusOptions } from "./status-filter.ts";
+import { isTicked, matchesNameOrEmail } from "./list-match.ts";
 
 /** Group ids of the Filter popover. */
 const FILTER_GROUP_IDS = { challenge: "challenge", status: "status" } as const;
@@ -14,7 +21,7 @@ export interface FilterOption {
 
 export interface FilterGroup {
   readonly id: string;
-  /** "Assessment" (the owner's word for a challenge), "Status": the small heading over the tick boxes. */
+  /** "Assessment", "Status": the small heading over the tick boxes. */
   readonly label: string;
   readonly options: readonly FilterOption[];
 }
@@ -32,15 +39,9 @@ export function boardFilterOf(search: string, selection: FilterSelection): Board
   return { search, challengeIds: selection[FILTER_GROUP_IDS.challenge] ?? [], statuses: selection[FILTER_GROUP_IDS.status] ?? [] };
 }
 
-const matchesSearch = (card: CandidateCard, search: string) => {
-  const needle = search.trim().toLowerCase();
-  return needle === "" || card.name.toLowerCase().includes(needle) || card.email.toLowerCase().includes(needle);
-};
-
-const isTicked = (ticked: readonly string[], value: string) => ticked.length === 0 || ticked.includes(value);
 
 export function cardMatches(card: CandidateCard, filter: BoardFilter): boolean {
-  return matchesSearch(card, filter.search) && isTicked(filter.challengeIds, card.challengeId) && matchesStatusFilter(card.status, filter.statuses);
+  return matchesNameOrEmail(card, filter.search) && isTicked(filter.challengeIds, card.challengeId) && matchesStatusFilter(card.status, filter.statuses);
 }
 
 /** The same columns with only the matching cards; the column counts follow. */

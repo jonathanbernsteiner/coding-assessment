@@ -4,15 +4,13 @@ import { z } from "zod";
 import { clientAddress, setSessionCookie } from "../../../../lib/server/reviewer-session.ts";
 import { TEAM_MESSAGES } from "../../../../lib/team/errors.ts";
 import { MAX_PASSWORD_LENGTH } from "../../../../lib/team/policy.ts";
-import { qrMatrix, qrPath } from "../../../../lib/team/qr.ts";
+import { type QrView, qrView } from "../../../../lib/team/qr.ts";
 import { groupedKey } from "../../../../lib/team/totp.ts";
 import { beginEnrolment, confirmEnrolment, disableTwoFactor, renewRecoveryCodes } from "../../../../lib/team/two-factor.ts";
-import { type Failure, failure, guardedTeam } from "../guarded.ts";
+import { guardedTeam } from "../guarded.ts";
+import { type Failure, failure } from "../../../../lib/server/action-failure.ts";
 
-/** Four white modules around the code, as the QR standard asks. */
-const QR_QUIET_ZONE = 4;
-
-export type EnrolmentResult = { readonly ok: true; readonly setupKey: string; readonly qr: { readonly size: number; readonly path: string } } | Failure;
+export type EnrolmentResult = { readonly ok: true; readonly setupKey: string; readonly qr: QrView } | Failure;
 export type CodesResult = { readonly ok: true; readonly recoveryCodes: readonly string[] } | Failure;
 export type OffResult = { readonly ok: true } | Failure;
 
@@ -23,8 +21,7 @@ const passwordSchema = z.string().min(1).max(MAX_PASSWORD_LENGTH);
 export async function beginTwoFactorAction(): Promise<EnrolmentResult> {
   return guardedTeam("Begin two-factor", async (deps, actor) => {
     const { secret, uri } = await beginEnrolment(deps, actor);
-    const matrix = qrMatrix(uri);
-    return { ok: true, setupKey: groupedKey(secret), qr: { size: matrix.length + QR_QUIET_ZONE * 2, path: qrPath(matrix, QR_QUIET_ZONE) } } as const;
+    return { ok: true, setupKey: groupedKey(secret), qr: qrView(uri) } as const;
   });
 }
 

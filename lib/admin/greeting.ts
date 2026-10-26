@@ -1,4 +1,4 @@
-import { DEADLINE_TIME_ZONE } from "../invite/deadline.ts";
+import { DEADLINE_TIME_ZONE } from "../format/time-zone.ts";
 
 /** The clock the greeting follows: the app's one time zone (every other time in the app is Pacific). */
 const GREETING_TIME_ZONE = DEADLINE_TIME_ZONE;

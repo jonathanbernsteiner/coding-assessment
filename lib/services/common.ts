@@ -4,7 +4,6 @@ import { logError } from "../log.ts";
 import type { Deps } from "./deps.ts";
 import { InviteNotFoundError } from "./errors.ts";
 
-const TOKEN_HINT_LENGTH = 8;
 
 export type Attempt<T> = { readonly ok: true; readonly value: T } | { readonly ok: false; readonly error: unknown };
 
@@ -17,10 +16,7 @@ export async function attempt<T>(work: () => Promise<T>): Promise<Attempt<T>> {
   }
 }
 
-/** The start of a token, enough to find an invite in the logs without leaking the link. */
-export function tokenHint(token: string): string {
-  return token.slice(0, TOKEN_HINT_LENGTH);
-}
+export { tokenHint } from "../log.ts";
 
 /** The candidate's link works for an invite that was sent and not taken back: not removed, not withdrawn, not merely uploaded. */
 function isLinkLive(invite: Invite): boolean {

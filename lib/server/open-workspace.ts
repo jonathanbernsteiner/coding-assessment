@@ -13,6 +13,7 @@ import { logError } from "../log.ts";
 import { tokenHint } from "../services/common.ts";
 import type { Deps } from "../services/deps.ts";
 import { enterWorkspace, syncInvite } from "../services/index.ts";
+import { escapeHtml } from "../mail/html.ts";
 
 const HTTP_SEE_OTHER = 303;
 const HTTP_FORBIDDEN = 403;
@@ -34,9 +35,6 @@ const STYLE = `body{font-family:system-ui,-apple-system,sans-serif;margin:0;min-
 main{max-width:420px;padding:32px;display:grid;gap:16px;text-align:center}
 button{font:inherit;font-weight:600;padding:10px 18px;border-radius:8px;border:0;background:#111;color:#fff;cursor:pointer}
 a{color:inherit}p{margin:0}h1{margin:0;font-size:1.4rem}`;
-
-const ESCAPES: Readonly<Record<string, string>> = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" };
-const escapeHtml = (text: string) => text.replace(/[&<>"']/gu, (char) => ESCAPES[char] ?? char);
 
 export const redirectTo = (url: string | URL) => new Response(null, { status: HTTP_SEE_OTHER, headers: { location: url.toString(), ...NO_STORE } });
 

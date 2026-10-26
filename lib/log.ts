@@ -4,6 +4,9 @@ export { errorMessage };
 
 /** Characters of a token kept in the log: enough to find the invite, never enough to open the link. */
 const HINT_LENGTH = 8;
+
+/** The start of a token, enough to find an invite in the logs without leaking the link. */
+export const tokenHint = (token: string): string => token.slice(0, HINT_LENGTH);
 const HINT_MARK = "…";
 /** Longest text one log line carries; a huge error body is cut, never scanned whole. */
 const MAX_LOG_CHARS = 8_000;
@@ -16,7 +19,7 @@ const JWT = /\beyJ[\w-]{4,}\.[\w-]{4,}\.[\w-]{4,}/gu;
 /** A candidate's link token (64 hex) or any other long hex secret, as a whole word or path segment. */
 const LONG_HEX = /\b[0-9a-f]{32,}\b/giu;
 
-const hint = (secret: string) => `${secret.slice(0, HINT_LENGTH)}${HINT_MARK}`;
+const hint = (secret: string) => `${tokenHint(secret)}${HINT_MARK}`;
 
 /**
  * The text with what could open a candidate's link or a stored file taken out: URL query strings

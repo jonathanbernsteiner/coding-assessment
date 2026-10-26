@@ -3,8 +3,9 @@
 import { clientAddress, setSessionCookie } from "../../../../lib/server/reviewer-session.ts";
 import { changePasswordFormSchema, firstIssue, profileFormSchema } from "../../../../lib/team/forms.ts";
 import { changePassword, updateProfile } from "../../../../lib/team/profile.ts";
-import { type Failure, failure, guardedTeam } from "../guarded.ts";
+import { guardedTeam } from "../guarded.ts";
 import { emailChangeMail } from "./email-change-mail.ts";
+import { type Failure, failure } from "../../../../lib/server/action-failure.ts";
 
 /** `pendingEmail`: the new login email waits for its confirmation link; until then `email` stays. */
 export type ProfileResult = { readonly ok: true; readonly name: string; readonly email: string; readonly displayName: string | null; readonly pendingEmail: string | null } | Failure;

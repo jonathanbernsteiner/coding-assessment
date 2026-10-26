@@ -7,10 +7,9 @@ import {
   DATE_RANGE_KEYS,
   DATE_RANGES,
   type DateRange,
-  DECISION_FILTERS,
-  type DecisionFilter,
   DEFAULT_QUERY,
   FLAGS,
+  isDecisionFilter,
   isStatusFilter,
   LIST_SEPARATOR,
   PAGE_SIZE,
@@ -22,6 +21,7 @@ import { hasFlag } from "./flags.ts";
 import { orderOf } from "./order.ts";
 import type { SubmissionListRow } from "./row.ts";
 import { isTile, TILE_STATUSES, type TileCounts, tileCounts } from "./tiles.ts";
+import { isTicked, matchesNameOrEmail } from "../admin/list-match.ts";
 
 const MAX_SEARCH_LENGTH = 200;
 /** A team member id (lib/history/actor.ts). */
@@ -36,7 +36,6 @@ function tickedList<T extends string>(isKnown: (value: string) => value is T) {
     .catch([]);
 }
 
-const isDecisionFilter = (value: string): value is DecisionFilter => (DECISION_FILTERS as readonly string[]).includes(value);
 const isChallengeId = (value: string): value is string => CHALLENGE_ID_PATTERN.test(value);
 const isRoleId = (value: string): value is string => ROLE_ID_PATTERN.test(value);
 const isReviewerId = (value: string): value is string => value !== "" && value.length <= MAX_REVIEWER_ID_LENGTH;
@@ -74,19 +73,14 @@ export function parseSubmissionsQuery(params: RawParams): SubmissionsQuery {
 /** The list a review page was opened from: its `from` parameter (params.ts reviewLinkOf) back as a query; the plain list without one. */
 export const listQueryOf = (from: string | undefined): SubmissionsQuery => (from === undefined ? DEFAULT_QUERY : parseSubmissionsQuery(Object.fromEntries(new URLSearchParams(from))));
 
-function matchesSearch(row: SubmissionListRow, q: string): boolean {
-  const needle = q.toLowerCase();
-  return needle === "" || row.name.toLowerCase().includes(needle) || row.email.toLowerCase().includes(needle);
-}
 
 function withinRange(row: SubmissionListRow, range: DateRange, now: Date): boolean {
   const days = DATE_RANGES[range];
   return days === null || Date.parse(row.activityAt) >= now.getTime() - days * DAY_MS;
 }
 
-/** Nothing ticked lets every value through. */
-const isTicked = <T extends string>(ticked: readonly T[], value: T) => ticked.length === 0 || ticked.includes(value);
 
+/** Only a submission has a decision (Pending included): a candidate who never submitted passes only while no decision is ticked. */
 const hasTickedDecision = (row: SubmissionListRow, ticked: readonly string[]) => ticked.length === 0 || (row.hasSubmission && ticked.includes(row.decision));
 
 /** Nobody reviewed it yet: only a filter without reviewers lets it through. */
@@ -95,7 +89,7 @@ const hasTickedReviewer = (row: SubmissionListRow, ticked: readonly string[]) =>
 /** Whether the row passes the search and every filter; `ignoring` leaves Status out, for the counts of the tiles that set it. */
 function matches(row: SubmissionListRow, query: SubmissionsQuery, now: Date, ignoring: "status" | null = null): boolean {
   return (
-    matchesSearch(row, query.q) &&
+    matchesNameOrEmail(row, query.q) &&
     isTicked(query.challenge, row.challengeId) &&
     (query.role.length === 0 || (row.roleId !== null && query.role.includes(row.roleId))) &&
     matchesStatusFilter(row.status, ignoring === "status" ? [] : query.status) &&

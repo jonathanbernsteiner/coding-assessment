@@ -278,6 +278,20 @@ export function qrMatrix(text: string): QrMatrix {
 }
 
 /** One SVG path for the dark modules, offset by the quiet zone: "M4 4h1v1h-1z…". */
+/** Four white modules around the code, as the QR standard asks. */
+const QR_QUIET_ZONE = 4;
+
+/** The QR code of `text` as the client draws it: one SVG path with its quiet zone, and the square it fills. */
+export interface QrView {
+  readonly size: number;
+  readonly path: string;
+}
+
+export function qrView(text: string): QrView {
+  const matrix = qrMatrix(text);
+  return { size: matrix.length + QR_QUIET_ZONE * 2, path: qrPath(matrix, QR_QUIET_ZONE) };
+}
+
 export function qrPath(matrix: QrMatrix, quietZone: number): string {
   return matrix.flatMap((row, y) => row.flatMap((isDark, x) => (isDark ? [`M${x + quietZone} ${y + quietZone}h1v1h-1z`] : []))).join("");
 }

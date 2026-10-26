@@ -5,14 +5,12 @@ import { failIf, rowOf, rowsOf } from "./supabase-rows.ts";
 import { supabaseChallenges, supabaseEmailChanges, supabaseEmailCodes, supabaseTwoFactor } from "./supabase-two-factor.ts";
 import { type MemberChanges, storedLinkSchema, storedSessionSchema, teamMemberSchema, type TeamMember } from "../schema.ts";
 import { type AttemptStore, type LinkStore, MemberExistsError, type MemberStore, type SessionStore, type TeamStore } from "../store.ts";
+import { isoOf, isoOrNull } from "../../storage/supabase/client.ts";
 
 /** Referenced tables first. Two-factor added four (20261026030000_team_login_security.sql), email codes one (20261026090000_team_two_factor_rule.sql). */
 export const TEAM_TABLES = ["team_members", "team_sessions", "team_links", "team_login_failures", "team_two_factor", "team_recovery_codes", "team_login_challenges", "team_email_changes", "team_email_codes"] as const;
 type TeamTable = (typeof TEAM_TABLES)[number];
 
-/** Postgres hands back timestamptz as `2026-10-23T19:36:00.123+00:00`; the schemas want ISO with Z. */
-const isoOf = (value: string) => new Date(value).toISOString();
-const isoOrNull = (value: string | null) => (value === null ? null : isoOf(value));
 
 const memberRowSchema = z.object({
   id: z.string(),
@@ -55,6 +53,7 @@ function memberChangesRow(changes: MemberChanges): Record<string, string | boole
     ...(changes.passwordHash === undefined ? {} : { password_hash: changes.passwordHash }),
     ...(changes.lastLoginAt === undefined ? {} : { last_login_at: changes.lastLoginAt }),
     ...(changes.displayName === undefined ? {} : { display_name: changes.displayName }),
+    // Only ever sent by pnpm team:qa-bot, so other writes work before the column exists.
     ...(changes.isMachine === undefined ? {} : { is_machine: changes.isMachine }),
   };
 }

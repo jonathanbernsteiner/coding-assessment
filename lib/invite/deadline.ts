@@ -1,6 +1,8 @@
+import { formatDate } from "../format/dates.ts";
+import { DEADLINE_TIME_ZONE } from "../format/time-zone.ts";
+
 const SECOND_MS = 1_000;
 
-export const DEADLINE_TIME_ZONE = "America/Los_Angeles";
 /** Wall clock time of the deadline on its day, in DEADLINE_TIME_ZONE: 11:59 PM. */
 const DEADLINE_WALL_CLOCK = { hour: 23, minute: 59, second: 59 } as const;
 const DEADLINE_TIME_LABEL = "11:59 PM PT";
@@ -83,21 +85,9 @@ export function addDays(from: PacificDay, days: number): PacificDay {
   return { year: shifted.getUTCFullYear(), month: shifted.getUTCMonth() + 1, day: shifted.getUTCDate() };
 }
 
-const dateFormatter = new Intl.DateTimeFormat("en-US", {
-  timeZone: DEADLINE_TIME_ZONE,
-  month: "short",
-  day: "numeric",
-  year: "numeric",
-});
-
 /** "Oct 30, 2026 at 11:59 PM PT" */
 export function formatDeadline(deadline: Date): string {
-  return `${formatDeadlineDay(deadline)} at ${DEADLINE_TIME_LABEL}`;
-}
-
-/** "Oct 30, 2026": the deadline's day in Pacific time. */
-export function formatDeadlineDay(deadline: Date): string {
-  return dateFormatter.format(deadline);
+  return `${formatDate(deadline)} at ${DEADLINE_TIME_LABEL}`;
 }
 
 export function isPastDeadline(deadlineIso: string, now: Date): boolean {

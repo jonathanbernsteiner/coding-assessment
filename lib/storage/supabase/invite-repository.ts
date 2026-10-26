@@ -1,7 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { z } from "zod";
 import { type Invite, inviteSchema } from "../../invite/schema.ts";
-import { logError } from "../../log.ts";
+import { logError, tokenHint } from "../../log.ts";
 import { InviteExistsError, type InviteRepository } from "../invite-repository.ts";
 import { isUniqueViolation, supabaseError, type SupabaseOptions, tableName } from "./client.ts";
 import { checkedToken } from "../checked-token.ts";
@@ -10,7 +10,6 @@ import { checkedToken } from "../checked-token.ts";
 const PAGE_SIZE = 1_000;
 const rowSchema = z.object({ data: z.unknown() });
 
-const TOKEN_HINT_LENGTH = 8;
 const tokenOfRow = z.object({ token: z.string() });
 
 /** One broken row must not stop the auto-submit sweep for everybody else; the log names the row and the first problem. */
@@ -20,7 +19,7 @@ function parseForListing(row: unknown): Invite | null {
   if (parsed.success) return parsed.data;
   const token = tokenOfRow.safeParse(data);
   const first = parsed.error.issues[0];
-  logError(`Skip unreadable invite row ${token.success ? token.data.token.slice(0, TOKEN_HINT_LENGTH) : "(no token)"} at ${first?.path.join(".") ?? "?"}`, parsed.error);
+  logError(`Skip unreadable invite row ${token.success ? tokenHint(token.data.token) : "(no token)"} at ${first?.path.join(".") ?? "?"}`, parsed.error);
   return null;
 }
 

@@ -4,6 +4,7 @@ import { formatDeadline } from "../invite/deadline.ts";
 import { VERDICT_LABELS } from "../verdicts/texts.ts";
 import { formatDateTime } from "../format/dates.ts";
 import { byTime, type InviteEvent, type InviteEventType } from "./events.ts";
+import { plural } from "../format/plural.ts";
 
 export interface HistoryEntry {
   readonly key: string;
@@ -25,7 +26,6 @@ interface Line {
 }
 
 const deadline = (iso: string) => formatDeadline(new Date(iso));
-const plural = (count: number, word: string) => `${count} ${word}${count === 1 ? "" : "s"}`;
 
 function extensionLine(event: Extract<InviteEvent, { type: "deadline_extended" }>): Line {
   const dates = event.from === null ? `New deadline ${deadline(event.to)}.` : `${deadline(event.from)} → ${deadline(event.to)}.`;
@@ -61,7 +61,7 @@ function detailsLine(event: Extract<InviteEvent, { type: "details_changed" }>): 
   return { title: "Candidate details changed", detail: changes.join(". ") || null };
 }
 
-/** "Note added" / "Note edited"; a verdict logged before Oct 25 keeps its Yes or No. */
+/** "Note added" / "Note edited"; a verdict logged by an older version keeps its Yes or No. */
 export function noteTitle(event: Extract<InviteEvent, { type: "verdict" }>): string {
   if (event.decision !== undefined) return `${event.isEdit ? "Verdict changed to" : "Verdict:"} ${VERDICT_LABELS[event.decision]}`;
   if (event.note === "") return "Note deleted";

@@ -17,12 +17,14 @@ export const LIST_SEPARATOR = ",";
 /** The team's decision on a row: Pending (nothing set yet), Advance or Reject. */
 export const DECISION_FILTERS = DECISIONS;
 export type DecisionFilter = DecisionKey;
+export const isDecisionFilter = (value: string): value is DecisionFilter => (DECISION_FILTERS as readonly string[]).includes(value);
 
 /** "Any time" or the last N days, counted back from now. */
 export const DATE_RANGES = { any: null, "7d": 7, "30d": 30, "90d": 90 } as const satisfies Readonly<Record<string, number | null>>;
 export type DateRange = keyof typeof DATE_RANGES;
 export const DATE_RANGE_KEYS = Object.keys(DATE_RANGES) as [DateRange, ...DateRange[]];
 
+/** The headers that sort. "submitted" sorts by the row's date: the submit, else the start, the passed deadline or the invite. */
 export const SORT_COLUMNS = ["submitted", "candidate", "role", "status", "decision"] as const;
 export type SortColumn = (typeof SORT_COLUMNS)[number];
 export const SORT_DIRECTIONS = ["asc", "desc"] as const;
@@ -30,9 +32,11 @@ export type SortDirection = (typeof SORT_DIRECTIONS)[number];
 /** A header's first click: the newest date first, names and statuses from the top of their order. */
 export const FIRST_DIRECTION: Readonly<Record<SortColumn, SortDirection>> = { submitted: "desc", candidate: "asc", role: "asc", status: "asc", decision: "asc" };
 
+/** The "what needs me" tiles beside the status tiles: invitees whose deadline ends within a day, and invitees who have not started 5 days on. */
 export const FLAGS = ["deadline_24h", "stale_5d"] as const;
 export type Flag = (typeof FLAGS)[number];
 
+/** The filters with tick boxes, in the popover's order; nothing ticked in a group means the whole group. */
 const FILTER_GROUPS = ["challenge", "role", "status", "decision", "reviewer"] as const;
 
 export interface SubmissionsQuery {
