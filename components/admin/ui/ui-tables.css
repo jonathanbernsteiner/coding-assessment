@@ -54,8 +54,9 @@
 
 /* Topbar: 48 px, white, 1 px bottom border; breadcrumbs 14 px muted with chevrons, the current one 500; actions right */
 .ui-topbar {
-  display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); flex: none;
+  display: flex; align-items: center; justify-content: flex-start; gap: var(--space-3); flex: none;
   height: var(--topbar-height); padding: 0 var(--space-4); background: var(--color-bg); border-bottom: 1px solid var(--color-border);
+  position: sticky; top: 0; z-index: var(--z-topbar);
 }
 .ui-breadcrumbs { display: flex; align-items: center; gap: var(--space-2); min-width: 0; font-size: var(--text-base); line-height: 20px; color: var(--color-text-muted); }
 .ui-crumb { display: inline-flex; align-items: center; gap: var(--space-2); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: inherit; font-size: inherit; font-weight: var(--weight-regular); text-decoration: none; }
@@ -64,11 +65,11 @@
 .ui-crumb-separator { display: inline-grid; place-items: center; color: var(--color-text-muted); }
 .ui-crumb-separator .ui-icon { width: 14px; height: 14px; }
 .ui-topbar-chips { display: inline-flex; align-items: center; gap: var(--space-2); margin-left: var(--space-1); }
-.ui-topbar-actions { display: flex; align-items: center; gap: var(--space-2); flex: none; }
+.ui-topbar-actions { display: flex; align-items: center; justify-content: flex-end; gap: var(--space-2); flex: none; margin-left: auto; }
 
 @media (max-width: 640px) {
   .ui-topbar { height: auto; min-height: var(--topbar-height); flex-wrap: wrap; padding-block: var(--space-2); }
-  .ui-topbar-actions { width: 100%; }
+  .ui-topbar-actions { max-width: 100%; flex-wrap: wrap; }
   .ui-table-footer { flex-wrap: wrap; }
 }
 

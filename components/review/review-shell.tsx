@@ -6,6 +6,7 @@ import type { ReviewWalk } from "../../lib/review/list-context.ts";
 import { LinkIcon, PanelRightIcon } from "../admin/board/board-icons.tsx";
 import { copyText } from "../admin/copy-text.ts";
 import { EntityChip } from "../admin/ui/entity-chip.tsx";
+import { useShellRoom } from "../admin/shell/shell-room.ts";
 import { CloseIcon, UserIcon } from "../admin/ui/icons.tsx";
 import { PageHeader } from "../admin/ui/page-header.tsx";
 import { ReviewNav } from "./review-nav.tsx";
@@ -50,6 +51,8 @@ interface ReviewShellProps {
 export function ReviewShell({ name, path, closeHref, crumbLabel = REVIEW_TEXT.submissions, walk, children, panel }: ReviewShellProps) {
   const frame = useRef<HTMLDivElement>(null);
   const { isShown, isPhone, width, toggle, closeDrawer, edge } = useReviewPanel(frame);
+  // Beside the page, the panel tells the shell its width: on a narrow window the sidebar steps down to its rail (Chrome walk #5).
+  useShellRoom(isShown && !isPhone ? width : 0, toggle);
   useEffect(() => {
     if (!isPhone || !isShown) return;
     const onKey = (event: KeyboardEvent) => {
