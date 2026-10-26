@@ -14,7 +14,9 @@ interface BoardColumnProps {
   readonly viewAllHref: string | null;
   /** "Remind all" in the column head (Not started, while someone has not started and email is set up). */
   readonly onRemindAll: (() => void) | null;
-  /** Why Remind all names fewer than the column counts, on hover; null when they agree. */
+  /** How many Remind would email: "Remind 3 not started", the same words as on an assessment's tab. */
+  readonly remindCount?: number;
+  /** Why Remind names fewer than the column counts, on hover; null when they agree. */
   readonly remindHint?: string | null;
 }
 
@@ -38,7 +40,7 @@ function useMoreBelow(box: RefObject<HTMLDivElement | null>, count: number): num
   return hidden;
 }
 
-export function BoardColumn({ column, viewAllHref, onRemindAll, remindHint = null }: BoardColumnProps) {
+export function BoardColumn({ column, viewAllHref, onRemindAll, remindCount = 0, remindHint = null }: BoardColumnProps) {
   const cards = useRef<HTMLDivElement>(null);
   const hidden = useMoreBelow(cards, column.cards.length);
   return (
@@ -51,7 +53,7 @@ export function BoardColumn({ column, viewAllHref, onRemindAll, remindHint = nul
         {onRemindAll === null ? null : (
           <button type="button" className="board-column-remind dx-link" title={remindHint ?? undefined} onClick={onRemindAll}>
             <BellIcon />
-            {BOARD_TEXT.remindAll}
+            {BOARD_TEXT.remind(remindCount)}
           </button>
         )}
         {viewAllHref === null ? null : (

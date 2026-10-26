@@ -95,7 +95,7 @@ export function BulkUploadDialog({ challenges, onUploaded, onClose }: BulkUpload
         {challenges.length === 0 ? <NoChallengeNotice scope="role" /> : null}
         {error === null ? null : <p className="error" role="alert">{error}</p>}
         <DialogFooter>
-          <Button variant="ghost" onClick={onClose}>{TEXT.close}</Button>
+          <Button variant="ghost" onClick={onClose}>{TEXT.cancel}</Button>
           <Button type="submit" variant="primary" isBusy={isPending} disabled={sheet.trim() === "" || challenges.length === 0}>{isPending ? TEXT.upload.uploading : TEXT.upload.button}</Button>
         </DialogFooter>
       </form>

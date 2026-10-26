@@ -8,7 +8,7 @@
  */
 import { z } from "zod";
 import type { AiMessage, AiSession, AiToolCall } from "../schema.ts";
-import { earliestTime, isEmptyMessage, isoOrNull, jsonLines, message, type SessionFile, toolCall } from "./common.ts";
+import { appendToolCall, earliestTime, isEmptyMessage, isoOrNull, jsonLines, message, type SessionFile, toolCall } from "./common.ts";
 
 const TOOL = "copilot";
 const USER_EVENT = /^user[._]message$/i;
@@ -50,38 +50,31 @@ function requestedCalls(data: Payload): readonly AiToolCall[] {
   return (data.toolRequests ?? []).map((request) => toolCall(request.name ?? request.toolName, request.arguments ?? request.input));
 }
 
-function withToolCall(messages: readonly AiMessage[], at: string | null, call: AiToolCall): readonly AiMessage[] {
-  const last = messages.at(-1);
-  if (last !== undefined && last.role === "assistant") return [...messages.slice(0, -1), { ...last, toolCalls: [...last.toolCalls, call] }];
-  return [...messages, message("assistant", at, "", [call])];
-}
-
-function foldLine(messages: readonly AiMessage[], line: EventLine): readonly AiMessage[] {
+/** Adds one event's message to the conversation, in place (linear: each message is appended once). */
+function addLine(messages: AiMessage[], line: EventLine): void {
   const at = isoOrNull(line.timestamp);
   const data = payloadOf(line);
   if (USER_EVENT.test(line.type)) {
     const text = textOf(data);
-    return text.trim() === "" ? messages : [...messages, message("user", at, text)];
-  }
-  if (ASSISTANT_EVENT.test(line.type)) {
+    if (text.trim() !== "") messages.push(message("user", at, text));
+  } else if (ASSISTANT_EVENT.test(line.type)) {
     const reply = message("assistant", at, textOf(data), requestedCalls(data));
-    return isEmptyMessage(reply) ? messages : [...messages, reply];
-  }
-  if (TOOL_START_EVENT.test(line.type)) {
+    if (!isEmptyMessage(reply)) messages.push(reply);
+  } else if (TOOL_START_EVENT.test(line.type)) {
     const call = toolCall(data.toolName ?? data.name, data.arguments ?? data.input);
     const last = messages.at(-1);
     // The start event repeats a call the assistant.message already announced.
     const isAnnounced = last?.role === "assistant" && last.toolCalls.some((known) => known.name === call.name && known.input === call.input);
-    return isAnnounced ? messages : withToolCall(messages, at, call);
+    if (!isAnnounced) appendToolCall(messages, at, call);
   }
-  return messages;
 }
 
 /** The session in one events file; null when it holds no conversation. */
 export function parseCopilotSession(file: SessionFile): AiSession | null {
   const { records } = jsonLines(file.content);
   const lines = records.map((record) => eventLine.safeParse(record)).flatMap((parsed) => (parsed.success ? [parsed.data] : []));
-  const messages = lines.reduce(foldLine, []);
+  const messages: AiMessage[] = [];
+  for (const line of lines) addLine(messages, line);
   if (messages.length === 0) return null;
   const sessionId = SESSION_FOLDER.exec(file.path)?.[1] ?? file.path;
   return { tool: TOOL, sessionId, startedAt: earliestTime(messages), messages: [...messages] };

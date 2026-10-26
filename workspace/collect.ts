@@ -1,9 +1,13 @@
 import { basename, dirname } from "node:path";
 import type { Sandbox } from "@vercel/sandbox";
 import type { Challenge } from "../lib/challenges/schema.ts";
+import { logWarning } from "../lib/log.ts";
 import { COMMIT_LOG_FORMAT } from "../lib/review/commit-log.ts";
+import { MAX_LOG_BYTES, MAX_LOG_COMMITS, MAX_REPO_TAR_BYTES, MAX_UNPACKED_ARCHIVE_BYTES, REPO_FILE_LIMITS, SKIPPED_NOTE_NAME } from "../lib/submission/limits.ts";
 import { readAiSessions } from "./ai-sessions.ts";
 import { repoDirOf, SUBMISSION_TARBALL_PATH, TARBALL_EXCLUDES } from "./config.ts";
+import { cappedPackScript, packedSummary } from "./pack-capped.ts";
+import { readWholeFileCapped } from "./read-capped.ts";
 import { readNotesFrom } from "./read-notes.ts";
 import { readCaptureText } from "./shell-capture.ts";
 import { errorMessage, runScript } from "./run-script.ts";
@@ -20,11 +24,11 @@ export interface CollectedWork {
   readonly gitLog: string;
   /** gzip tar of the repo folder (working tree and .git, without rebuildable folders). */
   readonly tarball: Buffer;
-  /** Each commit with its date and changed lines (lib/review/commit-log.ts); empty when git has no history. Since Oct 25. */
+  /** Each commit with its date and changed lines (lib/review/commit-log.ts); empty when git has no history.. */
   readonly commitLog?: string;
   /** gzip tar of the AI tools' session files (workspace/ai-sessions.ts); null when there are none. */
   readonly aiSessions: Buffer | null;
-  /** Live activity's text at the submit (lib/capture/script.ts): file edits and terminal commands; left out when it could not be read. Since Oct 26. */
+  /** Live activity's text at the submit (lib/capture/script.ts): file edits and terminal commands; left out when it could not be read.. */
   readonly activity?: string;
 }
 
@@ -33,22 +37,31 @@ export class WorkspaceGoneError extends Error {
   name = "WorkspaceGoneError";
 }
 
+/** The newest commits and bytes only: a candidate can make a million commits or a megabyte subject. */
+const LOG_CAP = `-n ${MAX_LOG_COMMITS}`;
+const BYTES_CAP = `| head -c ${MAX_LOG_BYTES}`;
 // A broken history must not block the rest of the submission, so git's error is kept as the log.
-const gitLogScript = (repoDir: string) => `git -C ${repoDir} log --oneline 2>&1 || true`;
+export const gitLogScript = (repoDir: string) => `git -C ${repoDir} log ${LOG_CAP} --oneline 2>&1 ${BYTES_CAP} || true`;
 /** The review's Session timeline: per commit its hash, own date and subject, then its --numstat lines. */
-const commitLogScript = (repoDir: string) => `git -C ${repoDir} log --format='${COMMIT_LOG_FORMAT}' --numstat 2>/dev/null || true`;
+export const commitLogScript = (repoDir: string) => `git -C ${repoDir} log ${LOG_CAP} --format='${COMMIT_LOG_FORMAT}' --numstat 2>/dev/null ${BYTES_CAP} || true`;
 
-const tarScript = (repoDir: string) =>
-  [
-    "tar",
-    ...TARBALL_EXCLUDES.map((name) => `--exclude=${name}`),
-    `-czf ${SUBMISSION_TARBALL_PATH}`,
-    `-C ${dirname(repoDir)} ${basename(repoDir)}`,
-  ].join(" ");
+/** The repo folder (working tree and .git, without rebuildable folders) as a tar.gz of at most MAX_REPO_TAR_BYTES unpacked. */
+export const repoPackScript = (repoDir: string) =>
+  cappedPackScript({
+    sources: [{ dir: dirname(repoDir), paths: [basename(repoDir)] }],
+    out: SUBMISSION_TARBALL_PATH,
+    prune: TARBALL_EXCLUDES,
+    fileLimits: REPO_FILE_LIMITS,
+    maxTarBytes: MAX_REPO_TAR_BYTES,
+    notePath: `${basename(repoDir)}/${SKIPPED_NOTE_NAME}`,
+  });
 
 async function readTarball(sandbox: Sandbox, repoDir: string): Promise<Buffer> {
-  await runScript(sandbox, "Pack repo", tarScript(repoDir));
-  const tarball = await sandbox.readFileToBuffer({ path: SUBMISSION_TARBALL_PATH }).catch((error: unknown) => {
+  const summary = packedSummary(await runScript(sandbox, "Pack repo", repoPackScript(repoDir)));
+  if (summary !== null && (summary.skipped > 0 || summary.fileLimit === null)) {
+    logWarning(`Pack repo in sandbox ${sandbox.name}`, summary.fileLimit === null ? "too big, only the note was packed" : `${summary.skipped} files over ${summary.fileLimit} bytes left out`);
+  }
+  const tarball = await readWholeFileCapped(sandbox, SUBMISSION_TARBALL_PATH, MAX_UNPACKED_ARCHIVE_BYTES).catch((error: unknown) => {
     throw new Error(`Could not read the repo tarball: ${errorMessage(error)}`, { cause: error });
   });
   if (tarball === null) throw new Error(`Repo tarball ${SUBMISSION_TARBALL_PATH} is missing after packing`);
