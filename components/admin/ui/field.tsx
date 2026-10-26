@@ -10,6 +10,10 @@ interface FieldProps {
   readonly hint?: string;
   /** Replaces the hint while the value is wrong. */
   readonly error?: string | null;
+  /**
+   * A short muted word beside a stacked label, e.g. "Required" where a button waits for this field. Outside the label, so the control's name stays the label alone.
+   */
+  readonly marker?: string;
   /** "row": the label at the left and the control at the right, as a settings row; "stack" (default) the label above. */
   readonly layout?: "stack" | "row";
   readonly children: ReactNode;
@@ -34,7 +38,7 @@ function wireControl(children: ReactNode, wiring: ControlWiring): ReactElement<C
 }
 
 /** A label with its control, an optional hint or error. Stacked in dialogs, a row on settings pages. */
-export function Field({ label, hint, error, layout = "stack", children }: FieldProps) {
+export function Field({ label, hint, error, marker, layout = "stack", children }: FieldProps) {
   const generatedId = useId();
   const hasError = error !== undefined && error !== null;
   const hasNote = hasError || hint !== undefined;
@@ -55,9 +59,17 @@ export function Field({ label, hint, error, layout = "stack", children }: FieldP
       </div>
     );
   }
+  const labelElement = <label className="ui-field-label" htmlFor={controlId}>{label}</label>;
   return (
     <div className={className}>
-      <label className="ui-field-label" htmlFor={controlId}>{label}</label>
+      {marker === undefined ? (
+        labelElement
+      ) : (
+        <span className="ui-field-head">
+          {labelElement}
+          <span className="ui-field-marker">{marker}</span>
+        </span>
+      )}
       {control}
       {note}
     </div>
@@ -94,6 +106,7 @@ function WrappedField({ className, label, layout, note, children }: WrappedField
   );
 }
 
+/** A plain input in the app's look; `ref` goes through (React 19). */
 export function Input({ className, ...rest }: ComponentProps<"input">) {
   return <input {...rest} className={classNames("ui-input", className)} />;
 }

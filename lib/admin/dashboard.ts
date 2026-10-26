@@ -1,41 +1,42 @@
+/**
+ * The admin dashboard as plain data: what waits for you, the newest submissions still Review pending (no decision
+ * yet), and how many there are; a reviewed submission is done and not listed. The roles card is
+ * gone: the roles list and each board carry their counts. Pure.
+ */
 import { CHALLENGE_SEEDS, challengeById } from "../challenges/registry.ts";
 import type { Challenge } from "../challenges/schema.ts";
 import type { DecisionKey } from "../decisions/schema.ts";
 import { hasStatus, type Invite, type InviteIn } from "../invite/schema.ts";
 import { reviewIdFor } from "../review/identity.ts";
-import type { TranscriptRecord } from "../transcription/record.ts";
 import { formatDate } from "../format/dates.ts";
 import { DEFAULT_QUERY, reviewLinkOf } from "../submissions/params.ts";
 import { NO_DECISIONS } from "./board.ts";
-import { decisionOf, type StatusView, statusViewOf } from "./list-status.ts";
+import { decisionOf, listStatusOf } from "./list-status.ts";
 
 export const DASHBOARD_PATH = "/r/dashboard";
 
-/** How many submissions "Recent submissions" lists. */
+/** How many submissions "Waiting for review" lists. */
 export const RECENT_SUBMISSIONS_LIMIT = 5;
 
 export interface RecentSubmission {
   readonly reviewId: string;
   readonly name: string;
   readonly assessment: string;
-  /** Review pending or Reviewed, with its detail word. */
-  readonly status: StatusView;
-  /** Pending, Advance or Reject: a Reviewed row shows it as a chip. */
-  readonly decision: DecisionKey;
+  /** "Oct 23, 2026": the day, as every list shows it. */
   readonly submittedAt: string;
   readonly href: string;
 }
 
 export interface AdminDashboard {
+  /** The newest submissions still Review pending, up to RECENT_SUBMISSIONS_LIMIT. */
   readonly recent: readonly RecentSubmission[];
-  /** Every submission still Review pending (no decision yet), not only the recent ones: the Submissions page's tile counts the same. */
+  /** Every submission still Review pending (no decision yet), not only the ones listed: the Submissions page's tile counts the same. */
   readonly reviewPending: number;
 }
 
 export interface DashboardInput {
   /** Listed invites only (removed, withdrawn and test runs left out by the caller). */
   readonly invites: readonly Invite[];
-  readonly records: readonly TranscriptRecord[];
   readonly now: Date;
   /** The team's decisions by invite token (lib/decisions/service.ts decisionsByToken). */
   readonly decisions?: ReadonlyMap<string, DecisionKey>;
@@ -43,37 +44,23 @@ export interface DashboardInput {
   readonly challenges?: readonly Challenge[];
 }
 
-interface Submitted {
-  readonly invite: InviteIn<"submitted">;
-  readonly status: StatusView;
-  readonly decision: DecisionKey;
-}
-
-function recentOf({ invite, status, decision }: Submitted, challenges: readonly Challenge[]): RecentSubmission {
+function recentOf(invite: InviteIn<"submitted">, challenges: readonly Challenge[]): RecentSubmission {
   const reviewId = reviewIdFor(invite.token);
   return {
     reviewId,
     name: invite.name,
     assessment: challengeById(challenges, invite.challengeId).title,
-    status,
-    decision,
     submittedAt: formatDate(invite.state.submittedAt),
+    // Close and the crumb return to the dashboard, as from a role board or an assessment tab.
     href: reviewLinkOf(`/r/${reviewId}`, DEFAULT_QUERY, DASHBOARD_PATH),
   };
 }
 
-/** The newest submissions first, and how many wait for a decision. */
-export function dashboardOf({ invites, records, now, decisions = NO_DECISIONS, challenges = CHALLENGE_SEEDS }: DashboardInput): AdminDashboard {
-  const byToken = new Map(records.map((record) => [record.token, record]));
-  const submitted = invites
+/** What waits for a review, newest first, and how many. */
+export function dashboardOf({ invites, now, decisions = NO_DECISIONS, challenges = CHALLENGE_SEEDS }: DashboardInput): AdminDashboard {
+  const waiting = invites
     .filter((invite): invite is InviteIn<"submitted"> => hasStatus(invite, "submitted"))
-    .map((invite): Submitted => {
-      const decision = decisionOf(invite.token, decisions);
-      return { invite, decision, status: statusViewOf(invite, byToken.get(invite.token) ?? null, now, decision) };
-    });
-  const recent = submitted
-    .toSorted((a, b) => Date.parse(b.invite.state.submittedAt) - Date.parse(a.invite.state.submittedAt))
-    .slice(0, RECENT_SUBMISSIONS_LIMIT)
-    .map((entry) => recentOf(entry, challenges));
-  return { recent, reviewPending: submitted.filter(({ status }) => status.list === "review_pending").length };
+    .filter((invite) => listStatusOf(invite, decisionOf(invite.token, decisions), now) === "review_pending")
+    .toSorted((a, b) => Date.parse(b.state.submittedAt) - Date.parse(a.state.submittedAt));
+  return { recent: waiting.slice(0, RECENT_SUBMISSIONS_LIMIT).map((invite) => recentOf(invite, challenges)), reviewPending: waiting.length };
 }
