@@ -49,7 +49,6 @@ export function RoleHeader({ role, rolesHref, settingsHref, onInvite, onBulkUplo
           <h1>{role.title}</h1>
           <RoleChips role={role} />
         </div>
-        <p className="role-purpose">{ROLE_TEXT.boardPurpose}</p>
       </header>
     </>
   );

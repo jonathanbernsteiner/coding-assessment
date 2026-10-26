@@ -49,17 +49,6 @@ th[aria-sort="ascending"] .ui-sort .ui-icon, th[aria-sort="descending"] .ui-sort
 .ui-page-button .ui-icon { color: var(--color-icon); }
 .ui-page-gap { display: inline-grid; place-items: center; min-width: 24px; color: var(--color-text-muted); }
 
-/* Tabs: underline tabs, 10 px 0 padding, 20 px apart, 16 px icon; active text 500 with a 2 px bar in the text colour */
-.ui-tabs { display: flex; border-bottom: 1px solid var(--color-border); overflow-x: auto; }
-.ui-tab {
-  display: inline-flex; align-items: center; gap: 6px; padding: 10px 0; margin: 0 20px -1px 0;
-  border-bottom: 2px solid transparent; color: var(--color-text-muted); font-size: var(--text-base); line-height: 20px; text-decoration: none; white-space: nowrap;
-}
-.ui-tab:hover { color: var(--color-text); }
-.ui-tabs a.ui-tab:not([aria-current="page"]):not(:hover) { color: var(--color-text-muted); }
-.ui-tab[aria-current="page"] { color: var(--color-text); font-weight: var(--weight-medium); border-bottom-color: var(--color-text); }
-.ui-tab .ui-icon { color: var(--color-icon); }
-.ui-tab-count { height: 18px; padding: 1px 5px; }
 
 /* Topbar: 48 px, white, 1 px bottom border; breadcrumbs 14 px muted with chevrons, the current one 500; actions right */
 .ui-topbar {
@@ -84,7 +73,6 @@ th[aria-sort="ascending"] .ui-sort .ui-icon, th[aria-sort="descending"] .ui-sort
 
 /* A phone: the tabs lose their icons and sit 12 px apart, so a row of four fits the screen; a longer row wraps instead of scrolling */
 @media (max-width: 480px) {
-  .ui-tabs { flex-wrap: wrap; overflow-x: visible; }
-  .ui-tab { margin-right: 12px; }
+  .ui-tabs { flex-wrap: wrap; column-gap: 12px; }
   .ui-tab .ui-icon { display: none; }
 }
