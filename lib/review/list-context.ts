@@ -1,20 +1,32 @@
-import type { DecisionKey } from "../decisions/schema.ts";
-import { DEFAULT_QUERY, SUBMISSIONS_PATH, type SubmissionsQuery, submissionsHref } from "../submissions/params.ts";
+/**
+ * The list a reviewer opened a review from (previous / next and "10/46" follow the
+ * list you came from, and its Close goes back there). The Submissions table and the role board link to
+ * a review with the list's query in `from` and, from a board, the board's path in `back` (see
+ * lib/submissions/params.ts reviewLinkOf, boardReviewLinkOf); the review walks that list's rows in its
+ * order and filter (matchingSubmissions; from a role board in the board's order), and Close opens the
+ * list (or the board) again as it was. Pure.
+ */
+import { LIST_STATUSES, type StatusView } from "../admin/list-status.ts";
+import { ROLES_PATH } from "../challenges/roles.ts";
+import { orderOf } from "../submissions/order.ts";
+import { SUBMISSIONS_PATH, type SubmissionsQuery, submissionsHref } from "../submissions/params.ts";
 import { listQueryOf, matchingSubmissions } from "../submissions/query.ts";
 import type { SubmissionListRow } from "../submissions/row.ts";
-import { PLAIN_LIST, type ReviewList } from "./tabs.ts";
+import type { ReviewList } from "./tabs.ts";
 
 export interface ListContext extends ReviewList {
   readonly query: SubmissionsQuery;
+  /** "board" when the review was opened from a role board: previous / next follow the board, column by column. */
+  readonly order: "list" | "board";
   /** Close: the board, or the list again with its search, filters, sort and page as they were. */
   readonly closeHref: string;
 }
 
-/** One candidate of the walk: who, their decision, and the link to their review. */
+/** One candidate of the walk: who, their status (the lists' chip), and the link to their review. */
 export interface WalkEntry {
   readonly reviewId: string;
   readonly name: string;
-  readonly decision: DecisionKey;
+  readonly status: StatusView;
   readonly href: string;
 }
 
@@ -49,11 +61,20 @@ export function listContextOf(rawFrom: unknown, rawBack: unknown = undefined): L
   // Travel only what the list itself writes, so a hand-made `from` carries nothing else.
   const from = listHref === SUBMISSIONS_PATH ? "" : (listHref.split("?")[1] ?? "");
   const back = safeBackOf(rawBack);
-  return { from, back, query, closeHref: back ?? listHref };
+  return { from, back, query, order: back !== null && isRoleBoard(back) ? "board" : "list", closeHref: back ?? listHref };
 }
 
+/** A role board's path, "/r/roles/<id>" (not its Settings tab). */
+const isRoleBoard = (path: string) => path.startsWith(`${ROLES_PATH}/`) && !path.slice(ROLES_PATH.length + 1).includes("/");
+
+type Compare = (a: SubmissionListRow, b: SubmissionListRow) => number;
+
+/** The role board's order (lib/admin/board.ts boardOf): its columns left to right, newest first in each (the submit, else the invite); ties by review id. */
+const boardOrder: Compare = (a, b) =>
+  LIST_STATUSES.indexOf(a.status.list) - LIST_STATUSES.indexOf(b.status.list) || Date.parse(b.submittedAt ?? b.invitedAt) - Date.parse(a.submittedAt ?? a.invitedAt) || a.reviewId.localeCompare(b.reviewId);
+
 function walkOf(rows: readonly SubmissionListRow[], currentReviewId: string, canOpen: (reviewId: string) => boolean, hrefOf: (reviewId: string) => string): ReviewWalk {
-  const entries = rows.filter((row) => row.reviewHref !== null && canOpen(row.reviewId)).map((row) => ({ reviewId: row.reviewId, name: row.name, decision: row.decision, href: hrefOf(row.reviewId) }));
+  const entries = rows.filter((row) => row.reviewHref !== null && canOpen(row.reviewId)).map((row) => ({ reviewId: row.reviewId, name: row.name, status: row.status, href: hrefOf(row.reviewId) }));
   const index = entries.findIndex((entry) => entry.reviewId === currentReviewId);
   const base = { entries, listTotal: rows.length, total: entries.length };
   if (index === -1) return { ...base, position: null, previous: null, next: null };
@@ -62,8 +83,10 @@ function walkOf(rows: readonly SubmissionListRow[], currentReviewId: string, can
 
 /**
  * The candidates before and after the open one in the list the reviewer came from, counting only the
- * reviews that open (`canOpen`: the candidate started; a row that never started has nothing to show). When
- * the open one is not in that list (its filters leave them out, or they came from elsewhere), the plain list is walked.
+ * reviews that open (`canOpen`: the candidate started; a row that never started has nothing to show).
+ * The open one stays in that list when its filters leave them out (a decision just taken them out of the
+ * Review pending tile), at their place in its order, and `from` stays, until the reviewer moves on.
+ * Opened from elsewhere, the plain list is walked.
  */
 export function reviewWalk(
   rows: readonly SubmissionListRow[],
@@ -73,7 +96,9 @@ export function reviewWalk(
   hrefOf: (reviewId: string, list: ReviewList) => string,
   canOpen: (reviewId: string) => boolean = () => true,
 ): ReviewWalk {
-  const inList = walkOf(matchingSubmissions(rows, context.query, now), currentReviewId, canOpen, (reviewId) => hrefOf(reviewId, { from: context.from, back: context.back }));
-  if (inList.position !== null) return inList;
-  return walkOf(matchingSubmissions(rows, DEFAULT_QUERY, now), currentReviewId, canOpen, (reviewId) => hrefOf(reviewId, PLAIN_LIST));
+  const listed = matchingSubmissions(rows, context.query, now);
+  const open = rows.find((row) => row.reviewId === currentReviewId);
+  const order = context.order === "board" ? boardOrder : orderOf(context.query.sort, context.query.dir);
+  const kept = open === undefined || listed.includes(open) ? listed : [...listed, open];
+  return walkOf(kept.toSorted(order), currentReviewId, canOpen, (reviewId) => hrefOf(reviewId, { from: context.from, back: context.back }));
 }

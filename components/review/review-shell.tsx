@@ -33,6 +33,13 @@ function CopyLinkButton({ path }: { readonly path: string }) {
   );
 }
 
+function useHeldWalk(walk: ReviewWalk, path: string): ReviewWalk {
+  const [held, setHeld] = useState({ path, walk });
+  if (held.path === path) return held.walk;
+  setHeld({ path, walk });
+  return walk;
+}
+
 interface ReviewShellProps {
   readonly name: string;
   readonly path: string;
@@ -43,70 +50,81 @@ interface ReviewShellProps {
   readonly walk: ReviewWalk;
   /** The header, the stat tiles, the tabs and the open tab. */
   readonly children: ReactNode;
-  /** The Feedback panel's content: the decision and the notes. */
-  readonly panel: ReactNode;
+  /** The Feedback panel's content: the decision and the notes; null on the Feedback tab, which holds them (no panel, no toggle). */
+  readonly panel: ReactNode | null;
 }
 
 export function ReviewShell({ name, path, closeHref, crumbLabel = REVIEW_TEXT.submissions, walk, children, panel }: ReviewShellProps) {
   const frame = useRef<HTMLDivElement>(null);
-  const { isShown, isPhone, width, toggle, closeDrawer, edge } = useReviewPanel(frame);
+  const heldWalk = useHeldWalk(walk, path);
+  const { isShown, isPhone, isOverlay, width, toggle, closePanel, edge } = useReviewPanel(frame);
+  const hasPanel = panel !== null;
+  const isOpen = hasPanel && isShown;
+  // The drawer and the laid-over panel cover the page: Escape closes them.
+  const isOver = (isPhone || isOverlay) && isOpen;
   useEffect(() => {
-    if (!isPhone || !isShown) return;
+    if (!isOver) return;
     const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape") closeDrawer();
+      if (event.key === "Escape") closePanel();
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [isPhone, isShown, closeDrawer]);
+  }, [isOver, closePanel]);
   const toggleLabel = isShown ? REVIEW_TEXT.panelClose : REVIEW_TEXT.panelOpen;
   const breadcrumbs = [{ label: crumbLabel, href: closeHref }, { label: name, chip: <EntityChip icon={<UserIcon />}>{name}</EntityChip> }];
   const actions = (
     <>
-      <ReviewNav walk={walk} />
+      <ReviewNav walk={heldWalk} />
       <CopyLinkButton path={path} />
       <Link href={closeHref} className="dx-icon-button" aria-label={REVIEW_TEXT.close} title={REVIEW_TEXT.close}>
         <CloseIcon />
       </Link>
-      <span className="review-topbar-divider" aria-hidden="true" />
-      <button type="button" className="dx-icon-button review-panel-toggle" aria-label={toggleLabel} title={toggleLabel} aria-pressed={isShown} onClick={toggle}>
-        <PanelRightIcon />
-        {/* On a phone the toggle names what it opens: the panel is a drawer there. */}
-        <span className="review-panel-toggle-label" aria-hidden="true">{REVIEW_TEXT.panelTitle}</span>
-      </button>
+      {hasPanel ? (
+        <>
+          <span className="review-topbar-divider" aria-hidden="true" />
+          <button type="button" className="dx-icon-button review-panel-toggle" aria-label={toggleLabel} title={toggleLabel} aria-pressed={isShown} onClick={toggle}>
+            <PanelRightIcon />
+            {/* On a phone the toggle names what it opens: the panel is a drawer there. */}
+            <span className="review-panel-toggle-label" aria-hidden="true">{REVIEW_TEXT.panelTitle}</span>
+          </button>
+        </>
+      ) : null}
     </>
   );
   const style = { [PANEL_WIDTH_VAR]: `${width}px` } as CSSProperties;
   return (
-    <div className="dx-page review" ref={frame} style={style} data-panel={isShown ? "open" : "closed"} data-drawer={isPhone && isShown ? "open" : undefined}>
+    <div className="dx-page review" ref={frame} style={style} data-panel={isOpen ? "open" : "closed"} data-drawer={isPhone && isOpen ? "open" : undefined} data-overlay={isOverlay && isOpen ? "open" : undefined}>
       <div className="review-main">
         <PageHeader breadcrumbs={breadcrumbs} actions={actions} isCrumbHeading={false} />
         <div className="dx-body review-body">{children}</div>
       </div>
-      {isPhone && isShown ? <div className="review-panel-backdrop" aria-hidden="true" onClick={closeDrawer} /> : null}
-      <aside className="review-panel" aria-label={REVIEW_TEXT.panelTitle} hidden={!isShown}>
-        <div
-          className="review-panel-edge"
-          role="separator"
-          aria-orientation="vertical"
-          aria-label={REVIEW_TEXT.panelEdge}
-          aria-valuemin={PANEL_MIN_WIDTH}
-          aria-valuemax={PANEL_MAX_WIDTH}
-          aria-valuenow={width}
-          title={REVIEW_TEXT.panelEdgeHint}
-          tabIndex={0}
-          onPointerDown={edge.onPointerDown}
-          onKeyDown={edge.onKeyDown}
-        />
-        <header className="review-panel-head">
-          <h2>{REVIEW_TEXT.panelTitle}</h2>
-          {isPhone ? (
-            <button type="button" className="dx-icon-button review-panel-close" aria-label={REVIEW_TEXT.panelClose} onClick={closeDrawer}>
-              <CloseIcon />
-            </button>
-          ) : null}
-        </header>
-        <div className="review-panel-body">{panel}</div>
-      </aside>
+      {isPhone && isOpen ? <div className="review-panel-backdrop" aria-hidden="true" onClick={closePanel} /> : null}
+      {hasPanel ? (
+        <aside className="review-panel" aria-label={REVIEW_TEXT.panelTitle} hidden={!isShown}>
+          <div
+            className="review-panel-edge"
+            role="separator"
+            aria-orientation="vertical"
+            aria-label={REVIEW_TEXT.panelEdge}
+            aria-valuemin={PANEL_MIN_WIDTH}
+            aria-valuemax={PANEL_MAX_WIDTH}
+            aria-valuenow={width}
+            title={REVIEW_TEXT.panelEdgeHint}
+            tabIndex={0}
+            onPointerDown={edge.onPointerDown}
+            onKeyDown={edge.onKeyDown}
+          />
+          <header className="review-panel-head">
+            <h2>{REVIEW_TEXT.panelTitle}</h2>
+            {isPhone || isOverlay ? (
+              <button type="button" className="dx-icon-button review-panel-close" aria-label={REVIEW_TEXT.panelClose} onClick={closePanel}>
+                <CloseIcon />
+              </button>
+            ) : null}
+          </header>
+          <div className="review-panel-body">{panel}</div>
+        </aside>
+      ) : null}
     </div>
   );
 }

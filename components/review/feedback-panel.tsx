@@ -1,6 +1,5 @@
-import type { DecisionKey } from "../../lib/decisions/schema.ts";
 import type { NoteView } from "../../lib/verdicts/view.ts";
-import { DecisionSelect } from "../decisions/decision-select.tsx";
+import { ReviewDecisionSelect } from "../decisions/decision-select.tsx";
 import { NoteBox } from "./note-box.tsx";
 import { NoteList } from "./note-list.tsx";
 import { NOTE_TEXT, REVIEW_TEXT } from "./texts.ts";
@@ -8,7 +7,6 @@ import { NOTE_TEXT, REVIEW_TEXT } from "./texts.ts";
 interface FeedbackPanelProps {
   readonly reviewId: string;
   readonly name: string;
-  readonly decision: DecisionKey;
   /** Every reviewer's note, newest first (lib/verdicts/view.ts). */
   readonly notes: readonly NoteView[];
   /** The signed in reviewer, for their avatar; null without a login (the page asks for one first). */
@@ -19,7 +17,7 @@ interface FeedbackPanelProps {
   readonly canDecide?: boolean;
 }
 
-export function FeedbackPanel({ reviewId, name, decision, notes, me, canWrite, canDecide = true }: FeedbackPanelProps) {
+export function FeedbackPanel({ reviewId, name, notes, me, canWrite, canDecide = true }: FeedbackPanelProps) {
   const own = notes.find((note) => note.isMine) ?? null;
   const others = notes.filter((note) => !note.isMine);
   return (
@@ -27,7 +25,7 @@ export function FeedbackPanel({ reviewId, name, decision, notes, me, canWrite, c
       {canDecide ? (
         <section className="review-panel-section" aria-label={REVIEW_TEXT.decision}>
           <h3>{REVIEW_TEXT.decision}</h3>
-          <DecisionSelect reviewId={reviewId} name={name} decision={decision} className="decision-select--panel" />
+          <ReviewDecisionSelect reviewId={reviewId} name={name} place="feedback" className="decision-select--panel" />
         </section>
       ) : null}
       <section className="review-panel-section" aria-label={NOTE_TEXT.notes}>

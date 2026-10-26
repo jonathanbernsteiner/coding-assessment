@@ -9,6 +9,7 @@ import type { AiSession } from "../ai-prompts/schema.ts";
 import { hasStatus, type Invite, type InviteIn } from "../invite/schema.ts";
 import { logError } from "../log.ts";
 import { parseCommitLog } from "../review/commit-log.ts";
+import { commitCount } from "../review/overview-stats.ts";
 import type { Deps } from "../services/deps.ts";
 import { ARTIFACT_NAMES, artifactKeyOf, type ArtifactName } from "../storage/artifact-store.ts";
 import { WorkspaceGoneError } from "../workspace-gateway.ts";
@@ -26,6 +27,9 @@ const MAX_CACHED = 200;
 const cache = createTtlCache<CaptureAnswer>(CAPTURE_TTL_MS, MAX_CACHED);
 
 const unavailable = (message: string): CaptureAnswer => ({ status: "unavailable", message });
+
+/** The dated commit log (commits.txt) is stored for submissions from Oct 25, 2026 (midnight PT) on. */
+export const COMMIT_LOG_SINCE_MS = Date.parse("2026-10-25T07:00:00.000Z");
 
 async function liveCapture(deps: CaptureDeps, invite: Invite, sandboxId: string): Promise<CaptureAnswer> {
   try {
@@ -62,8 +66,11 @@ async function storedCapture(deps: CaptureDeps, invite: InviteIn<"submitted">): 
     }),
   ]);
   const parsed = activity === null ? null : parseCapture(activity);
+  // Without the dated log the map cannot place the commits; the git log still counts them, as the Commits tile does.
+  const gitLogCommits = commitLog === null ? commitCount(await storedText(deps, invite.token, ARTIFACT_NAMES.gitLog)) : null;
+  const isBeforeLog = Date.parse(invite.state.submittedAt) < COMMIT_LOG_SINCE_MS;
   const inputs = {
-    commits: commitLog === null ? { missing: CAPTURE_MISSING_TEXT.noCommitLog } : { items: parseCommitLog(commitLog) ?? [] },
+    commits: commitLog === null ? { missing: CAPTURE_MISSING_TEXT.noCommitLog(isBeforeLog, gitLogCommits) } : { items: parseCommitLog(commitLog) ?? [] },
     edits: parsed?.edits ?? { missing: CAPTURE_MISSING_TEXT.storedBeforeCapture },
     commands: parsed?.commands ?? { missing: CAPTURE_MISSING_TEXT.storedBeforeCapture },
     prompts: record === null ? { missing: CAPTURE_MISSING_TEXT.noPromptsRecord } : { items: record.sessions },
