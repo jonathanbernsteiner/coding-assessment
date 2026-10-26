@@ -29,7 +29,7 @@ const cache = createTtlCache<CaptureAnswer>(CAPTURE_TTL_MS, MAX_CACHED);
 const unavailable = (message: string): CaptureAnswer => ({ status: "unavailable", message });
 
 /** The dated commit log (commits.txt) is stored for submissions from Oct 25, 2026 (midnight PT) on. */
-export const COMMIT_LOG_SINCE_MS = Date.parse("2026-10-25T07:00:00.000Z");
+const COMMIT_LOG_SINCE_MS = Date.parse("2026-10-25T07:00:00.000Z");
 
 async function liveCapture(deps: CaptureDeps, invite: Invite, sandboxId: string): Promise<CaptureAnswer> {
   try {

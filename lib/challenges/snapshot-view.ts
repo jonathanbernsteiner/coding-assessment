@@ -1,3 +1,4 @@
+/** The workspace image status chip on a challenge page. Pure. */
 import type { ChipTone } from "../../components/admin/ui/chip-tones.ts";
 import type { Challenge } from "./schema.ts";
 
@@ -14,7 +15,7 @@ export interface SnapshotChip {
   readonly isInProgress: boolean;
 }
 
-export const SNAPSHOT_LABELS = {
+const SNAPSHOT_LABELS = {
   preparing: "Preparing workspace image…",
   ready: "Workspace ready",
   failed: "Image failed",

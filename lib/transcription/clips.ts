@@ -19,7 +19,7 @@ import { NO_CLIPS, type QuestionTranscript } from "./types.ts";
 
 /** Shorter answers hold nothing worth sending to the transcriber. */
 const MIN_ANSWER_SECONDS = 1;
-export const RECORDING_DELETED = "the recording was deleted after the retention period";
+const RECORDING_DELETED = "the recording was deleted after the retention period";
 export const RECORDING_MISSING = "no screen recording was stored for this take";
 
 /** The seam the transcription service uses; tests pass a fake. */

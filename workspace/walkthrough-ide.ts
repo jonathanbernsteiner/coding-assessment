@@ -17,12 +17,12 @@ import { newConnectionToken, startOpenVscode, workspaceUrl } from "./vscode.ts";
 import { idePatchScript } from "./walkthrough-ide-patch.ts";
 
 const MINUTE_MS = 60_000;
-/** Explore minute plus 25:20 of questions, with room for reloads; the sandbox stops itself after this. */
-export const IDE_TIMEOUT_MS = 35 * MINUTE_MS;
+/** Explore minute plus the questions (up to 12), with room for reloads; the sandbox stops itself after this. */
+const IDE_TIMEOUT_MS = 35 * MINUTE_MS;
 /** A tagged sandbox still without its info file after this is a start that died half way. */
-export const IDE_START_STALLED_MS = 3 * MINUTE_MS;
+const IDE_START_STALLED_MS = 3 * MINUTE_MS;
 /** The tag key the IDE sandboxes carry; the value is the invite's IDE key. */
-export const IDE_TAG = "walkthrough-ide";
+const IDE_TAG = "walkthrough-ide";
 const IDE_INFO_PATH = "/tmp/walkthrough-ide.json";
 const IDE_TARBALL_PATH = "/tmp/walkthrough-repo.tar.gz";
 /** Workspace trust is the candidate's own code here: no trust question, no Restricted Mode. */

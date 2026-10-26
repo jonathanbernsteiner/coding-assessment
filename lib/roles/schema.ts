@@ -1,3 +1,12 @@
+/**
+ * What a role record holds: the seed shape of challenges/roles.json (id, title, team, locations,
+ * employment type), the stored record (seed plus isOpen, timestamps and a version) and the forms
+ * the New role dialog and the Settings tab send. Pure, no Node imports.
+ *
+ * Locations: `locations` holds every
+ * pick; `location` keeps the first, so code that reads only
+ * `location`, still shows something true. A record from before has only `location` and reads as one pick.
+ */
 import { z } from "zod";
 import { ROLE_FORM_MESSAGES } from "./texts.ts";
 
@@ -6,7 +15,7 @@ export const ROLE_ID_PATTERN = /^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/;
 export const MAX_ROLE_ID_LENGTH = 60;
 export const MAX_ROLE_LABEL_LENGTH = 80;
 /** More places than this is not one open job any more. */
-export const MAX_ROLE_LOCATIONS = 8;
+const MAX_ROLE_LOCATIONS = 8;
 
 export const EMPLOYMENT_TYPES = ["full_time", "part_time", "intern", "contract"] as const;
 export type EmploymentType = (typeof EMPLOYMENT_TYPES)[number];
@@ -47,6 +56,7 @@ export const roleSchema = z.preprocess(
   z
     .object({
       ...seedShape,
+      /** False once marked as filled: no new invites until reopened. */
       isOpen: z.boolean(),
       createdAt: isoDate,
       updatedAt: isoDate,

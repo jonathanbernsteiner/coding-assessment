@@ -17,7 +17,7 @@ interface Section {
 
 const MS_PER_SECOND = 1_000;
 /** A command longer than this is cut: a row is one line. */
-export const MAX_COMMAND_CHARS = 300;
+const MAX_COMMAND_CHARS = 300;
 const ELLIPSIS = "…";
 /** bash writes "#<epoch seconds>" before each command when HISTTIMEFORMAT is set. */
 const HISTORY_TIME = /^#(\d{9,11})$/;

@@ -86,7 +86,7 @@ async function logTranscribed(events: EventRepository, record: TranscriptRecord,
 }
 
 /** Transcripts whose finished runs are logged as "transcribed". */
-export function withTranscriptHistory(transcripts: TranscriptRepository, events: EventRepository): TranscriptRepository {
+function withTranscriptHistory(transcripts: TranscriptRepository, events: EventRepository): TranscriptRepository {
   return {
     get: (token) => transcripts.get(token),
     list: () => transcripts.list(),

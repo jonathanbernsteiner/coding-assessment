@@ -8,8 +8,6 @@ import { logError } from "../log.ts";
 import type { ChallengeQuestion } from "../challenges/schema.ts";
 import type { QuestionTranscript } from "./types.ts";
 
-export { fallbackSummary, summaryOf } from "../review/answer-summary.ts";
-
 export interface SummaryInput {
   /** The question the candidate answered. */
   readonly question: string;

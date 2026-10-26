@@ -2,19 +2,23 @@
 
 import { type KeyboardEvent, type PointerEvent, type RefObject, useCallback, useEffect, useState, useSyncExternalStore } from "react";
 
+/** 300 to 900 px, never past half the window. */
 export const PANEL_MIN_WIDTH = 300;
 export const PANEL_MAX_WIDTH = 900;
 /** The CSS variable the frame's grid reads; set straight on the frame while dragging, so nothing re-renders per move. */
 export const PANEL_WIDTH_VAR = "--review-panel-width";
+/** Every new session opens with the panel showing. The width is a lasting preference (localStorage). */
 const OPEN_KEY = "review_panel_open";
 const WIDTH_KEY = "review_panel_width";
+/** A press that moves less than this is a click. */
 const DRAG_THRESHOLD_PX = 3;
 /** One arrow key press on the edge. */
 const KEY_STEP_PX = 16;
 const VIEWPORT_FRACTION = 0.5;
 const COLLAPSE_BELOW_PX = 1280;
+/** A phone: the panel is a drawer over the page, opened from the topbar. */
 const PHONE_QUERY = "(max-width: 900px)";
-/** The main column never gets narrower than this beside the panel; with less room the panel lays over the page (Chrome walk 3, 5). */
+/** The main column never gets narrower than this beside the panel; with less room the panel lays over the page. */
 export const MAIN_MIN_WIDTH = 640;
 
 /** True when the panel beside the main column would leave it under MAIN_MIN_WIDTH: it then lays over the page at the right. */
@@ -27,7 +31,7 @@ function subscribePhone(onChange: () => void): () => void {
 }
 
 /** True on a phone-width window; false while rendering on the server. */
-export function useIsPhone(): boolean {
+function useIsPhone(): boolean {
   return useSyncExternalStore(subscribePhone, () => window.matchMedia(PHONE_QUERY).matches, () => false);
 }
 

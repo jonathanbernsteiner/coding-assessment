@@ -9,7 +9,7 @@ export const CHALLENGE_ID_PATTERN = /^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/;
 const MAX_ID_LENGTH = 40;
 const MAX_LABEL_LENGTH = 80;
 /** A workspace sandbox lives the time limit plus 5 minutes, and a Vercel Pro sandbox runs 5 hours at most: 4 h 55 min (Oct 25; 40 min on Hobby before). */
-export const MIN_TIME_LIMIT_MINUTES = 1;
+const MIN_TIME_LIMIT_MINUTES = 1;
 export const MAX_TIME_LIMIT_MINUTES = 295;
 export const MINUTES_PER_HOUR = 60;
 /** "4 h 55 min" */
@@ -102,7 +102,7 @@ export const challengeSettingsSchema = z
   .strict();
 
 /** Where a challenge's workspace image stands: queued for the snapshot job, being built, built, or failed (Retry queues it again). */
-export const SNAPSHOT_STATES = ["pending", "building", "ready", "failed"] as const;
+const SNAPSHOT_STATES = ["pending", "building", "ready", "failed"] as const;
 const MAX_SNAPSHOT_ERROR_LENGTH = 500;
 
 /** The zip a challenge was uploaded with, in the artifact store; `root` is the folder prefix every path loses ("" or "my-challenge/"). */

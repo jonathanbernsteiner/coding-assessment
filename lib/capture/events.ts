@@ -1,3 +1,8 @@
+/**
+ * The streams turned into what Live activity shows: rows for Recent activity (one per commit, prompt,
+ * command and AI write; file edits grouped into one row per burst of saves: "Edited <paths>
+ * · 34 files") and points for the activity map (every single event, each edit on its own). Pure.
+ */
 import { AI_TOOL_LABELS, type AiSession } from "../ai-prompts/schema.ts";
 import type { SessionCommit } from "../review/commit-log.ts";
 import { promptTimelineEvents } from "../review/prompts-count.ts";
@@ -6,7 +11,7 @@ import type { CaptureEvent, CaptureKind, FileEdit, ShellCommand, Stream } from "
 import { CAPTURE_ROW_TEXT } from "./texts.ts";
 
 /** Saves closer together than this are one "Edited …" row. */
-export const EDIT_BURST_GAP_MS = 5 * 60_000;
+const EDIT_BURST_GAP_MS = 5 * 60_000;
 
 export interface CaptureInputs {
   readonly commits: Stream<SessionCommit>;
@@ -22,7 +27,7 @@ export interface ActivityPoint {
   readonly at: string;
 }
 
-export const itemsOf = <T>(stream: Stream<T>): readonly T[] => ("items" in stream ? stream.items : []);
+const itemsOf = <T>(stream: Stream<T>): readonly T[] => ("items" in stream ? stream.items : []);
 
 const timeOf = (at: string) => Date.parse(at);
 const byTime = (a: { readonly at: string }, b: { readonly at: string }) => timeOf(a.at) - timeOf(b.at);

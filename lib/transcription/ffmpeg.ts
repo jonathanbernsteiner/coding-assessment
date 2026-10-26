@@ -124,7 +124,7 @@ export function runTool(tools: MediaTools, tool: MediaToolName, args: readonly s
 const seconds = (ms: number) => (ms / MS_PER_SECOND).toFixed(3);
 
 /** One input: local files only, its demuxer named by its extension. Throws for a kind of file this module never makes. */
-export function inputArgs(path: string): readonly string[] {
+function inputArgs(path: string): readonly string[] {
   const demuxer = DEMUXERS.get(path.split(".").at(-1) ?? "");
   if (demuxer === undefined) throw new MediaToolError(`Refusing ${path}: not a kind of file the clip cutter makes`);
   return [...ONLY_LOCAL_FILES, "-f", demuxer, "-i", path];
@@ -152,7 +152,7 @@ const isRecordingStream = ({ codec_type: type, codec_name: codec }: { codec_type
  * Refuses a recording that is not what a browser records (WebM with VP8, VP9 or AV1 and Opus or
  * Vorbis), before ffmpeg decodes it. ffprobe may only pick the matroska demuxer and read local files.
  */
-export async function checkRecording(tools: MediaTools, file: string): Promise<void> {
+async function checkRecording(tools: MediaTools, file: string): Promise<void> {
   const probe = ["-v", "error", ...ONLY_LOCAL_FILES, "-format_whitelist", RECORDING_FORMAT, "-show_entries", "format=format_name:stream=codec_type,codec_name", "-of", "json", "-i", file];
   const { stdout } = await runTool(tools, "ffprobe", probe).catch((error: unknown) => {
     throw new MediaToolError(`${file} is not a WebM recording (ffprobe could not read it)`, { cause: error });

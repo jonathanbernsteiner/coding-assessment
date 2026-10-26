@@ -5,11 +5,11 @@
 import type { StatusFilter } from "../admin/status-filter.ts";
 import { DECISIONS, type DecisionKey } from "../decisions/schema.ts";
 
-export { isStatusFilter, STATUS_FILTERS, type StatusFilter } from "../admin/status-filter.ts";
+export { isStatusFilter, type StatusFilter } from "../admin/status-filter.ts";
 
 export const SUBMISSIONS_PATH = "/r/submissions";
 /** The CSV of every row the filters let through (app/r/submissions/export/route.ts). */
-export const SUBMISSIONS_EXPORT_PATH = "/r/submissions/export";
+const SUBMISSIONS_EXPORT_PATH = "/r/submissions/export";
 export const PAGE_SIZE = 50;
 /** Ticked filter values travel as one comma separated parameter: ?status=review_pending,reviewed */
 export const LIST_SEPARATOR = ",";
@@ -33,7 +33,7 @@ export const FIRST_DIRECTION: Readonly<Record<SortColumn, SortDirection>> = { su
 export const FLAGS = ["deadline_24h", "stale_5d"] as const;
 export type Flag = (typeof FLAGS)[number];
 
-export const FILTER_GROUPS = ["challenge", "role", "status", "decision", "reviewer"] as const;
+const FILTER_GROUPS = ["challenge", "role", "status", "decision", "reviewer"] as const;
 
 export interface SubmissionsQuery {
   /** Part of a name or email. */

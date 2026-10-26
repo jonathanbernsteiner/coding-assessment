@@ -9,7 +9,7 @@ import { runningSandbox } from "./collect.ts";
 import { readCaptureText } from "./shell-capture.ts";
 
 /** Longest a live read may take; the panel tries again on its next refresh. */
-export const LIVE_CAPTURE_TIMEOUT_MS = 20_000;
+const LIVE_CAPTURE_TIMEOUT_MS = 20_000;
 /** Live activity's own archive path: a read during a submit never touches the submit's archive. */
 const LIVE_SESSIONS_PATH = "/tmp/ai-sessions-live.tar.gz";
 

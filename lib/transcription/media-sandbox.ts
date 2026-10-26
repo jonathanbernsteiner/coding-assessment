@@ -10,12 +10,12 @@ import { stopAfterFailure } from "../../workspace/sandbox.ts";
 
 const MINUTE_MS = 60_000;
 /** ffmpeg decodes and encodes with every core it gets; each vCPU comes with 2 GB of memory. */
-export const MEDIA_SANDBOX_VCPUS = 8;
+const MEDIA_SANDBOX_VCPUS = 8;
 /**
  * A media sandbox stops itself after this, whatever happens. Just above the 800 s limit of the
  * function that drives it, so a sandbox whose function was cut off never runs on for long.
  */
-export const MEDIA_SANDBOX_TIMEOUT_MS = 15 * MINUTE_MS;
+const MEDIA_SANDBOX_TIMEOUT_MS = 15 * MINUTE_MS;
 export const MEDIA_TOOLS_DIR = "/vercel/sandbox/media-tools";
 
 const FFMPEG_STATIC_RELEASE = "https://github.com/eugeneware/ffmpeg-static/releases/download/b6.1.1";

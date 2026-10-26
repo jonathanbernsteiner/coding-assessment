@@ -12,7 +12,7 @@ export function reviewerStores(): Stores {
 }
 
 /** From the moment the clock started: an invite nobody opened, or one still booting, is not a submission. */
-export const STARTED_STATUSES: readonly InviteStatus[] = ["active", "resetting", "submitting", "submitted"];
+const STARTED_STATUSES: readonly InviteStatus[] = ["active", "resetting", "submitting", "submitted"];
 
 /**
  * Every started invite, for the review page, its switcher and its routes. Read as the whole list the

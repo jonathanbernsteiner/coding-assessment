@@ -1,3 +1,9 @@
+/**
+ * "Record the walkthrough again" and "Ask for the missing video": the video step opens
+ * again for 1 to 30 days, to 11:59 PM PT. A re-record sets the recorded answers aside under a
+ * version (the takes keep their folders) and the candidate starts the walkthrough afresh; a missing
+ * video request only reopens the step. With `notify`, the candidate gets the matching email.
+ */
 import type { AdminDeps } from "../../admin/deps.ts";
 import { ADMIN_MESSAGES, AdminError } from "../../admin/errors.ts";
 import type { ReopenForm } from "../../admin/forms.ts";
@@ -11,8 +17,6 @@ import { reopenEmailFor } from "../../mail/walkthrough-emails.ts";
 import { isVideoMissing } from "../../walkthrough/resume.ts";
 import { reopenWindowEnd } from "../../walkthrough/window.ts";
 import { tokenHint } from "../common.ts";
-
-export { reopenWindowEnd };
 
 export interface ReopenOutcome {
   readonly invite: InviteIn<"submitted">;

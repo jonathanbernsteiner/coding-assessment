@@ -4,7 +4,7 @@ import type { Challenge } from "../lib/challenges/schema.ts";
 const MINUTE_MS = 60_000;
 
 /** Extra time for opening the workspace and submitting. */
-export const BUFFER_MINUTES = 5;
+const BUFFER_MINUTES = 5;
 
 /**
  * A candidate sandbox stops itself after the challenge's time limit plus the buffer, whatever
@@ -67,7 +67,7 @@ export function starterAuthorOf(challenge: Pick<Challenge, "id" | "title">): { r
 }
 export const CANDIDATE_GIT_IDENTITY = { name: "Candidate", email: "candidate@workspace.invalid" } as const;
 
-export { AI_CLIS, AIDER_VERSION, PYTHON_VERSION } from "./ai-clis.ts";
+export { AI_CLIS, PYTHON_VERSION } from "./ai-clis.ts";
 
 /** Where the submission tarball is packed inside the sandbox before it is read out. */
 export const SUBMISSION_TARBALL_PATH = "/tmp/submission.tar.gz";

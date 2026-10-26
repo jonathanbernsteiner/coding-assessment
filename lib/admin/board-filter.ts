@@ -2,7 +2,7 @@ import type { BoardColumn, CandidateCard } from "./board.ts";
 import { type FilterableStatus, matchesStatusFilter, presentStatusOptions } from "./status-filter.ts";
 
 /** Group ids of the Filter popover. */
-export const FILTER_GROUP_IDS = { challenge: "challenge", status: "status" } as const;
+const FILTER_GROUP_IDS = { challenge: "challenge", status: "status" } as const;
 
 /** Which values are ticked per group id, as the shared FilterMenu keeps them. */
 export type FilterSelection = Readonly<Record<string, readonly string[]>>;

@@ -2,7 +2,7 @@ import { notFound } from "next/navigation";
 import { createElement, type ReactElement } from "react";
 import { WithdrawnScreen } from "../../components/withdrawn-screen.tsx";
 import type { Deps } from "../services/deps.ts";
-import { appContext, withdrawnInvite } from "./app-context.ts";
+import { withdrawnInvite } from "./app-context.ts";
 import { currentOrganisation } from "./organisation.ts";
 
 /**
@@ -14,5 +14,3 @@ export async function withdrawnOrNotFound(deps: Pick<Deps, "invites">, rawToken:
   if (withdrawn === null) notFound();
   return createElement(WithdrawnScreen, { contact: (await currentOrganisation()).contactEmail });
 }
-
-export { appContext };

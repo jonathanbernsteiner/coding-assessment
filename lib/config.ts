@@ -18,8 +18,8 @@ const MAX_WALKTHROUGH_SECONDS = 600;
 const MIN_REVIEWER_PASSWORD_LENGTH = 12;
 const DEFAULT_FFMPEG_PATH = "ffmpeg";
 const DEFAULT_FFPROBE_PATH = "ffprobe";
-export const STORAGE_BACKENDS = ["local", "supabase"] as const;
-export const MEDIA_TOOL_HOSTS = ["local", "sandbox"] as const;
+const STORAGE_BACKENDS = ["local", "supabase"] as const;
+const MEDIA_TOOL_HOSTS = ["local", "sandbox"] as const;
 
 /** Unset and empty variables both count as missing. */
 const optional = <T extends z.ZodType>(schema: T) =>

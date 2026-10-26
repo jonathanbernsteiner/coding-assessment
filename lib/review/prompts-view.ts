@@ -1,5 +1,5 @@
 /**
- * What the review page's AI Prompts tab and its summary tile show around the conversation, computed
+ * What the review page's AI chats tab and its summary tile show around the conversation, computed
  * from an AiPromptsRecord: the tool tabs with the candidate's prompt counts, the session tabs, the
  * tab's links, the tile. The conversation itself is prompts-turns.ts. Watching only: nothing here grades. Pure.
  */
@@ -32,7 +32,7 @@ export interface SessionTab {
   readonly href: string;
 }
 
-export const sessionLabel = (index: number) => `Session ${index + 1}`;
+const sessionLabel = (index: number) => `Session ${index + 1}`;
 
 /** The tool of `?tool=`, null for none or one we do not record. */
 export function aiToolOf(raw: unknown): AiTool | null {
@@ -79,6 +79,10 @@ export function sessionBreakText(index: number, startedAt: string | null): strin
   return startedAt === null ? sessionLabel(index) : `${sessionLabel(index)}${SEPARATOR}${formatDateTime(startedAt)}`;
 }
 
+/**
+ * The summary number: the candidate's prompts over every tool with the tools under it; null when nothing
+ * was collected, so the number is left out.
+ */
 export function aiPromptsStat(record: Pick<AiPromptsRecord, "sessions"> | null): PromptsStat | null {
   if (record === null) return null;
   const tools = candidatePromptsPerTool(record).map(({ tool }) => AI_TOOL_LABELS[tool]);

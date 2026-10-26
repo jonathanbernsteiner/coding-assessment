@@ -17,7 +17,7 @@ export interface ParsedSessions {
 }
 
 /** Where each tool writes inside the archive (paths relative to the sandbox home, the Aider files relative to the repo). */
-export const SESSION_FILE_PATTERNS = {
+const SESSION_FILE_PATTERNS = {
   claudeCodeSession: /^\.claude\/projects\/.+\.jsonl$/,
   claudeCodeHistory: /^\.claude\/history\.jsonl$/,
   codexSession: /^\.codex\/sessions\/.+\.jsonl$/,

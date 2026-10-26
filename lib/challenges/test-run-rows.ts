@@ -24,9 +24,9 @@ export interface TestRunRow {
 }
 
 /** "Oct 23, 2026, 2:02 PM PT" */
-export const formatRunDate = (iso: string): string => formatDateTime(iso);
+const formatRunDate = (iso: string): string => formatDateTime(iso);
 
-export const RUN_DATE_LABELS = { submitted: "Submitted", started: "Started", created: "Created" } as const;
+const RUN_DATE_LABELS = { submitted: "Submitted", started: "Started", created: "Created" } as const;
 
 function activityOf(invite: Invite): { readonly at: string; readonly label: string } {
   if (hasStatus(invite, "submitted")) return { at: invite.state.submittedAt, label: RUN_DATE_LABELS.submitted };

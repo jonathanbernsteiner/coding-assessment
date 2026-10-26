@@ -4,12 +4,12 @@ import { createContext, useContext, useEffect, useMemo, useRef, useState, useSyn
 import { sidebarNarrowCookie } from "../../../lib/admin/sidebar.ts";
 
 /** The full sidebar's width (app/tokens.css --sidebar-width). */
-export const SIDEBAR_FULL_PX = 224;
-/** The least a page's own column keeps beside the sidebar and a side panel (Chrome walk #5). */
-export const MIN_CONTENT_PX = 640;
+const SIDEBAR_FULL_PX = 224;
+/** The least a page's own column keeps beside the sidebar and a side panel. */
+const MIN_CONTENT_PX = 640;
 /** Below this the sidebar is the phone's drawer and takes no room beside the page (shell.css). */
 const DRAWER_BELOW_PX = 768;
-export const RAIL_BELOW_PX = 1024;
+const RAIL_BELOW_PX = 1024;
 /** A panel never takes more than this share of the window (components/review/use-review-panel.ts). */
 const PANEL_MAX_SHARE = 0.5;
 
@@ -31,10 +31,11 @@ function subscribeResize(onChange: () => void): () => void {
 }
 
 /** The window's width; 0 on the server, where nothing is squeezed. */
-export function useViewportWidth(): number {
+function useViewportWidth(): number {
   return useSyncExternalStore(subscribeResize, () => window.innerWidth, () => 0);
 }
 
+/** True when the full sidebar and the panel would leave the page's column under 640 px. */
 export function isSqueezed(viewport: number, panel: SidePanel | null): boolean {
   if (panel === null || panel.width <= 0 || viewport < DRAWER_BELOW_PX) return false;
   const panelWidth = Math.min(panel.width, viewport * PANEL_MAX_SHARE);
@@ -61,6 +62,11 @@ export function useShellRoom(width: number, onYield: () => void): void {
 /** True from 768 to 1023 px: the sidebar is the rail there unless the reader expanded it. */
 export const isNarrow = (viewport: number) => viewport >= DRAWER_BELOW_PX && viewport < RAIL_BELOW_PX;
 
+/**
+ * The sidebar as the shell shows it: below 1024 px the rail unless the reader expanded it there (its own
+ * cookie), above that the reader's choice (the rail cookie); either way the rail while a side panel needs
+ * the room. Expanding it then gives the room back to the sidebar.
+ */
 export function useSidebarRoom(isCollapsed: boolean, toggleCollapsed: () => void, initialNarrowOpen: boolean) {
   const [panel, setPanel] = useState<SidePanel | null>(null);
   const [isNarrowOpen, setNarrowOpen] = useState(initialNarrowOpen);

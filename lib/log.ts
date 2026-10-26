@@ -22,7 +22,7 @@ const hint = (secret: string) => `${secret.slice(0, HINT_LENGTH)}${HINT_MARK}`;
  * The text with what could open a candidate's link or a stored file taken out: URL query strings
  * and fragments (signed URLs), JWTs, and long hex tokens (kept as an 8 character hint). Pure.
  */
-export function sanitizeLogText(text: string): string {
+function sanitizeLogText(text: string): string {
   return text
     .slice(0, MAX_LOG_CHARS)
     .replace(URL_QUERY, (_, base: string) => `${base}?${HINT_MARK}`)

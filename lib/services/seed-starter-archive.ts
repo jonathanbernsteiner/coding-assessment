@@ -25,7 +25,7 @@ export interface SeedArchiveResult {
   readonly key: string;
 }
 
-export class SeedArchiveError extends Error {}
+class SeedArchiveError extends Error {}
 
 /** The folder as a zip with README.md at its root; every path and mode kept. */
 export function zipOfStarterFiles(files: readonly StarterFile[]): Buffer {

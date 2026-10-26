@@ -54,7 +54,7 @@ export function RoleHeader({ role, rolesHref, settingsHref, onInvite, onBulkUplo
   );
 }
 
-export function RoleChips({ role }: { readonly role: RoleHeaderView }) {
+function RoleChips({ role }: { readonly role: RoleHeaderView }) {
   return (
     <span className="role-chips">
       {role.locations.map((place) => (

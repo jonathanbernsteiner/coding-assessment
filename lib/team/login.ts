@@ -17,7 +17,7 @@ import { notifyMember } from "./security-notice.ts";
 
 const MINUTE_MS = 60_000;
 export const LOGIN_CODE_MS = LOGIN_CODE_MINUTES * MINUTE_MS;
-export const LOGIN_SETUP_MS = LOGIN_SETUP_MINUTES * MINUTE_MS;
+const LOGIN_SETUP_MS = LOGIN_SETUP_MINUTES * MINUTE_MS;
 
 /** What follows a matching password: the code from the app, or (two-factor required, not set up) setting it up first. */
 export type SecondStep = "code" | "setup";

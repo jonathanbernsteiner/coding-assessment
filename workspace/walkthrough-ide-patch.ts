@@ -14,7 +14,7 @@ export interface SourcePatch {
 const HIDDEN_FOLDERS = ["**/.git", "**/.svn", "**/.hg", "**/CVS", "**/.DS_Store", "**/Thumbs.db", "**/.venv", "**/__pycache__", "**/.pytest_cache", "**/.ruff_cache", "**/.mypy_cache"] as const;
 
 /** Settings the walkthrough IDE adds to the image's defaults: no welcome tab, no trust question, no virtualenv in the tree. */
-export const IDE_DEFAULT_SETTINGS = {
+const IDE_DEFAULT_SETTINGS = {
   "workbench.startupEditor": "none",
   "security.workspace.trust.enabled": false,
   "files.exclude": Object.fromEntries(HIDDEN_FOLDERS.map((pattern) => [pattern, true])),

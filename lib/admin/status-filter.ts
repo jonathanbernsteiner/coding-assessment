@@ -1,3 +1,9 @@
+/**
+ * The Status group of every Filter popover (Submissions, the role board, a challenge's Submissions tab):
+ * what the chips say, Not started, In progress, Review pending, Reviewed, Expired, plus Withdrawn,
+ * whose candidates stay hidden until it is ticked. Pure and light: the browser's
+ * filter bars import it.
+ */
 import { STATUS_CHIPS } from "../../components/admin/ui/chip-tones.ts";
 import type { BoardStatus } from "./status.ts";
 import type { StatusChipKey } from "./list-status.ts";
@@ -10,7 +16,7 @@ type FineFilter = (typeof FINE_FILTERS)[number];
 export const STATUS_FILTERS = ["not_started", "in_progress", "review_pending", "reviewed", "expired", ...FINE_FILTERS, WITHDRAWN_FILTER] as const satisfies readonly (StatusChipKey | FineFilter | typeof WITHDRAWN_FILTER)[];
 export type StatusFilter = (typeof STATUS_FILTERS)[number];
 
-export const STATUS_FILTER_LABELS: Readonly<Record<StatusFilter, string>> = {
+const STATUS_FILTER_LABELS: Readonly<Record<StatusFilter, string>> = {
   not_started: STATUS_CHIPS.not_started.label,
   in_progress: STATUS_CHIPS.in_progress.label,
   review_pending: STATUS_CHIPS.review_pending.label,

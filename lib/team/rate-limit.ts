@@ -11,8 +11,8 @@ import { CODE_WINDOW_HOURS, LOGIN_WINDOW_MINUTES, MAX_CODE_FAILURES_PER_DAY, MAX
 import { hashToken } from "./tokens.ts";
 
 const MINUTE_MS = 60_000;
-export const LOGIN_WINDOW_MS = LOGIN_WINDOW_MINUTES * MINUTE_MS;
-export const CODE_WINDOW_MS = CODE_WINDOW_HOURS * 60 * MINUTE_MS;
+const LOGIN_WINDOW_MS = LOGIN_WINDOW_MINUTES * MINUTE_MS;
+const CODE_WINDOW_MS = CODE_WINDOW_HOURS * 60 * MINUTE_MS;
 
 export interface LoginKeys {
   /** The email as typed (trimmed, lower case); null for the break-glass login, which counts as one account. */

@@ -66,7 +66,7 @@ export const DEFAULT_REOPEN_DAYS = 5;
 export const MAX_REOPEN_REASON_LENGTH = 500;
 
 /**
- * The company reopened the video step ("Re-record walkthrough" or "Request missing video"): the record
+ * The company reopened the video step ("Record the walkthrough again" or "Ask for the missing video"): the record
  * page stays open until `until` (11:59 PM PT), then the video counts as expired (lib/walkthrough/window.ts).
  */
 const reopenSchema = z.object({
@@ -80,17 +80,17 @@ export type ReopenWindow = z.infer<typeof reopenSchema>;
 /**
  * The questions a walkthrough asks (text and answer seconds), copied from the assessment when the record
  * page first opens: answers, clips and transcripts are kept by question index, so a later reorder or
- * removal in Setup must never relabel them. Null before that, and on invites from before Oct 26,
+ * removal in Setup must never relabel them. Null before that, and on invites from an older version,
  * which read the assessment's current questions (lib/walkthrough/questions.ts).
  */
 const questionSnapshot = questionSnapshotSchema.nullable().default(null);
 
-/** A walkthrough set aside by "Re-record walkthrough": its takes and answers stay, numbered on from here. */
+/** A walkthrough set aside by "Record the walkthrough again": its takes and answers stay, numbered on from here. */
 const archivedWalkthroughSchema = z.object({
   /** 1 for the first recording, 2 for the next, ... */
   version: z.number().int().positive(),
   walkthrough: walkthroughSchema,
-  /** The questions that recording asked; null for one archived before Oct 26. */
+  /** The questions that recording asked; null for one archived by an older version. */
   questionSnapshot,
   archivedAt: isoDate,
   reason: z.string().max(MAX_REOPEN_REASON_LENGTH),
@@ -143,12 +143,12 @@ const stateSchema = z.discriminatedUnion("status", [
     questionSnapshot,
     /** The open re-record or missing-video window; null when the company never reopened the video step. */
     reopen: reopenSchema.nullable().default(null),
-    /** Earlier recordings set aside by "Re-record walkthrough", oldest first. */
+    /** Earlier recordings set aside by "Record the walkthrough again", oldest first. */
     walkthroughArchive: z.array(archivedWalkthroughSchema).default([]),
   }),
 ]);
 
-export const INVITE_SOURCES = ["email_invite", "upload"] as const;
+const INVITE_SOURCES = ["email_invite", "upload"] as const;
 export const MAX_SECTION_LENGTH = 80;
 
 export const MAX_WITHDRAW_REASON_LENGTH = 500;
@@ -159,7 +159,7 @@ const withdrawnSchema = z.object({
   reason: z.string().trim().min(1).max(MAX_WITHDRAW_REASON_LENGTH),
 });
 
-export const MAX_FEEDBACK_LENGTH = 4_000;
+const MAX_FEEDBACK_LENGTH = 4_000;
 
 /** "Generate feedback": the strengths and areas of growth drafted once from the report, kept for the next open. */
 const feedbackSchema = z.object({
@@ -173,6 +173,7 @@ export const MAX_EXTENSION_REASON_LENGTH = 500;
 export const MIN_EXTENSION_DAYS = 1;
 export const MAX_EXTENSION_DAYS = 30;
 
+/** The company's "Extend deadline": a number of extra days with its reason. A new one replaces it. */
 const extensionSchema = z.object({
   days: z.number().int().min(MIN_EXTENSION_DAYS).max(MAX_EXTENSION_DAYS),
   reason: z.string().trim().min(1).max(MAX_EXTENSION_REASON_LENGTH),
@@ -205,6 +206,11 @@ export const inviteSchema = z.object({
   section: z.string().trim().max(MAX_SECTION_LENGTH).nullable().default(null),
   /** Set by "Mark as withdrawn"; null while the candidate is on the board. */
   withdrawn: withdrawnSchema.nullable().default(null),
+  /**
+   * Whether VS Code, Cursor or SSH may connect, as the assessment's Setup said when this invite
+   * was made: a later switch applies to new invites only, like the deadline. Older
+   * invites lack it and keep the desktop editors they had.
+   */
   desktopEditors: z.boolean().default(true),
   /** The last generated candidate feedback; null until "Generate feedback" ran. */
   feedback: feedbackSchema.nullable().default(null),
@@ -214,7 +220,7 @@ export const inviteSchema = z.object({
 export const inviteEmailSchema = z.string().trim().toLowerCase().pipe(z.email());
 
 /** A well formed challenge id; unset means the default. Whether it exists is the catalog's call (lib/challenges/store.ts), since challenges are uploaded in the app. */
-export const knownChallengeIdSchema = challengeIdSchema.default(DEFAULT_CHALLENGE_ID);
+const knownChallengeIdSchema = challengeIdSchema.default(DEFAULT_CHALLENGE_ID);
 
 export const newInviteInputSchema = z.object({ name: inviteSchema.shape.name, email: inviteEmailSchema, challengeId: knownChallengeIdSchema });
 export type NewInviteInput = z.infer<typeof newInviteInputSchema>;

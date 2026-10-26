@@ -3,8 +3,9 @@
 import { usePathname, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 
-export const PENDING_MS = 1_000;
-export const PENDING_MIN_MS = 300;
+/** The pending UI after 1 s, then for at least 300 ms. */
+const PENDING_MS = 1_000;
+const PENDING_MIN_MS = 300;
 /** A click whose page never arrives (a link the page itself handled) stops counting after this. */
 const GIVE_UP_MS = 15_000;
 /** Set on the clicked link while its page loads; styled in shell.css. */
@@ -12,7 +13,7 @@ const PENDING_ATTR = "data-nav-pending";
 const LOADING_LABEL = "Loading the page";
 
 /** The link a click follows inside this app, or null for a new tab, a download, another site or the page already open. */
-export function navigatingLink(event: MouseEvent, here: string): HTMLAnchorElement | null {
+function navigatingLink(event: MouseEvent, here: string): HTMLAnchorElement | null {
   if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return null;
   const link = (event.target as Element | null)?.closest?.("a[href]");
   if (!(link instanceof HTMLAnchorElement)) return null;
@@ -22,6 +23,7 @@ export function navigatingLink(event: MouseEvent, here: string): HTMLAnchorEleme
   return `${url.pathname}${url.search}` === here ? null : link;
 }
 
+/** Feedback while the next page loads: The page arriving (a new path or query) ends both. */
 export function NavigationPending() {
   const pathname = usePathname() ?? "";
   const search = useSearchParams()?.toString() ?? "";

@@ -19,11 +19,11 @@ export const SECTION_STATES = ["ok", "error", "off"] as const;
 export type SectionState = (typeof SECTION_STATES)[number];
 
 /** Files listed at most: an untracked node_modules must not flood the read. */
-export const MAX_EDITED_FILES = 500;
+const MAX_EDITED_FILES = 500;
 /** Rebuildable folders (a venv, Python's bytecode caches) are no edits: the submission leaves them out too. */
 const NOT_EDITS = `(^|/)(${TARBALL_EXCLUDES.map((name) => name.replaceAll(".", "\\.")).join("|")})(/|$)`;
 /** History lines read at most (a time line and a command line per command). */
-export const MAX_HISTORY_LINES = 4_000;
+const MAX_HISTORY_LINES = 4_000;
 
 /** The line in ~/.bashrc that says the terminals keep their history live (and since when this workspace has it). */
 export const LIVE_HISTORY_MARKER = "# assess: live shell history";

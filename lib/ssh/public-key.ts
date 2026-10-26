@@ -24,7 +24,7 @@ export function isEd25519PublicKey(line: string): boolean {
 }
 
 /** The one key shape the workspace accepts; anything else could smuggle options into authorized_keys. */
-export const ed25519PublicKeySchema = z
+const ed25519PublicKeySchema = z
   .string()
   .max(MAX_LINE_LENGTH)
   .transform((line) => line.trim())

@@ -25,7 +25,7 @@ export interface ShellActor {
 }
 
 /** `pathname` is `path` or a page under it. */
-export const isUnder = (pathname: string, path: string) => pathname === path || pathname.startsWith(`${path}/`);
+const isUnder = (pathname: string, path: string) => pathname === path || pathname.startsWith(`${path}/`);
 
 /** Pages no item owns although they sit under /r: Settings is reached from the user menu, not from an item. */
 const UNOWNED_PATHS: readonly string[] = [SETTINGS_PATH];

@@ -3,7 +3,7 @@ const SECOND_MS = 1_000;
 export const DEADLINE_TIME_ZONE = "America/Los_Angeles";
 /** Wall clock time of the deadline on its day, in DEADLINE_TIME_ZONE: 11:59 PM. */
 const DEADLINE_WALL_CLOCK = { hour: 23, minute: 59, second: 59 } as const;
-export const DEADLINE_TIME_LABEL = "11:59 PM PT";
+const DEADLINE_TIME_LABEL = "11:59 PM PT";
 
 interface ZonedParts {
   readonly year: number;

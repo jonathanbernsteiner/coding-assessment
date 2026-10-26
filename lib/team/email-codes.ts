@@ -1,3 +1,10 @@
+/**
+ * "Email me a code" at the code step: the backup to the authenticator app, offered only while email
+ * sending is on. 6 random digits, 10 minutes, used once, bound to this login's challenge (a code asked
+ * for in one login does not work in another; ASVS 5.0 6.6.2), at most 3 sent per member in 15 minutes.
+ * A wrong code counts like a wrong app code (lib/team/login.ts). NIST SP 800-63B-4 3.1.3.1 does not
+ * accept email as an out-of-band authenticator at AAL2: the app stays the main method.
+ */
 import { randomInt } from "node:crypto";
 import { renderEmail } from "../mail/invite-layout.ts";
 import { emailFrameOf, valuesWithOrganisation } from "../mail/typed-email.ts";
@@ -21,9 +28,9 @@ export interface EmailCodeMail {
 }
 
 /** The stored form: tied to the member and to this login's challenge token. */
-export const emailCodeHash = (memberId: string, challengeHash: string, code: string) => hashToken(`email-code:${memberId}:${challengeHash}:${code}`);
+const emailCodeHash = (memberId: string, challengeHash: string, code: string) => hashToken(`email-code:${memberId}:${challengeHash}:${code}`);
 
-export function loginCodeEmail(member: TeamMember, code: string, look: EmailLook): SecurityEmail {
+function loginCodeEmail(member: TeamMember, code: string, look: EmailLook): SecurityEmail {
   const body = [`Hi {{firstName}},`, `Your login code for {{company}}'s assessment reviews is ${code}. It works for ${EMAIL_CODE_MINUTES} minutes, once.`, "If you did not just try to log in, someone knows your password: change it now and tell an owner of your team."].join("\n\n");
   const values = { firstName: firstNameOf(member.name) };
   return { to: member.email, ...renderEmail({ subject: `[{{company}}] Your login code ${code}`, body, buttonLabel: "" }, valuesWithOrganisation(look.organisation, values), emailFrameOf(look, values)) };

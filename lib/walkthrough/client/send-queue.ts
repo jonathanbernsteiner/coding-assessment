@@ -17,7 +17,7 @@ export interface QueueStatus {
 
 export const IDLE_STATUS: QueueStatus = { pending: 0, isRetrying: false, failure: null };
 /** Waits between tries of the same item; the last one repeats. */
-export const RETRY_DELAYS_MS: readonly number[] = [1_000, 2_000, 4_000, 8_000, 15_000];
+const RETRY_DELAYS_MS: readonly number[] = [1_000, 2_000, 4_000, 8_000, 15_000];
 
 export interface SendQueue<T, R> {
   /** Resolves with the send result once the item went through; rejects when the queue stopped. */

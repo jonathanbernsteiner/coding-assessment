@@ -1,3 +1,8 @@
+/**
+ * Where a Submissions list lives: the Submissions page, or an assessment's Submissions tab, which is the same list
+ * scoped to that assessment. Every link of the list (search, Filter, tiles, sorting, pages, a row's
+ * review, Export CSV) goes through here, so the tab's links stay on the tab. Pure.
+ */
 import { changedParams, DEFAULT_QUERY, FIRST_DIRECTION, hrefWith, reviewLinkOf, type SortColumn, SUBMISSIONS_PATH, type SubmissionsQuery, submissionsExportHref } from "./params.ts";
 
 export interface ListLocation {
@@ -13,7 +18,7 @@ export const SUBMISSIONS_LOCATION: ListLocation = { path: SUBMISSIONS_PATH, fixe
 export const assessmentLocation = (assessmentPath: string, challengeId: string): ListLocation => ({ path: assessmentPath, fixed: [["tab", "submissions"]], challengeId });
 
 /** The query with the location's scope: what the export and a review's Previous / Next read. */
-export const scopedQuery = (location: ListLocation, query: SubmissionsQuery): SubmissionsQuery => (location.challengeId === null ? query : { ...query, challenge: [location.challengeId] });
+const scopedQuery = (location: ListLocation, query: SubmissionsQuery): SubmissionsQuery => (location.challengeId === null ? query : { ...query, challenge: [location.challengeId] });
 
 export const listHref = (location: ListLocation, query: SubmissionsQuery): string => hrefWith(location.path, [...location.fixed, ...changedParams(query)]);
 

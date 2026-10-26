@@ -24,7 +24,7 @@ export interface TestRunner {
   readonly email: string;
 }
 
-export const SHARED_RUNNER: TestRunner = { name: TEST_RUN_NAME, email: TEST_RUN_EMAIL };
+const SHARED_RUNNER: TestRunner = { name: TEST_RUN_NAME, email: TEST_RUN_EMAIL };
 
 export function testRunnerOf(actor: Actor): TestRunner {
   return actor.kind === "member" ? { name: actor.member.name, email: actor.member.email } : SHARED_RUNNER;
@@ -65,7 +65,7 @@ export async function renameTestRun(invites: Stores["invites"], token: string, e
 }
 
 /** Files first and the invite last: a run that fails half way leaves the invite, and the next run retries. */
-export async function deleteTestRun(deps: TestRunCleanupDeps, token: string): Promise<void> {
+async function deleteTestRun(deps: TestRunCleanupDeps, token: string): Promise<void> {
   await Promise.all([deps.recordings.deleteRecording(token), deps.media.deleteAll(token), deps.artifacts.deleteAll(token)]);
   await Promise.all([deps.transcripts.delete(token), deps.aiPrompts.delete(token)]);
   await deps.invites.delete(token);
@@ -101,6 +101,11 @@ export const TEST_RUN_ENDED_REASON = "Test run ended from Test runs.";
 
 export type EndTestRunDeps = Pick<Deps, "invites" | "workspaces" | "now">;
 
+/**
+ * End run: the candidate link stops working,
+ * the workspace stops at once, and the row and its report stay ("Ended"). False when the token is no
+ * test run or someone changed it meanwhile; ending an ended run changes nothing.
+ */
 export async function endTestRun(deps: EndTestRunDeps, token: string): Promise<boolean> {
   const invite = await deps.invites.findByToken(token);
   if (invite === null || !invite.isTest) return false;

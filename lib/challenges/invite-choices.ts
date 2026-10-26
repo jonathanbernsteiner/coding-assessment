@@ -1,3 +1,8 @@
+/**
+ * What the one Invite dialog offers: the live challenges of open roles. Live means
+ * the challenge has at least one walkthrough question and is not archived; open means its role is not
+ * marked as filled. The same rule refuses an invite on the server (lib/services/create-invite.ts). Pure.
+ */
 import { findRoleByTitle, type Role } from "./roles.ts";
 import { DEFAULT_CHALLENGE_ID } from "./registry.ts";
 import { type Challenge, type ChallengeChoice, hasQuestions, isArchived } from "./schema.ts";
@@ -14,7 +19,7 @@ export function notLiveReason(challenge: Pick<Challenge, "archivedAt" | "questio
   return hasQuestions(challenge) ? null : NOT_LIVE_MESSAGES.noQuestions;
 }
 
-export const isLiveChallenge = (challenge: Pick<Challenge, "archivedAt" | "questions">): boolean => notLiveReason(challenge) === null;
+const isLiveChallenge = (challenge: Pick<Challenge, "archivedAt" | "questions">): boolean => notLiveReason(challenge) === null;
 
 
 /** A challenge whose role is not in the list (a stale seed) counts as open: only a filled role stops invites. */

@@ -2,7 +2,8 @@ import Link from "next/link";
 import type { ButtonHTMLAttributes, ComponentProps, ReactNode } from "react";
 import { classNames } from "./class-names.ts";
 
-export const BUTTON_VARIANTS = ["primary", "secondary", "subtle", "ghost", "danger"] as const;
+/** Primary (solid), secondary (outline), subtle, ghost, danger (destructive). */
+const BUTTON_VARIANTS = ["primary", "secondary", "subtle", "ghost", "danger"] as const;
 export type ButtonVariant = (typeof BUTTON_VARIANTS)[number];
 /** md 36 px, sm 32 px (toolbars, pagination), xs 28 px (icon buttons in a header). */
 export type ButtonSize = "xs" | "sm" | "md";

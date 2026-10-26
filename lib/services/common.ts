@@ -23,7 +23,7 @@ export function tokenHint(token: string): string {
 }
 
 /** The candidate's link works for an invite that was sent and not taken back: not removed, not withdrawn, not merely uploaded. */
-export function isLinkLive(invite: Invite): boolean {
+function isLinkLive(invite: Invite): boolean {
   return invite.removedAt === null && invite.withdrawn === null && invite.state.status !== "uploaded";
 }
 

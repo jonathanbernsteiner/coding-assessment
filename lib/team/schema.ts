@@ -13,10 +13,10 @@ export const MAX_EMAIL_LENGTH = 254;
 const isoDate = z.iso.datetime();
 
 export const memberIdSchema = z.uuid();
-export const teamRoleSchema = z.enum(TEAM_ROLES);
+const teamRoleSchema = z.enum(TEAM_ROLES);
 /** Stored trimmed and lower case, so one person can never hold two logins. */
-export const memberEmailSchema = z.string().trim().toLowerCase().max(MAX_EMAIL_LENGTH).pipe(z.email());
-export const memberNameSchema = z.string().trim().min(1).max(MAX_MEMBER_NAME_LENGTH);
+const memberEmailSchema = z.string().trim().toLowerCase().max(MAX_EMAIL_LENGTH).pipe(z.email());
+const memberNameSchema = z.string().trim().min(1).max(MAX_MEMBER_NAME_LENGTH);
 
 export const teamMemberSchema = z.object({
   id: memberIdSchema,

@@ -12,7 +12,7 @@ import type { TeamDeps } from "./deps.ts";
 import type { EmailLook, SecurityEmail } from "./email-change.ts";
 import type { TeamMember } from "./schema.ts";
 
-export const SECURITY_EVENTS = ["password-changed", "recovery-code-used", "two-factor-off", "two-factor-reset"] as const;
+const SECURITY_EVENTS = ["password-changed", "recovery-code-used", "two-factor-off", "two-factor-reset"] as const;
 export type SecurityEvent = (typeof SECURITY_EVENTS)[number];
 
 /** What the app hands lib/team to send these with; missing in tests and scripts. */
@@ -34,7 +34,7 @@ const SUBJECTS: Readonly<Record<SecurityEvent, string>> = {
   "two-factor-reset": "[{{company}}] Your two-factor was reset",
 };
 
-export function securityNoticeEmail(member: TeamMember, event: SecurityEvent, look: EmailLook): SecurityEmail {
+function securityNoticeEmail(member: TeamMember, event: SecurityEvent, look: EmailLook): SecurityEmail {
   const body = ["Hi {{firstName}},", SENTENCES[event], "If this was not you, change your password now and tell an owner of your team."].join("\n\n");
   const values = { firstName: firstNameOf(member.name) };
   return { to: member.email, ...renderEmail({ subject: SUBJECTS[event], body, buttonLabel: "" }, valuesWithOrganisation(look.organisation, values), emailFrameOf(look, values)) };

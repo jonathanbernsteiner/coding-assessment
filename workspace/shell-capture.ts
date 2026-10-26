@@ -10,7 +10,7 @@ import { runScript } from "./run-script.ts";
 import { SANDBOX_HOME } from "./ssh/config.ts";
 
 /** The workspace user's ~/.bashrc and the history file the terminals append to. */
-export const SHELL_PATHS: ShellPaths = { bashrc: `${SANDBOX_HOME}/.bashrc`, historyFile: `${SANDBOX_HOME}/.bash_history` };
+const SHELL_PATHS: ShellPaths = { bashrc: `${SANDBOX_HOME}/.bashrc`, historyFile: `${SANDBOX_HOME}/.bash_history` };
 
 /**
  * Makes every terminal write each command to the history as it runs. Best effort: a workspace without

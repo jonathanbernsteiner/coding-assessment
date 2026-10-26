@@ -1,3 +1,8 @@
+/**
+ * The seam the snapshot job builds workspace images through: Vercel Sandbox when hosted, a fake
+ * when the storage is local (a laptop never builds real images). The fake's ids
+ * carry a prefix so a boot never tries to start from one.
+ */
 import type { Challenge } from "../challenges/schema.ts";
 import type { StarterSource } from "../challenges/starter-source.ts";
 
@@ -6,8 +11,8 @@ export interface SnapshotGateway {
   build(challenge: Challenge, starter: StarterSource): Promise<string>;
 }
 
-export const FAKE_SNAPSHOT_PREFIX = "fake-snapshot-";
-export const isFakeSnapshotId = (snapshotId: string): boolean => snapshotId.startsWith(FAKE_SNAPSHOT_PREFIX);
+const FAKE_SNAPSHOT_PREFIX = "fake-snapshot-";
+const isFakeSnapshotId = (snapshotId: string): boolean => snapshotId.startsWith(FAKE_SNAPSHOT_PREFIX);
 
 /**
  * The snapshot a boot starts from: the row's, once the job built it, else the env's

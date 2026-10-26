@@ -50,7 +50,7 @@ function remoteTools(sandbox: Sandbox): RemoteMediaTools {
 }
 
 /** Runs the clip cutting in a media sandbox: files live on its disk, ffmpeg on its CPUs. */
-export function createSandboxHost(sandbox: Sandbox): MediaHost {
+function createSandboxHost(sandbox: Sandbox): MediaHost {
   return {
     tools: remoteTools(sandbox),
 
