@@ -6,6 +6,7 @@
  */
 import { gunzipSync } from "node:zlib";
 import { readZipEntries } from "../challenges/zip.ts";
+import { MAX_UNPACKED_ARCHIVE_BYTES } from "./limits.ts";
 import { readTar, type TarEntry } from "./tar.ts";
 import { ARCHIVE_TEXT } from "./texts.ts";
 
@@ -70,19 +71,36 @@ export function describeArchive(buffer: Buffer): string {
   return ARCHIVE_TEXT.shapes[shape];
 }
 
+const MIB = 1024 * 1024;
+const tooLarge = () => new UnreadableArchiveError(ARCHIVE_TEXT.tooLarge(MAX_UNPACKED_ARCHIVE_BYTES / MIB));
+const isBufferTooLarge = (error: unknown) => error instanceof RangeError && (error as RangeError & { code?: string }).code === "ERR_BUFFER_TOO_LARGE";
+
+/** One gzip layer, unpacked to MAX_UNPACKED_ARCHIVE_BYTES at most: a gzip bomb stops there. */
+function gunzipCapped(layer: Buffer): Buffer {
+  try {
+    return gunzipSync(layer, { maxOutputLength: MAX_UNPACKED_ARCHIVE_BYTES });
+  } catch (error: unknown) {
+    if (isBufferTooLarge(error)) throw tooLarge();
+    throw error;
+  }
+}
+
 function zipEntries(buffer: Buffer): TarEntry[] {
-  return readZipEntries(buffer).map((entry) => ({
+  const entries = readZipEntries(buffer);
+  // Each entry inflates to its declared size at most (lib/challenges/zip.ts), so the sum bounds the whole.
+  if (entries.reduce((sum, entry) => sum + entry.bytes, 0) > MAX_UNPACKED_ARCHIVE_BYTES) throw tooLarge();
+  return entries.map((entry) => ({
     path: entry.name,
     type: entry.isDirectory ? "directory" : entry.isSymlink ? "other" : "file",
     content: entry.isDirectory ? Buffer.alloc(0) : entry.read(),
   }));
 }
 
-/** Every entry of the archive, however it was packed. Throws UnreadableArchiveError when it is no archive at all. */
+/** Every entry of the archive, however it was packed. Throws UnreadableArchiveError when it is no archive at all, or unpacks to more than MAX_UNPACKED_ARCHIVE_BYTES. */
 export function archiveEntries(buffer: Buffer): TarEntry[] {
   let layer = buffer;
   for (let layers = 0; layers < MAX_GZIP_LAYERS && archiveShape(layer) === "gzip"; layers += 1) {
-    layer = gunzipSync(layer);
+    layer = gunzipCapped(layer);
   }
   const shape = archiveShape(layer);
   if (shape === "tar") return readTar(layer);

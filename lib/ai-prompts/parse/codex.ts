@@ -8,7 +8,7 @@
  */
 import { z } from "zod";
 import type { AiMessage, AiSession } from "../schema.ts";
-import { earliestTime, fileStem, isEmptyMessage, isoOrNull, jsonLines, message, type SessionFile, toolCall } from "./common.ts";
+import { appendToolCall, earliestTime, fileStem, isEmptyMessage, isoOrNull, jsonLines, message, promptsBySession, type SessionFile, toolCall } from "./common.ts";
 
 const TOOL = "codex";
 /** Context Codex puts into the conversation itself (the shell, the repo, its instructions), never typed by the candidate. */
@@ -44,74 +44,74 @@ function textOf(item: z.infer<typeof messageItem>): string {
   return item.content.map((part) => part.text ?? "").filter((text) => text !== "").join("\n");
 }
 
-/** Adds a tool call to the last reply, or starts a reply of its own when the model called a tool before saying anything. */
-function withToolCall(messages: readonly AiMessage[], at: string | null, name: string, input: unknown): readonly AiMessage[] {
-  const last = messages.at(-1);
-  const call = toolCall(name, input);
-  if (last !== undefined && last.role === "assistant") return [...messages.slice(0, -1), { ...last, toolCalls: [...last.toolCalls, call] }];
-  return [...messages, message("assistant", at, "", [call])];
-}
-
-interface Fold {
-  readonly messages: readonly AiMessage[];
+/**
+ * One rollout file's conversation, built in one pass (linear: each message is appended once, and the
+ * typed prompts are kept in a set to spot a prompt logged both ways).
+ */
+class Conversation {
+  readonly messages: AiMessage[] = [];
   /** True once an event_msg user_message was seen: then the typed prompts come from events, not response items. */
-  readonly hasPromptEvents: boolean;
+  private hasPromptEvents = false;
+  private readonly prompts = new Set<string>();
+
+  private addPrompt(at: string | null, text: string): void {
+    const prompt = message("user", at, text);
+    this.messages.push(prompt);
+    this.prompts.add(prompt.text);
+  }
+
+  /** A reply, unless the same text is the last reply already (logged as an event and as an item). */
+  private addReply(at: string | null, text: string): void {
+    const last = this.messages.at(-1);
+    const reply = message("assistant", at, text);
+    if (last !== undefined && last.role === "assistant" && last.text === reply.text) return;
+    this.messages.push(reply);
+  }
+
+  event(at: string | null, kind: string, text: string | undefined): void {
+    if (text === undefined || text.trim() === "") return;
+    if (kind === "user_message") {
+      // A prompt logged both ways: keep the one from the response item already there.
+      if (!this.prompts.has(message("user", at, text).text)) this.addPrompt(at, text);
+      this.hasPromptEvents = true;
+    } else if (kind === "agent_message") this.addReply(at, text);
+  }
+
+  item(at: string | null, item: z.infer<typeof responseItem>): void {
+    if (item.type === "message") {
+      const payload = item as z.infer<typeof messageItem>;
+      const text = textOf(payload);
+      if (text.trim() === "") return;
+      if (payload.role === "user" && !INJECTED_TEXT.test(text) && !this.hasPromptEvents) this.addPrompt(at, text);
+      else if (payload.role === "assistant") this.addReply(at, text);
+    } else if (item.type === "function_call") {
+      const call = item as z.infer<typeof functionCallItem>;
+      appendToolCall(this.messages, at, toolCall(call.name, callInput(call.arguments)));
+    } else if (item.type === "custom_tool_call") {
+      const call = item as z.infer<typeof customToolItem>;
+      appendToolCall(this.messages, at, toolCall(call.name, callInput(call.input)));
+    } else if (item.type === "local_shell_call") appendToolCall(this.messages, at, toolCall("shell", (item as z.infer<typeof shellItem>).action));
+  }
+
+  line(entry: Line): void {
+    if (entry.type === "session_meta") return;
+    const at = isoOrNull(entry.timestamp);
+    if (entry.type === "event_msg") this.event(at, entry.payload.type, entry.payload.message);
+    else this.item(at, entry.payload);
+  }
 }
 
-function foldEvent(state: Fold, at: string | null, kind: string, text: string | undefined): Fold {
-  if (kind === "user_message" && text !== undefined && text.trim() !== "") {
-    // A prompt logged both ways: keep the one from the response item already there.
-    const duplicate = state.messages.some((item) => item.role === "user" && item.text === text);
-    const messages = duplicate ? state.messages : [...state.messages, message("user", at, text)];
-    return { messages, hasPromptEvents: true };
-  }
-  if (kind === "agent_message" && text !== undefined && text.trim() !== "") {
-    const last = state.messages.at(-1);
-    if (last !== undefined && last.role === "assistant" && last.text === text) return state;
-    return { ...state, messages: [...state.messages, message("assistant", at, text)] };
-  }
-  return state;
-}
-
-function foldItem(state: Fold, at: string | null, item: z.infer<typeof responseItem>): Fold {
-  if (item.type === "message") {
-    const payload = item as z.infer<typeof messageItem>;
-    const text = textOf(payload);
-    if (text.trim() === "") return state;
-    if (payload.role === "user") {
-      if (INJECTED_TEXT.test(text) || state.hasPromptEvents) return state;
-      return { ...state, messages: [...state.messages, message("user", at, text)] };
-    }
-    if (payload.role !== "assistant") return state;
-    const last = state.messages.at(-1);
-    if (last !== undefined && last.role === "assistant" && last.text === text) return state;
-    return { ...state, messages: [...state.messages, message("assistant", at, text)] };
-  }
-  if (item.type === "function_call") {
-    const call = item as z.infer<typeof functionCallItem>;
-    return { ...state, messages: withToolCall(state.messages, at, call.name, callInput(call.arguments)) };
-  }
-  if (item.type === "custom_tool_call") {
-    const call = item as z.infer<typeof customToolItem>;
-    return { ...state, messages: withToolCall(state.messages, at, call.name, callInput(call.input)) };
-  }
-  if (item.type === "local_shell_call") return { ...state, messages: withToolCall(state.messages, at, "shell", (item as z.infer<typeof shellItem>).action) };
-  return state;
-}
-
-function foldLine(state: Fold, entry: Line): Fold {
-  if (entry.type === "session_meta") return state;
-  const at = isoOrNull(entry.timestamp);
-  if (entry.type === "event_msg") return foldEvent(state, at, entry.payload.type, entry.payload.message);
-  return foldItem(state, at, entry.payload);
+function conversationOf(lines: readonly Line[]): readonly AiMessage[] {
+  const conversation = new Conversation();
+  for (const entry of lines) conversation.line(entry);
+  return conversation.messages;
 }
 
 /** The session in one rollout file; null when it holds no conversation. */
 export function parseCodexSession(file: SessionFile): AiSession | null {
   const { records } = jsonLines(file.content);
   const lines = records.map((record) => line.safeParse(record)).flatMap((parsed) => (parsed.success ? [parsed.data] : []));
-  const { messages } = lines.reduce(foldLine, { messages: [], hasPromptEvents: false });
-  const shown = messages.filter((item) => !isEmptyMessage(item));
+  const shown = conversationOf(lines).filter((item) => !isEmptyMessage(item));
   if (shown.length === 0) return null;
   const meta = lines.find((entry): entry is z.infer<typeof metaLine> => entry.type === "session_meta");
   const sessionId = meta?.payload.id ?? fileStem(file.path);
@@ -122,10 +122,9 @@ export function parseCodexSession(file: SessionFile): AiSession | null {
 export function parseCodexHistory(file: SessionFile, knownSessionIds: ReadonlySet<string>): readonly AiSession[] {
   const { records } = jsonLines(file.content);
   const entries = records.map((record) => historyLine.safeParse(record)).flatMap((parsed) => (parsed.success ? [parsed.data] : []));
-  const bySession = entries.reduce<ReadonlyMap<string, readonly AiMessage[]>>((map, entry) => {
+  const bySession = promptsBySession(entries, (entry) => {
     const id = entry.session_id ?? fileStem(file.path);
-    if (knownSessionIds.has(id) || entry.text.trim() === "") return map;
-    return new Map([...map, [id, [...(map.get(id) ?? []), message("user", isoOrNull(entry.ts), entry.text)]]]);
-  }, new Map());
+    return knownSessionIds.has(id) || entry.text.trim() === "" ? null : { id, message: message("user", isoOrNull(entry.ts), entry.text) };
+  });
   return [...bySession].map(([sessionId, messages]) => ({ tool: TOOL, sessionId, startedAt: earliestTime(messages), messages: [...messages] }));
 }

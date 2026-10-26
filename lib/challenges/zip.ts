@@ -61,7 +61,15 @@ function readData(buffer: Buffer, localOffset: number, method: number, compresse
   if (start + compressedBytes > buffer.length) throw new ZipError("The zip file is damaged.");
   const raw = buffer.subarray(start, start + compressedBytes);
   if (method === METHOD_STORED) return Buffer.from(raw);
-  const inflated = inflateRawSync(raw);
+  // Never more than the size the entry declares: a zip bomb stops there.
+  const inflated = (() => {
+    try {
+      return inflateRawSync(raw, { maxOutputLength: Math.max(bytes, 1) });
+    } catch (error: unknown) {
+      if (error instanceof RangeError) throw new ZipError("The zip file is damaged.");
+      throw error;
+    }
+  })();
   if (inflated.length !== bytes) throw new ZipError("The zip file is damaged.");
   return inflated;
 }
