@@ -3,14 +3,14 @@
 .video-note { color: var(--color-text-muted); font-size: 14px; line-height: 20px; }
 .video-label { display: block; font-size: 11px; line-height: 16px; font-weight: 500; color: var(--color-text-muted); text-transform: uppercase; letter-spacing: 0.6px; }
 
-/* The player: black, 8 px corners, the camera in a corner, the overall clock */
+/* The player: black, 8 px corners, the camera in the top right corner with its Hide button above it (clear of the native controls at the bottom, Chrome walk 3, 4), the overall clock top left */
 .video-stage { position: relative; border-radius: 8px; overflow: hidden; background: #000; }
 .video-screen { display: block; width: 100%; aspect-ratio: 16 / 9; max-height: 60vh; background: #000; }
-.video-camera { position: absolute; right: 12px; bottom: 52px; width: 160px; display: grid; gap: 4px; justify-items: end; }
+.video-camera { position: absolute; right: 12px; top: 12px; width: 160px; display: grid; gap: 4px; justify-items: end; }
 .video-camera-clip { width: 160px; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 4px; background: #000; transform: scaleX(-1); display: block; box-shadow: 0 2px 8px rgb(0 0 0 / 0.4); }
 .video-camera.is-hidden .video-camera-clip { display: none; }
 .video-camera-toggle {
-  border: 0; border-radius: 4px; padding: 2px 8px; background: rgb(0 0 0 / 0.55); color: #fff; font: inherit; font-size: 11px; line-height: 16px; cursor: pointer;
+  order: -1; border: 0; border-radius: 4px; padding: 2px 8px; background: rgb(0 0 0 / 0.55); color: #fff; font: inherit; font-size: 11px; line-height: 16px; cursor: pointer;
 }
 .video-camera-toggle:hover { background: rgb(0 0 0 / 0.75); }
 .video-clock {
@@ -68,7 +68,7 @@
 /* A phone: the camera picture takes a corner, not half the player. */
 @media (max-width: 600px) {
   .video-camera, .video-camera-clip { width: 96px; }
-  .video-camera { bottom: 44px; right: 8px; }
+  .video-camera { top: 8px; right: 8px; }
 }
 
 .video-screen::-webkit-media-controls-current-time-display,

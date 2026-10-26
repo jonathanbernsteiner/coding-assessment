@@ -12,13 +12,6 @@ export const TimelineIcon = () => (
   </Icon>
 );
 
-/** The previous candidate (lucide "chevron-up"). */
-export const ChevronUpIcon = () => (
-  <Icon className={ICON_CLASS}>
-    <path d="m18 15-6-6-6 6" />
-  </Icon>
-);
-
 /** Download submission (lucide "download"). */
 export const DownloadIcon = () => (
   <Icon className={ICON_CLASS}>

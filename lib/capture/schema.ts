@@ -1,7 +1,16 @@
+/**
+ * Live activity: what a candidate does in the
+ * workspace as one stream of dated events, read from the running sandbox on demand or, after the submit,
+ * from what was stored. The contract between the readers (lib/capture/load.ts), the route
+ * (app/r/[reviewId]/capture) and the panel (components/capture). Pure types and constants.
+ */
 import type { SessionCommit } from "../review/commit-log.ts";
 
+/** The filter chips after "All", in this order. */
 export const CAPTURE_KINDS = ["prompt", "commit", "command", "edit", "ai_write"] as const;
 export type CaptureKind = (typeof CAPTURE_KINDS)[number];
+/** The stream each kind of row is read from (AI writes come with the AI prompts). */
+export const STREAM_OF_KIND: Readonly<Record<CaptureKind, CaptureStream>> = { prompt: "prompts", commit: "commits", command: "commands", edit: "edits", ai_write: "prompts" };
 export type CaptureFilter = "all" | CaptureKind;
 
 /** What a stream is read from; a missing one gets an honesty line instead of a silent zero. */
