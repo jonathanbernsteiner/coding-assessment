@@ -4,7 +4,7 @@ import { DEFAULT_CHALLENGE_ID } from "../../../../lib/challenges/registry.ts";
 import { loadConfig } from "../../../../lib/config.ts";
 import { firstNameOf } from "../../../../lib/dashboard/cards.ts";
 import { formatDeadline, inviteDeadline } from "../../../../lib/invite/deadline.ts";
-import { type EmailSettings, loadEmailSettings } from "../../../../lib/mail/email-settings.ts";
+import { type EmailSettings, loadEmailSettingsForPage } from "../../../../lib/mail/email-settings.ts";
 import { EMAIL_TYPE_INFO, EMAIL_TYPES, type EmailType } from "../../../../lib/mail/email-types.ts";
 import { type MailStatus, mailStatusOf } from "../../../../lib/mail/mail-status.ts";
 import { mailSetup } from "../../../../lib/mail/setup.ts";
@@ -25,6 +25,8 @@ export type Samples = Readonly<Record<EmailType, PlaceholderValues>>;
 
 export interface EmailsPageData {
   readonly settings: EmailSettings;
+  /** False when the defaults stand in for saved settings that could not be read: the page says so. */
+  readonly isIntact: boolean;
   readonly samples: Samples;
   readonly mail: MailStatus;
 }
@@ -42,6 +44,6 @@ export async function loadSamples(): Promise<Samples> {
 }
 
 export async function loadEmailsPage(): Promise<EmailsPageData> {
-  const [settings, samples] = await Promise.all([loadEmailSettings(settingsRepository()), loadSamples()]);
-  return { settings, samples, mail: mailStatusOf(mailSetup()) };
+  const [loaded, samples] = await Promise.all([loadEmailSettingsForPage(settingsRepository()), loadSamples()]);
+  return { ...loaded, samples, mail: mailStatusOf(mailSetup()) };
 }

@@ -1,6 +1,7 @@
 /** Who hears about submissions and walkthroughs: per event on or off, team emails, one Slack webhook (sealed). */
 import { z } from "zod";
 import { logError } from "../log.ts";
+import { readForSave } from "../settings/read-for-save.ts";
 import type { SettingsRepository } from "../settings/repository.ts";
 import { sealSecret } from "../settings/secret-box.ts";
 import { SettingsInputError } from "../settings/errors.ts";
@@ -51,6 +52,15 @@ export async function loadNotificationSettings(settings: SettingsRepository): Pr
   if (parsed.success) return parsed.data;
   logError("Stored notification settings are invalid; using the defaults", parsed.error);
   return DEFAULT_NOTIFICATION_SETTINGS;
+}
+
+/**
+ * What a save builds on: the stored settings exactly, the defaults only when nothing was saved. Refuses
+ * (SettingsInputError) when the document cannot be read, so a save never drops the sealed webhook or the
+ * recipients it could not read (lib/settings/read-for-save.ts).
+ */
+export function readNotificationSettingsForSave(settings: SettingsRepository): Promise<NotificationSettings> {
+  return readForSave(settings, NOTIFICATIONS_KEY, (stored) => storedSchema.safeParse(stored).data ?? null, DEFAULT_NOTIFICATION_SETTINGS);
 }
 
 function slackOf(current: NotificationSettings, webhook: string, key: Buffer | null): NotificationSettings["slack"] {
