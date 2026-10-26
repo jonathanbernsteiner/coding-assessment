@@ -1,5 +1,6 @@
+/* The card menu's dialogs, Remind all, Add candidates from a file and the Awaiting invite list. */
 
-/* The menu: the separator sits before Withdraw (refs 12, 32); only the last item, Delete, is red */
+/* The menu: the separator sits before Withdraw; only the last item, Delete, is red */
 .candidate-actions { display: inline-flex; }
 .candidate-actions .ui-menu-list { width: 224px; }
 .candidate-actions .ui-menu-item--danger:has(+ .ui-menu-item--danger) { color: var(--color-text); }
@@ -28,13 +29,14 @@
 .remind-row { display: flex; align-items: center; gap: 12px; min-height: 60px; padding: 8px 16px; border-bottom: 1px solid var(--color-border-soft); cursor: pointer; }
 .remind-row:last-child { border-bottom: 0; }
 .remind-row input[type="checkbox"], .remind-group input[type="checkbox"] { width: 16px; height: 16px; margin: 0; accent-color: var(--color-accent); flex: none; }
-.remind-who { display: grid; gap: 2px; min-width: 0; margin-right: auto; }
-.remind-name { font-size: var(--text-base); line-height: 20px; font-weight: var(--weight-medium); }
+/* A person in a list: Remind's rows and the Awaiting invite card's */
+.remind-who, .awaiting-who { display: grid; gap: 2px; min-width: 0; margin-right: auto; }
+.remind-name, .awaiting-name { font-size: var(--text-base); line-height: 20px; font-weight: var(--weight-medium); }
 .remind-email { color: var(--color-text-muted); font-size: var(--text-xs); line-height: 18px; overflow-wrap: anywhere; }
 .remind-footer { display: flex; align-items: center; gap: var(--space-2); }
 .remind-footer .remind-count { margin-right: auto; color: var(--color-text-muted); font-size: var(--text-xs); }
 
-/* Upload candidates */
+/* Add candidates from a file */
 .upload-file { display: flex; align-items: center; gap: 10px; font-size: var(--text-sm); color: var(--color-text-muted); }
 .upload-sheet { font-family: var(--font-mono); font-size: var(--text-sm); min-height: 72px; }
 .upload-result { display: grid; gap: 4px; font-size: var(--text-base); line-height: 20px; }
@@ -43,8 +45,6 @@
 .awaiting-rows { display: grid; }
 .awaiting-row { display: flex; align-items: center; gap: 12px; min-height: 48px; padding: 6px 16px; border-bottom: 1px solid var(--color-border-soft); }
 .awaiting-row:last-child { border-bottom: 0; }
-.awaiting-who { display: grid; gap: 2px; min-width: 0; margin-right: auto; }
-.awaiting-name { font-size: var(--text-base); line-height: 20px; font-weight: var(--weight-medium); }
 .awaiting-email { color: var(--color-text-muted); font-size: var(--text-xs); line-height: 18px; }
 .awaiting-text { padding: 12px 16px 0; color: var(--color-text-muted); font-size: var(--text-base); }
 
