@@ -2,8 +2,8 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { z } from "zod";
 import { isUniqueViolation, supabaseError } from "../../storage/supabase/client.ts";
-import { storedEmailChangeSchema, storedLoginChallengeSchema, storedTwoFactorSchema } from "../schema.ts";
-import type { EmailChangeStore, LoginChallengeStore, TwoFactorStore } from "../store.ts";
+import { storedEmailChangeSchema, storedEmailCodeSchema, storedLoginChallengeSchema, storedTwoFactorSchema } from "../schema.ts";
+import type { EmailChangeStore, EmailCodeStore, LoginChallengeStore, TwoFactorStore } from "../store.ts";
 import { countOf, failIf, rowOf, rowsOf } from "./supabase-rows.ts";
 
 const isoOf = (value: string) => new Date(value).toISOString();
@@ -110,5 +110,20 @@ export function supabaseEmailChanges(client: SupabaseClient, table: string): Ema
       return row !== undefined && others.length === 0 ? emailChangeOf(row) : null;
     },
     removeAllOf: async (memberId) => failIf("Drop email changes of a member", (await client.from(table).delete().eq("member_id", memberId)).error),
+  };
+}
+
+export function supabaseEmailCodes(client: SupabaseClient, table: string): EmailCodeStore {
+  return {
+    async put(code) {
+      const { memberId, codeHash, createdAt, expiresAt } = storedEmailCodeSchema.parse(code);
+      failIf("Store a login code", (await client.from(table).upsert({ member_id: memberId, code_hash: codeHash, created_at: createdAt, expires_at: expiresAt }, { onConflict: "member_id" })).error);
+    },
+    /** One DELETE ... WHERE member_id AND code_hash AND expires_at > now RETURNING: a code works once. */
+    async consume(memberId, codeHash, now) {
+      const query = client.from(table).delete().eq("member_id", memberId).eq("code_hash", codeHash).gt("expires_at", now.toISOString()).select("member_id");
+      return rowsOf("Use a login code", await query).length === 1;
+    },
+    remove: async (memberId) => failIf("Drop a login code", (await client.from(table).delete().eq("member_id", memberId)).error),
   };
 }

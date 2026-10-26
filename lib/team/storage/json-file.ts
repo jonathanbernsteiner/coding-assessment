@@ -3,9 +3,9 @@ import { dirname, join } from "node:path";
 import { z } from "zod";
 import { withFileLock } from "../../storage/file-lock.ts";
 import { hasErrorCode } from "../../storage/fs-errors.ts";
-import { storedEmailChangeSchema, storedLinkSchema, storedLoginChallengeSchema, storedRecoveryCodeSchema, storedSessionSchema, storedTwoFactorSchema, teamMemberSchema } from "../schema.ts";
+import { storedEmailChangeSchema, storedEmailCodeSchema, storedLinkSchema, storedLoginChallengeSchema, storedRecoveryCodeSchema, storedSessionSchema, storedTwoFactorSchema, teamMemberSchema } from "../schema.ts";
 import { type AttemptStore, type LinkStore, MemberExistsError, type MemberStore, type SessionStore, type TeamStore } from "../store.ts";
-import { jsonChallenges, jsonEmailChanges, jsonTwoFactor } from "./json-file-two-factor.ts";
+import { jsonChallenges, jsonEmailChanges, jsonEmailCodes, jsonTwoFactor } from "./json-file-two-factor.ts";
 
 const TEAM_FILE = "team.json";
 const JSON_INDENT = 2;
@@ -20,11 +20,12 @@ const teamFileSchema = z.object({
   recoveryCodes: z.array(storedRecoveryCodeSchema).default([]),
   challenges: z.array(storedLoginChallengeSchema).default([]),
   emailChanges: z.array(storedEmailChangeSchema).default([]),
+  emailCodes: z.array(storedEmailCodeSchema).default([]),
 });
 export type TeamFile = z.infer<typeof teamFileSchema>;
 type Change<T> = (file: TeamFile) => { readonly next: TeamFile; readonly result: T };
 
-const EMPTY: TeamFile = { members: [], sessions: [], links: [], attempts: [], twoFactor: [], recoveryCodes: [], challenges: [], emailChanges: [] };
+const EMPTY: TeamFile = { members: [], sessions: [], links: [], attempts: [], twoFactor: [], recoveryCodes: [], challenges: [], emailChanges: [], emailCodes: [] };
 
 export interface FileAccess {
   read(): Promise<TeamFile>;
@@ -83,6 +84,7 @@ function jsonMembers({ read, modify, replace }: FileAccess): MemberStore {
           recoveryCodes: file.recoveryCodes.filter(({ memberId }) => memberId !== id),
           challenges: file.challenges.filter(({ memberId }) => memberId !== id),
           emailChanges: file.emailChanges.filter(({ memberId }) => memberId !== id),
+          emailCodes: file.emailCodes.filter(({ memberId }) => memberId !== id),
         },
         result: exists(file, id),
       })),
@@ -97,6 +99,7 @@ function jsonSessions({ read, replace }: FileAccess): SessionStore {
     remove: (tokenHash) => keep((session) => session.tokenHash !== tokenHash),
     removeAllOf: (memberId) => keep((session) => session.memberId !== memberId),
     removeExpired: (now) => keep(({ expiresAt }) => new Date(expiresAt) > now),
+    touch: (tokenHash, at) => replace((file) => ({ ...file, sessions: file.sessions.map((session) => (session.tokenHash === tokenHash ? { ...session, lastSeenAt: at.toISOString() } : session)) })),
   };
 }
 
@@ -127,11 +130,16 @@ function jsonAttempts({ read, replace }: FileAccess): AttemptStore {
     countSince: async (keyHash, since) => (await read()).attempts.filter((attempt) => attempt.keyHash === keyHash && new Date(attempt.failedAt) >= since).length,
     clear: (keyHash) => keep((attempt) => attempt.keyHash !== keyHash),
     removeBefore: (cutoff) => keep(({ failedAt }) => new Date(failedAt) >= cutoff),
+    removeAt: (keyHash, at) =>
+      replace((file) => {
+        const index = file.attempts.findIndex((attempt) => attempt.keyHash === keyHash && attempt.failedAt === at.toISOString());
+        return index < 0 ? file : { ...file, attempts: file.attempts.filter((_, i) => i !== index) };
+      }),
   };
 }
 
 /** Local dev and test store: the whole team in `<dataDir>/team.json`; every change holds a lock file. */
 export function createJsonFileTeamStore(dataDir: string): TeamStore {
   const access = fileAccess(join(dataDir, TEAM_FILE));
-  return { members: jsonMembers(access), sessions: jsonSessions(access), links: jsonLinks(access), attempts: jsonAttempts(access), twoFactor: jsonTwoFactor(access), challenges: jsonChallenges(access), emailChanges: jsonEmailChanges(access) };
+  return { members: jsonMembers(access), sessions: jsonSessions(access), links: jsonLinks(access), attempts: jsonAttempts(access), twoFactor: jsonTwoFactor(access), challenges: jsonChallenges(access), emailChanges: jsonEmailChanges(access), emailCodes: jsonEmailCodes(access) };
 }

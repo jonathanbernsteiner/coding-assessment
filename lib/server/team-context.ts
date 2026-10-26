@@ -1,8 +1,37 @@
-import { loadConfig } from "../config.ts";
+import { loadConfig, type StorageConfig } from "../config.ts";
 import { secretKeySetup } from "../settings/secret-box.ts";
+import { createSettingsRepository } from "../settings/store.ts";
 import type { TeamDeps } from "../team/deps.ts";
 import { DEFAULT_SCRYPT_PARAMS } from "../team/password.ts";
 import { createTeamStore } from "../team/storage/stores.ts";
+import { settingsTwoFactorRule, type TwoFactorRule } from "../team/two-factor-rule.ts";
+
+/**
+ * The rule is read on every login check, so this server instance keeps it for 30 seconds. Turning it
+ * on logs the teammates without two-factor out at once anyway; turning it off takes up to that long.
+ */
+const RULE_CACHE_MS = 30_000;
+let ruleCache: { readonly store: string; readonly value: boolean; readonly at: number } | null = null;
+
+const storeKey = (storage: StorageConfig) => (storage.backend === "local" ? `local:${storage.dataDir}` : `supabase:${storage.url}`);
+
+function cachedRule(storage: StorageConfig): TwoFactorRule {
+  const stored = settingsTwoFactorRule(createSettingsRepository(storage));
+  const key = storeKey(storage);
+  return {
+    async read() {
+      const now = Date.now();
+      if (ruleCache !== null && ruleCache.store === key && now - ruleCache.at < RULE_CACHE_MS) return ruleCache.value;
+      const value = await stored.read();
+      ruleCache = { store: key, value, at: now };
+      return value;
+    },
+    async write(isRequired) {
+      await stored.write(isRequired);
+      ruleCache = { store: key, value: isRequired, at: Date.now() };
+    },
+  };
+}
 
 /** Wires the team store for one request. Cheap: nothing connects yet. */
 export function teamDeps(): TeamDeps {
@@ -13,6 +42,7 @@ export function teamDeps(): TeamDeps {
     now: () => new Date(),
     breakGlassPassword: config.reviewerPassword,
     passwordParams: DEFAULT_SCRYPT_PARAMS,
+    rule: cachedRule(config.storage),
     ...(key.isReady ? { secretKey: key.key } : {}),
   };
 }

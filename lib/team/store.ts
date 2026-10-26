@@ -1,5 +1,5 @@
 /** Where the team lives: local JSON for dev and tests, Postgres when hosted (supabase/migrations). */
-import type { MemberChanges, StoredEmailChange, StoredLink, StoredLoginChallenge, StoredSession, StoredTwoFactor, TeamMember } from "./schema.ts";
+import type { MemberChanges, StoredEmailChange, StoredEmailCode, StoredLink, StoredLoginChallenge, StoredSession, StoredTwoFactor, TeamMember } from "./schema.ts";
 
 export interface MemberStore {
   /** Oldest first. */
@@ -23,6 +23,8 @@ export interface SessionStore {
   remove(tokenHash: string): Promise<void>;
   removeAllOf(memberId: string): Promise<void>;
   removeExpired(now: Date): Promise<void>;
+  /** Notes a request on the session (the inactivity timeout). */
+  touch(tokenHash: string, at: Date): Promise<void>;
 }
 
 export interface LinkStore {
@@ -43,6 +45,8 @@ export interface AttemptStore {
   countSince(keyHash: string, since: Date): Promise<number>;
   clear(keyHash: string): Promise<void>;
   removeBefore(cutoff: Date): Promise<void>;
+  /** Takes back one recorded try (a successful one) of this key at this time. */
+  removeAt(keyHash: string, at: Date): Promise<void>;
 }
 
 /** Two-factor apps and recovery codes (lib/team/two-factor.ts). Removing a member removes theirs. */
@@ -84,6 +88,14 @@ export interface EmailChangeStore {
   removeAllOf(memberId: string): Promise<void>;
 }
 
+/** Login codes sent by email, the backup to the authenticator app; a member's newest code replaces the older one. */
+export interface EmailCodeStore {
+  put(code: StoredEmailCode): Promise<void>;
+  /** Removes the member's code and answers true if it was this one and unexpired, in one atomic step. */
+  consume(memberId: string, codeHash: string, now: Date): Promise<boolean>;
+  remove(memberId: string): Promise<void>;
+}
+
 export interface TeamStore {
   readonly members: MemberStore;
   readonly sessions: SessionStore;
@@ -92,6 +104,7 @@ export interface TeamStore {
   readonly twoFactor: TwoFactorStore;
   readonly challenges: LoginChallengeStore;
   readonly emailChanges: EmailChangeStore;
+  readonly emailCodes: EmailCodeStore;
 }
 
 export class MemberExistsError extends Error {

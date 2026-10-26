@@ -5,7 +5,9 @@ import { openSecret, sealSecret, SecretUnreadableError } from "../settings/secre
 import type { TeamDeps } from "./deps.ts";
 import { TEAM_MESSAGES, TeamError } from "./errors.ts";
 import { RECOVERY_CODE_COUNT } from "./policy.ts";
-import { recordFailure } from "./rate-limit.ts";
+import { attemptSucceeded, beginAttempt } from "./rate-limit.ts";
+import { useEmailCode } from "./email-codes.ts";
+import { isTwoFactorRequiredFor } from "./two-factor-rule.ts";
 import { confirmPassword } from "./reauth.ts";
 import { type Actor, canManageTeam, type TeamMember } from "./schema.ts";
 import { startSession } from "./session.ts";
@@ -14,10 +16,11 @@ import { base32Encode, matchingStep, newTotpSecret, otpauthUri, TOTP_CODE_PATTER
 
 /** What the app lists the entry under. */
 export const TWO_FACTOR_ISSUER = `${COMPANY} reviews`;
-const RECOVERY_CODE_BYTES = 10;
+/** 120 bits: ASVS 5.0 6.5.2 lets look-up secrets of 112 bits or more be stored as a plain SHA-256. */
+const RECOVERY_CODE_BYTES = 15;
 const RECOVERY_GROUP = 4;
-/** "k7qm-3xwa-p2rt-9bzc": 80 bits in base32, four groups, so even a leaked hash cannot be guessed back. */
-const RECOVERY_CODE_PATTERN = /^[a-z2-7]{4}(-?[a-z2-7]{4}){3}$/;
+/** "k7qm-3xwa-p2rt-9bzc-4hny-q2vd": six groups of base32; four-group codes from before Oct 26 still work until renewed. */
+const RECOVERY_CODE_PATTERN = /^[a-z2-7]{4}(-?[a-z2-7]{4}){3}((-?[a-z2-7]{4}){2})?$/;
 
 const sealPurpose = (memberId: string) => `team-totp:${memberId}`;
 
@@ -60,7 +63,11 @@ export interface Enrolment {
 
 /** Step 1: a new key for the app. Nothing changes for the login until a code from the app confirms it. */
 export async function beginEnrolment(deps: TeamDeps, actor: Actor): Promise<Enrolment> {
-  const member = ownMember(actor);
+  return beginEnrolmentFor(deps, ownMember(actor));
+}
+
+/** Step 1 for a member: from Settings, or at the login while two-factor is required (lib/team/login-setup.ts). */
+export async function beginEnrolmentFor(deps: TeamDeps, member: TeamMember): Promise<Enrolment> {
   const key = requireKey(deps);
   const secret = newTotpSecret();
   const record = { memberId: member.id, sealedSecret: sealSecret(secret, key, sealPurpose(member.id)), enabledAt: null, lastStep: null, createdAt: deps.now().toISOString() };
@@ -82,26 +89,32 @@ export interface ConfirmedEnrolment {
  */
 export async function confirmEnrolment(deps: TeamDeps, actor: Actor, code: string, password: string, address: string): Promise<ConfirmedEnrolment> {
   const member = ownMember(actor);
-  const key = requireKey(deps);
-  const keys = { email: member.email, address };
   await confirmPassword(deps, member, password, address);
+  const recoveryCodes = await enableTwoFactor(deps, member, code, address);
+  await endLogins(deps, member.id);
+  return { recoveryCodes, cookie: await startSession(deps, member) };
+}
+
+/** The first code from the app turns it on: answers the recovery codes (shown once). The caller ends the right logins. */
+export async function enableTwoFactor(deps: TeamDeps, member: TeamMember, code: string, address: string): Promise<readonly string[]> {
+  const key = requireKey(deps);
+  const attempt = await beginAttempt(deps, { email: member.email, address });
+  if (attempt === null) throw new TeamError(TEAM_MESSAGES.rateLimited);
   const record = await deps.store.twoFactor.find(member.id);
   if (record === null || record.enabledAt !== null) throw new TeamError(TEAM_MESSAGES.twoFactorNotStarted);
   const step = matchingStep(openSecret(record.sealedSecret, key, sealPurpose(member.id)), normalCode(code), deps.now());
-  if (step === null) {
-    await recordFailure(deps, keys);
-    throw new TeamError(TEAM_MESSAGES.enrolCode);
-  }
+  if (step === null) throw new TeamError(TEAM_MESSAGES.enrolCode);
   const recoveryCodes = Array.from({ length: RECOVERY_CODE_COUNT }, newRecoveryCode);
   if (!(await deps.store.twoFactor.enable(member.id, deps.now(), recoveryCodes.map(recoveryHash)))) throw new TeamError(TEAM_MESSAGES.twoFactorNotStarted);
   await deps.store.twoFactor.useStep(member.id, step);
-  await endLogins(deps, member.id);
-  return { recoveryCodes, cookie: await startSession(deps, member) };
+  await attemptSucceeded(deps, attempt);
+  return recoveryCodes;
 }
 
 /** Two-factor off, after the current password: the app's key and the recovery codes are deleted. */
 export async function disableTwoFactor(deps: TeamDeps, actor: Actor, password: string, address: string): Promise<void> {
   const member = ownMember(actor);
+  if (await isTwoFactorRequiredFor(deps, member)) throw new TeamError(TEAM_MESSAGES.twoFactorRequired);
   await confirmPassword(deps, member, password, address);
   await deps.store.twoFactor.remove(member.id);
 }
@@ -117,7 +130,7 @@ export async function renewRecoveryCodes(deps: TeamDeps, actor: Actor, password:
 }
 
 export async function endLogins(deps: TeamDeps, memberId: string): Promise<void> {
-  await Promise.all([deps.store.sessions.removeAllOf(memberId), deps.store.challenges.removeAllOf(memberId), deps.store.emailChanges.removeAllOf(memberId), deps.store.links.removeOpenOf(memberId)]);
+  await Promise.all([deps.store.sessions.removeAllOf(memberId), deps.store.challenges.removeAllOf(memberId), deps.store.emailChanges.removeAllOf(memberId), deps.store.links.removeOpenOf(memberId), deps.store.emailCodes.remove(memberId)]);
 }
 
 /** An owner turns a teammate's two-factor off (a lost phone): they log in with their password alone, then set it up again. Their logins end. */
@@ -132,20 +145,21 @@ export async function resetTwoFactorFor(deps: TeamDeps, actor: Actor, memberId: 
   return member;
 }
 
-export type SecondFactor = "app" | "recovery-code";
+export type SecondFactor = "app" | "recovery-code" | "email";
 
 /**
  * The second step of a login: a code from the app (each 30 second code works once) or an unused
  * recovery code (used up). Null when it matches neither. Without SETTINGS_ENCRYPTION_KEY only
  * recovery codes work, so nobody is locked out by a missing key.
  */
-export async function checkSecondFactor(deps: TeamDeps, memberId: string, rawCode: string): Promise<SecondFactor | null> {
+export async function checkSecondFactor(deps: TeamDeps, memberId: string, rawCode: string, challengeHash: string): Promise<SecondFactor | null> {
   const code = normalCode(rawCode);
   if (RECOVERY_CODE_PATTERN.test(code)) return (await deps.store.twoFactor.useRecoveryCode(memberId, recoveryHash(code), deps.now())) ? "recovery-code" : null;
   const record = await deps.store.twoFactor.find(memberId);
-  if (record === null || record.enabledAt === null || deps.secretKey === undefined || !TOTP_CODE_PATTERN.test(code)) return null;
-  const step = matchingStep(appSecret(record.sealedSecret, deps.secretKey, memberId), code, deps.now());
-  return step !== null && (await deps.store.twoFactor.useStep(memberId, step)) ? "app" : null;
+  if (record === null || record.enabledAt === null || !TOTP_CODE_PATTERN.test(code)) return null;
+  const step = deps.secretKey === undefined ? null : matchingStep(appSecret(record.sealedSecret, deps.secretKey, memberId), code, deps.now());
+  if (step !== null && (await deps.store.twoFactor.useStep(memberId, step))) return "app";
+  return (await useEmailCode(deps, memberId, challengeHash, code)) ? "email" : null;
 }
 
 /** The app's key; "" (matches no code) when SETTINGS_ENCRYPTION_KEY changed since it was sealed, which is logged. */

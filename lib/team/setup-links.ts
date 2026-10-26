@@ -11,10 +11,10 @@ import { TeamError } from "./errors.ts";
 import { SETUP_PATH } from "./paths.ts";
 import { SETUP_LINK_HOURS } from "./policy.ts";
 import type { LinkPurpose, TeamMember } from "./schema.ts";
-import { startLoginChallenge } from "./login.ts";
+import { secondStepOf, startLoginChallenge } from "./login.ts";
 import { startSession } from "./session.ts";
 import { hashToken, isSecretToken, newSecretToken } from "./tokens.ts";
-import { endLogins, hasTwoFactor } from "./two-factor.ts";
+import { endLogins } from "./two-factor.ts";
 
 const HOUR_MS = 3_600_000;
 const SETUP_LINK_MS = SETUP_LINK_HOURS * HOUR_MS;
@@ -77,7 +77,9 @@ export async function completeSetup(deps: TeamDeps, token: string, password: str
   if (!(await deps.store.members.update(link.memberId, { passwordHash }))) return null;
   const member = await deps.store.members.findById(link.memberId);
   if (member === null) return null;
-  if (await hasTwoFactor(deps, member.id)) return { member, login: { kind: "code", challenge: await startLoginChallenge(deps, member) } };
+  // Two-factor on, or required and not set up yet: the link alone logs nobody in; the login's second step follows.
+  const step = await secondStepOf(deps, member);
+  if (step !== null) return { member, login: { kind: "code", challenge: await startLoginChallenge(deps, member, step) } };
   const lastLoginAt = deps.now().toISOString();
   await deps.store.members.update(member.id, { lastLoginAt });
   return { member: { ...member, lastLoginAt }, login: { kind: "session", cookie: await startSession(deps, member) } };

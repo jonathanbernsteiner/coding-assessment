@@ -67,8 +67,8 @@ export interface FormState {
   readonly error: string | null;
   /** Where the form sends the browser after a successful login; the action answers instead of redirecting mid-stream. */
   readonly redirectTo?: string;
-  /** The password matched and two-factor is on: the form asks for the code next. */
-  readonly step?: "code";
+  /** The password matched: the form asks for the code next, or (two-factor required) sets it up. */
+  readonly step?: "code" | "setup";
   /** A line that is not an error (Forgot password's answer). */
   readonly notice?: string;
 }

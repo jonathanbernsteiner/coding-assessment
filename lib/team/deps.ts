@@ -1,5 +1,6 @@
 import type { ScryptParams } from "./password.ts";
 import type { TeamStore } from "./store.ts";
+import type { TwoFactorRule } from "./two-factor-rule.ts";
 
 export interface TeamDeps {
   readonly store: TeamStore;
@@ -10,4 +11,6 @@ export interface TeamDeps {
   readonly passwordParams: ScryptParams;
   /** SETTINGS_ENCRYPTION_KEY, which seals two-factor keys; without it two-factor cannot be turned on. */
   readonly secretKey?: Buffer;
+  /** "Require two-factor for everyone" (lib/team/two-factor-rule.ts); missing: not required (scripts, most tests). */
+  readonly rule?: TwoFactorRule;
 }

@@ -7,7 +7,7 @@
  */
 import type { TeamDeps } from "./deps.ts";
 import { SELF_RESET_LINK_HOURS } from "./policy.ts";
-import { isResetLimited, recordResetRequest } from "./rate-limit.ts";
+import { tryResetRequest } from "./rate-limit.ts";
 import { hasPassword, type TeamMember } from "./schema.ts";
 import { type IssuedLink, issueLink } from "./setup-links.ts";
 
@@ -36,8 +36,7 @@ export type ResetAnswer = "sent" | "rate-limited" | "mail-off";
 
 export async function requestPasswordReset(deps: TeamDeps, request: ResetRequest, delivery: ResetDelivery): Promise<ResetAnswer> {
   if (!delivery.isMailReady) return "mail-off";
-  if (await isResetLimited(deps, request)) return "rate-limited";
-  await recordResetRequest(deps, request);
+  if (!(await tryResetRequest(deps, request))) return "rate-limited";
   delivery.defer(async () => {
     const member = await deps.store.members.findByEmail(request.email);
     if (member === null || !hasPassword(member)) return;

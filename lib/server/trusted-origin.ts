@@ -4,7 +4,6 @@
  * APP_BASE_URL, the Vercel deployment and branch URLs, or localhost in development. Anything else
  * gets APP_BASE_URL, so nobody can make the app email a reset link that points at their own site.
  */
-import { requestOrigin } from "./request-origin.ts";
 
 type Env = Readonly<Record<string, string | undefined>>;
 
@@ -29,8 +28,4 @@ export function pickTrustedOrigin(candidate: string, appBaseUrl: string, env: En
   const fallback = originOf(appBaseUrl) ?? appBaseUrl;
   if (trustedOrigins(appBaseUrl, env).has(candidate)) return candidate;
   return env.NODE_ENV !== "production" && LOCAL_HOST_PATTERN.test(candidate) ? candidate : fallback;
-}
-
-export async function trustedRequestOrigin(appBaseUrl: string, env: Env = process.env): Promise<string> {
-  return pickTrustedOrigin(await requestOrigin(appBaseUrl), appBaseUrl, env);
 }

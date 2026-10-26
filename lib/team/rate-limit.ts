@@ -1,11 +1,13 @@
 /**
- * Failed logins are counted per account (the email typed, known or not) and per client address
- * over a sliding window. Past either limit every attempt is refused, the right password too, until
- * the window has moved on. Wrong two-factor codes also count per member over a day. Keys are stored
- * hashed, so the table holds no emails or addresses.
+ * Login tries are counted per account (the email typed, known or not) and per client address over a
+ * sliding window; wrong two-factor codes also per member over a day; Forgot password and emailed
+ * codes per email or member and address. Every try is recorded first and counted after (security
+ * review, finding 5): of N parallel tries only those inside the limit go on, so a burst cannot guess N
+ * passwords at once. A successful try takes its own records back. Keys are stored hashed: the table
+ * holds no emails or addresses.
  */
 import type { TeamDeps } from "./deps.ts";
-import { CODE_WINDOW_HOURS, LOGIN_WINDOW_MINUTES, MAX_CODE_FAILURES_PER_DAY, MAX_FAILURES_PER_ACCOUNT, MAX_FAILURES_PER_ADDRESS, MAX_RESET_REQUESTS_PER_ADDRESS, MAX_RESET_REQUESTS_PER_EMAIL } from "./policy.ts";
+import { CODE_WINDOW_HOURS, LOGIN_WINDOW_MINUTES, MAX_CODE_FAILURES_PER_DAY, MAX_EMAIL_CODES_PER_WINDOW, MAX_FAILURES_PER_ACCOUNT, MAX_FAILURES_PER_ADDRESS, MAX_RESET_REQUESTS_PER_ADDRESS, MAX_RESET_REQUESTS_PER_EMAIL } from "./policy.ts";
 import { hashToken } from "./tokens.ts";
 
 const MINUTE_MS = 60_000;
@@ -18,66 +20,91 @@ export interface LoginKeys {
   readonly address: string;
 }
 
+/** One recorded try, for taking it back when it succeeds. */
+export interface Attempt {
+  readonly keys: LoginKeys;
+  readonly at: Date;
+}
+
 const accountKey = (email: string | null) => hashToken(email === null ? "break-glass" : `email:${email}`);
 const addressKey = (address: string) => hashToken(`address:${address}`);
-const windowStart = (deps: TeamDeps) => new Date(deps.now().getTime() - LOGIN_WINDOW_MS);
+const codeKey = (memberId: string) => hashToken(`code:${memberId}`);
+const resetEmailKey = (email: string) => hashToken(`reset-email:${email}`);
+const resetAddressKey = (address: string) => hashToken(`reset-address:${address}`);
+const emailCodeKey = (memberId: string) => hashToken(`email-code-sent:${memberId}`);
 /** Rows are kept as long as the longest window that counts them. */
-const pruneBefore = (deps: TeamDeps) => new Date(deps.now().getTime() - CODE_WINDOW_MS);
+const pruneBefore = (now: Date) => new Date(now.getTime() - CODE_WINDOW_MS);
 
-export async function isRateLimited(deps: TeamDeps, keys: LoginKeys): Promise<boolean> {
-  const since = windowStart(deps);
-  const [account, address] = await Promise.all([
-    deps.store.attempts.countSince(accountKey(keys.email), since),
-    deps.store.attempts.countSince(addressKey(keys.address), since),
-  ]);
-  return account >= MAX_FAILURES_PER_ACCOUNT || address >= MAX_FAILURES_PER_ADDRESS;
+interface Limit {
+  readonly keyHash: string;
+  readonly max: number;
+  readonly windowMs: number;
 }
 
-/** Counts one failure against both keys and forgets failures older than the window. */
-export async function recordFailure(deps: TeamDeps, keys: LoginKeys): Promise<void> {
-  const now = deps.now();
-  await Promise.all([deps.store.attempts.record(accountKey(keys.email), now), deps.store.attempts.record(addressKey(keys.address), now)]);
-  await deps.store.attempts.removeBefore(pruneBefore(deps));
+/** Records one try under every limit at once, then counts: true when every count, this try included, is within its limit. */
+async function recordThenCount(deps: TeamDeps, limits: readonly Limit[], now: Date): Promise<boolean> {
+  await Promise.all(limits.map(({ keyHash }) => deps.store.attempts.record(keyHash, now)));
+  await deps.store.attempts.removeBefore(pruneBefore(now));
+  const counts = await Promise.all(limits.map(({ keyHash, windowMs }) => deps.store.attempts.countSince(keyHash, new Date(now.getTime() - windowMs))));
+  return counts.every((count, index) => count <= (limits[index]?.max ?? 0));
 }
 
-/** A successful login wipes the account's failures; the address keeps its count. */
+const loginLimits = (keys: LoginKeys): readonly Limit[] => [
+  { keyHash: accountKey(keys.email), max: MAX_FAILURES_PER_ACCOUNT, windowMs: LOGIN_WINDOW_MS },
+  { keyHash: addressKey(keys.address), max: MAX_FAILURES_PER_ADDRESS, windowMs: LOGIN_WINDOW_MS },
+];
+
+/** A password or code try: recorded against the account and the address; null when either limit is reached (no check runs then). */
+export async function beginAttempt(deps: TeamDeps, keys: LoginKeys): Promise<Attempt | null> {
+  const at = deps.now();
+  return (await recordThenCount(deps, loginLimits(keys), at)) ? { keys, at } : null;
+}
+
+/** The try was right: the account's count starts over, the address loses this one try. */
+export async function attemptSucceeded(deps: TeamDeps, attempt: Attempt): Promise<void> {
+  await Promise.all([deps.store.attempts.clear(accountKey(attempt.keys.email)), deps.store.attempts.removeAt(addressKey(attempt.keys.address), attempt.at)]);
+}
+
+/**
+ * The password matched but a second step follows: this try is taken back, the account's earlier
+ * failures stay (wrong codes among them) until the code matches too.
+ */
+export async function passwordStepPassed(deps: TeamDeps, attempt: Attempt): Promise<void> {
+  await Promise.all([deps.store.attempts.removeAt(accountKey(attempt.keys.email), attempt.at), deps.store.attempts.removeAt(addressKey(attempt.keys.address), attempt.at)]);
+}
+
+/** One more code try for the member's daily count; false when the day's limit of wrong codes is reached. */
+export async function beginCodeAttempt(deps: TeamDeps, memberId: string): Promise<boolean> {
+  return recordThenCount(deps, [{ keyHash: codeKey(memberId), max: MAX_CODE_FAILURES_PER_DAY, windowMs: CODE_WINDOW_MS }], deps.now());
+}
+
+export async function clearCodeFailures(deps: TeamDeps, memberId: string): Promise<void> {
+  await deps.store.attempts.clear(codeKey(memberId));
+}
+
+/** A successful login some other way (a set-up at the login): the account's count starts over. */
 export async function clearAccountFailures(deps: TeamDeps, email: string | null): Promise<void> {
   await deps.store.attempts.clear(accountKey(email));
 }
-
-/** Forgot password requests, under keys of their own: a reset never counts as a failed login, nor the other way round. */
-const resetEmailKey = (email: string) => hashToken(`reset-email:${email}`);
-const resetAddressKey = (address: string) => hashToken(`reset-address:${address}`);
 
 export interface ResetKeys {
   readonly email: string;
   readonly address: string;
 }
 
-export async function isResetLimited(deps: TeamDeps, keys: ResetKeys): Promise<boolean> {
-  const since = windowStart(deps);
-  const [email, address] = await Promise.all([deps.store.attempts.countSince(resetEmailKey(keys.email), since), deps.store.attempts.countSince(resetAddressKey(keys.address), since)]);
-  return email >= MAX_RESET_REQUESTS_PER_EMAIL || address >= MAX_RESET_REQUESTS_PER_ADDRESS;
+/** A Forgot password request, never a failed login nor the other way round; false past 3 per email or 10 per address. */
+export async function tryResetRequest(deps: TeamDeps, keys: ResetKeys): Promise<boolean> {
+  return recordThenCount(
+    deps,
+    [
+      { keyHash: resetEmailKey(keys.email), max: MAX_RESET_REQUESTS_PER_EMAIL, windowMs: LOGIN_WINDOW_MS },
+      { keyHash: resetAddressKey(keys.address), max: MAX_RESET_REQUESTS_PER_ADDRESS, windowMs: LOGIN_WINDOW_MS },
+    ],
+    deps.now(),
+  );
 }
 
-export async function recordResetRequest(deps: TeamDeps, keys: ResetKeys): Promise<void> {
-  const now = deps.now();
-  await Promise.all([deps.store.attempts.record(resetEmailKey(keys.email), now), deps.store.attempts.record(resetAddressKey(keys.address), now)]);
-  await deps.store.attempts.removeBefore(pruneBefore(deps));
-}
-
-/** Wrong two-factor codes of one member over CODE_WINDOW_HOURS, apart from the 15 minute login count. */
-const codeKey = (memberId: string) => hashToken(`code:${memberId}`);
-
-export async function isCodeLocked(deps: TeamDeps, memberId: string): Promise<boolean> {
-  const since = new Date(deps.now().getTime() - CODE_WINDOW_MS);
-  return (await deps.store.attempts.countSince(codeKey(memberId), since)) >= MAX_CODE_FAILURES_PER_DAY;
-}
-
-export async function recordCodeFailure(deps: TeamDeps, memberId: string): Promise<void> {
-  await deps.store.attempts.record(codeKey(memberId), deps.now());
-}
-
-export async function clearCodeFailures(deps: TeamDeps, memberId: string): Promise<void> {
-  await deps.store.attempts.clear(codeKey(memberId));
+/** One more emailed login code for the member; false past MAX_EMAIL_CODES_PER_WINDOW. */
+export async function tryEmailCodeSend(deps: TeamDeps, memberId: string): Promise<boolean> {
+  return recordThenCount(deps, [{ keyHash: emailCodeKey(memberId), max: MAX_EMAIL_CODES_PER_WINDOW, windowMs: LOGIN_WINDOW_MS }], deps.now());
 }
