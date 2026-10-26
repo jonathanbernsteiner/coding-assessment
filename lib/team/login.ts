@@ -13,6 +13,7 @@ import { startSession } from "./session.ts";
 import { hashToken, isSecretToken, newSecretToken } from "./tokens.ts";
 import { checkSecondFactor, hasTwoFactor, type SecondFactor } from "./two-factor.ts";
 import { isTwoFactorRequiredFor } from "./two-factor-rule.ts";
+import { notifyMember } from "./security-notice.ts";
 
 const MINUTE_MS = 60_000;
 export const LOGIN_CODE_MS = LOGIN_CODE_MINUTES * MINUTE_MS;
@@ -120,6 +121,7 @@ export async function logInWithCode(deps: TeamDeps, input: CodeInput): Promise<C
   if (factor === null) return { ok: false, reason: "wrong-code" };
   if ((await deps.store.challenges.consume(tokenHash, deps.now())) === null) return { ok: false, reason: "expired" };
   await Promise.all([attemptSucceeded(deps, attempt), clearCodeFailures(deps, member.id)]);
+  if (factor === "recovery-code") await notifyMember(deps, member, "recovery-code-used");
   return { ok: true, cookie: await finishLogin(deps, member), factor };
 }
 

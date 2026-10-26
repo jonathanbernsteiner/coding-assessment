@@ -58,6 +58,14 @@ export function contentSecurityPolicy({ isDev, isPreview, supabaseUrl }: Securit
   return Object.entries(directives).map(([name, value]) => `${name} ${value}`).join("; ");
 }
 
+/**
+ * The email preview (/r/invites/<id>/email) shows owner-edited HTML on our origin: sandboxed (no
+ * script, no form, its own opaque origin), only images, inline styles and fonts. A path entry after
+ * the global one in next.config.ts, since the config's header replaces what the route sets (security
+ * review, finding 15).
+ */
+export const EMAIL_PREVIEW_CSP = "sandbox; default-src 'none'; img-src 'self' data: https: http:; style-src 'unsafe-inline'; font-src 'self' data: https: http:; frame-ancestors 'self'";
+
 /** Recording happens in our own page; nothing else (and no frame) gets the camera, microphone or screen. */
 export const PERMISSIONS_POLICY = "camera=(self), microphone=(self), display-capture=(self), geolocation=(), payment=(), usb=(), serial=(), hid=(), bluetooth=(), midi=(), browsing-topics=()";
 

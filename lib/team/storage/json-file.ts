@@ -123,13 +123,20 @@ function jsonLinks({ read, modify, replace }: FileAccess): LinkStore {
   };
 }
 
-function jsonAttempts({ read, replace }: FileAccess): AttemptStore {
+function jsonAttempts({ read, modify, replace }: FileAccess): AttemptStore {
   const keep = (wanted: (attempt: TeamFile["attempts"][number]) => boolean) => replace((file) => ({ ...file, attempts: file.attempts.filter(wanted) }));
   return {
     record: (keyHash, at) => replace((file) => ({ ...file, attempts: [...file.attempts, { keyHash, failedAt: at.toISOString() }] })),
     countSince: async (keyHash, since) => (await read()).attempts.filter((attempt) => attempt.keyHash === keyHash && new Date(attempt.failedAt) >= since).length,
     clear: (keyHash) => keep((attempt) => attempt.keyHash !== keyHash),
     removeBefore: (cutoff) => keep(({ failedAt }) => new Date(failedAt) >= cutoff),
+    recordAndCount: (entries, at, pruneBefore) =>
+      modify((file) => {
+        const added = entries.map(({ keyHash }) => ({ keyHash, failedAt: at.toISOString() }));
+        const attempts = [...file.attempts, ...added].filter(({ failedAt }) => new Date(failedAt) >= pruneBefore);
+        const counts = entries.map(({ keyHash, since }) => attempts.filter((attempt) => attempt.keyHash === keyHash && new Date(attempt.failedAt) >= since).length);
+        return { next: { ...file, attempts }, result: counts };
+      }),
     removeAt: (keyHash, at) =>
       replace((file) => {
         const index = file.attempts.findIndex((attempt) => attempt.keyHash === keyHash && attempt.failedAt === at.toISOString());

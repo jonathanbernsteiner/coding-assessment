@@ -5,6 +5,10 @@ import type { TeamDeps } from "../team/deps.ts";
 import { DEFAULT_SCRYPT_PARAMS } from "../team/password.ts";
 import { createTeamStore } from "../team/storage/stores.ts";
 import { settingsTwoFactorRule, type TwoFactorRule } from "../team/two-factor-rule.ts";
+import type { SecurityNotifier } from "../team/security-notice.ts";
+import { readyMailer } from "../mail/create-mailer.ts";
+import { loadEmailSettings } from "../mail/email-settings.ts";
+import { mailSetup } from "../mail/setup.ts";
 
 /**
  * The rule is read on every login check, so this server instance keeps it for 30 seconds. Turning it
@@ -33,6 +37,21 @@ function cachedRule(storage: StorageConfig): TwoFactorRule {
   };
 }
 
+/** The security notices go out through the app's mailer while sending is on (lib/team/security-notice.ts). */
+function mailNotifier(storage: StorageConfig): SecurityNotifier | undefined {
+  const mail = mailSetup();
+  if (!mail.isReady) return undefined;
+  const mailer = readyMailer(mail);
+  const settings = () => loadEmailSettings(createSettingsRepository(storage));
+  return {
+    look: settings,
+    send: async (message) => {
+      const { replyTo, senderName } = await settings();
+      await mailer.send({ ...message, replyTo, fromName: senderName });
+    },
+  };
+}
+
 /** Wires the team store for one request. Cheap: nothing connects yet. */
 export function teamDeps(): TeamDeps {
   const config = loadConfig();
@@ -43,6 +62,7 @@ export function teamDeps(): TeamDeps {
     breakGlassPassword: config.reviewerPassword,
     passwordParams: DEFAULT_SCRYPT_PARAMS,
     rule: cachedRule(config.storage),
+    notifier: mailNotifier(config.storage),
     ...(key.isReady ? { secretKey: key.key } : {}),
   };
 }

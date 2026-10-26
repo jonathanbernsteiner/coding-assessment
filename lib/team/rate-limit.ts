@@ -43,9 +43,16 @@ interface Limit {
 
 /** Records one try under every limit at once, then counts: true when every count, this try included, is within its limit. */
 async function recordThenCount(deps: TeamDeps, limits: readonly Limit[], now: Date): Promise<boolean> {
-  await Promise.all(limits.map(({ keyHash }) => deps.store.attempts.record(keyHash, now)));
-  await deps.store.attempts.removeBefore(pruneBefore(now));
-  const counts = await Promise.all(limits.map(({ keyHash, windowMs }) => deps.store.attempts.countSince(keyHash, new Date(now.getTime() - windowMs))));
+  const entries = limits.map(({ keyHash, windowMs }) => ({ keyHash, since: new Date(now.getTime() - windowMs) }));
+  const { attempts } = deps.store;
+  const counts =
+    attempts.recordAndCount !== undefined
+      ? await attempts.recordAndCount(entries, now, pruneBefore(now))
+      : await (async () => {
+          await Promise.all(entries.map(({ keyHash }) => attempts.record(keyHash, now)));
+          await attempts.removeBefore(pruneBefore(now));
+          return Promise.all(entries.map(({ keyHash, since }) => attempts.countSince(keyHash, since)));
+        })();
   return counts.every((count, index) => count <= (limits[index]?.max ?? 0));
 }
 

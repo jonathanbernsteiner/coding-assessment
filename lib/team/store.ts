@@ -47,6 +47,8 @@ export interface AttemptStore {
   removeBefore(cutoff: Date): Promise<void>;
   /** Takes back one recorded try (a successful one) of this key at this time. */
   removeAt(keyHash: string, at: Date): Promise<void>;
+  /** Records one try under each key, drops tries older than `pruneBefore`, and counts each key since its own time; in one step where the store can. */
+  recordAndCount?(entries: readonly { readonly keyHash: string; readonly since: Date }[], at: Date, pruneBefore: Date): Promise<readonly number[]>;
 }
 
 /** Two-factor apps and recovery codes (lib/team/two-factor.ts). Removing a member removes theirs. */

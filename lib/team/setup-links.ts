@@ -15,6 +15,7 @@ import { secondStepOf, startLoginChallenge } from "./login.ts";
 import { startSession } from "./session.ts";
 import { hashToken, isSecretToken, newSecretToken } from "./tokens.ts";
 import { endLogins } from "./two-factor.ts";
+import { notifyMember } from "./security-notice.ts";
 
 const HOUR_MS = 3_600_000;
 const SETUP_LINK_MS = SETUP_LINK_HOURS * HOUR_MS;
@@ -77,6 +78,7 @@ export async function completeSetup(deps: TeamDeps, token: string, password: str
   if (!(await deps.store.members.update(link.memberId, { passwordHash }))) return null;
   const member = await deps.store.members.findById(link.memberId);
   if (member === null) return null;
+  if (link.purpose === "reset") await notifyMember(deps, member, "password-changed");
   // Two-factor on, or required and not set up yet: the link alone logs nobody in; the login's second step follows.
   const step = await secondStepOf(deps, member);
   if (step !== null) return { member, login: { kind: "code", challenge: await startLoginChallenge(deps, member, step) } };

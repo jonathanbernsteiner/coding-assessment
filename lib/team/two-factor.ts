@@ -8,6 +8,7 @@ import { RECOVERY_CODE_COUNT } from "./policy.ts";
 import { attemptSucceeded, beginAttempt } from "./rate-limit.ts";
 import { useEmailCode } from "./email-codes.ts";
 import { isTwoFactorRequiredFor } from "./two-factor-rule.ts";
+import { notifyMember } from "./security-notice.ts";
 import { confirmPassword } from "./reauth.ts";
 import { type Actor, canManageTeam, type TeamMember } from "./schema.ts";
 import { startSession } from "./session.ts";
@@ -117,6 +118,7 @@ export async function disableTwoFactor(deps: TeamDeps, actor: Actor, password: s
   if (await isTwoFactorRequiredFor(deps, member)) throw new TeamError(TEAM_MESSAGES.twoFactorRequired);
   await confirmPassword(deps, member, password, address);
   await deps.store.twoFactor.remove(member.id);
+  await notifyMember(deps, member, "two-factor-off");
 }
 
 /** Ten new recovery codes, after the current password; the old ones stop working. */
@@ -142,6 +144,7 @@ export async function resetTwoFactorFor(deps: TeamDeps, actor: Actor, memberId: 
   if (!(await hasTwoFactor(deps, memberId))) throw new TeamError(TEAM_MESSAGES.twoFactorOff);
   await deps.store.twoFactor.remove(memberId);
   await endLogins(deps, memberId);
+  await notifyMember(deps, member, "two-factor-reset");
   return member;
 }
 
