@@ -32,8 +32,15 @@ export async function startSession(deps: TeamDeps, member: TeamMember): Promise<
   return token;
 }
 
-/** The session and its member: one read where the store joins them, two where it cannot. */
-async function sessionWithMember(deps: TeamDeps, tokenHash: string): Promise<{ readonly session: StoredSession; readonly member: TeamMember | null } | null> {
+interface FoundSession {
+  readonly session: StoredSession;
+  readonly member: TeamMember | null;
+  /** Whether the member's two-factor is on, when the store read it with the session; undefined when it did not. */
+  readonly hasTwoFactor?: boolean;
+}
+
+/** The session and its member: one read where the store joins them (two-factor included), two where it cannot. */
+async function sessionWithMember(deps: TeamDeps, tokenHash: string): Promise<FoundSession | null> {
   const { sessions, members } = deps.store;
   if (sessions.findWithMember !== undefined) return sessions.findWithMember(tokenHash);
   const session = await sessions.find(tokenHash);
@@ -41,14 +48,18 @@ async function sessionWithMember(deps: TeamDeps, tokenHash: string): Promise<{ r
 }
 
 /** Whether the rule asks this member for two-factor they do not have: their login does not count until it is set up. */
-async function lacksRequiredTwoFactor(deps: TeamDeps, member: TeamMember): Promise<boolean> {
+async function lacksRequiredTwoFactor(deps: TeamDeps, member: TeamMember, hasTwoFactor: boolean | undefined): Promise<boolean> {
   if (!(await isTwoFactorRequiredFor(deps, member))) return false;
+  if (hasTwoFactor !== undefined) return !hasTwoFactor;
   return (await deps.store.twoFactor.find(member.id))?.enabledAt == null;
 }
 
+/** The rule's read, started beside the session's instead of after it (the app keeps it 30 s per instance, lib/server/team-context.ts). */
+const readRuleAhead = (deps: TeamDeps): Promise<boolean> | null => (deps.secretKey === undefined || deps.rule === undefined ? null : deps.rule.read());
+
 async function memberActor(deps: TeamDeps, token: string): Promise<Actor | null> {
   const tokenHash = hashToken(token);
-  const found = await sessionWithMember(deps, tokenHash);
+  const [found] = await Promise.all([sessionWithMember(deps, tokenHash), readRuleAhead(deps)]);
   const now = deps.now();
   if (found === null || new Date(found.session.expiresAt) <= now) return null;
   const lastSeen = new Date(found.session.lastSeenAt ?? found.session.createdAt).getTime();
@@ -57,7 +68,7 @@ async function memberActor(deps: TeamDeps, token: string): Promise<Actor | null>
     return null;
   }
   const { member } = found;
-  if (member === null || !hasPassword(member) || (await lacksRequiredTwoFactor(deps, member))) return null;
+  if (member === null || !hasPassword(member) || (await lacksRequiredTwoFactor(deps, member, found.hasTwoFactor))) return null;
   if (now.getTime() - lastSeen > TOUCH_EVERY_MS) await deps.store.sessions.touch(tokenHash, now);
   return { kind: "member", member };
 }
