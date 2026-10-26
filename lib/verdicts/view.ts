@@ -23,11 +23,10 @@ export interface NoteView {
 
 const newestFirst = (a: Verdict, b: Verdict) => Date.parse(b.updatedAt) - Date.parse(a.updatedAt);
 
-/** Every note, newest first; old verdict rows show as notes with their Yes or No beside them. `displayNames` by member id (lib/team/display-name.ts displayNamesById). */
-export function noteViews(notes: readonly Verdict[], reviewer: Actor | null, displayNames: ReadonlyMap<string, string> = new Map()): readonly NoteView[] {
+export function noteViews(notes: readonly Verdict[], reviewer: Actor | null, displayNames: ReadonlyMap<string, string> = new Map(), names: ReadonlyMap<string, string> = new Map()): readonly NoteView[] {
   return notes.filter(isKeptNote).toSorted(newestFirst).map((note) => ({
     reviewerId: note.reviewer.id,
-    name: note.reviewer.name,
+    name: names.get(note.reviewer.id) ?? note.reviewer.name,
     initials: displayNames.get(note.reviewer.id) ?? initialsOf(note.reviewer.name),
     text: note.note,
     when: formatDateTime(note.updatedAt),
