@@ -1,7 +1,6 @@
 /**
- * Secrets the owner pastes (the Slack webhook) are stored sealed with AES-256-GCM under
- * SETTINGS_ENCRYPTION_KEY, which lives only in the server's environment: the database alone
- * never holds a usable webhook.
+ * Secrets (the two-factor keys) are stored sealed with AES-256-GCM under SETTINGS_ENCRYPTION_KEY,
+ * which lives only in the server's environment: the database alone never holds a usable secret.
  */
 import { createCipheriv, createDecipheriv, randomBytes } from "node:crypto";
 import { z } from "zod";

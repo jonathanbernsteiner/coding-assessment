@@ -65,7 +65,7 @@ export function logInfo(line: string): void {
 
 /**
  * A warning: something is off that the page already says in words (a stored blob that is no
- * archive, a Slack webhook Slack refuses). Kept out of the error log so real failures stay visible.
+ * archive). Kept out of the error log so real failures stay visible.
  */
 export function logWarning(context: string, error: unknown): void {
   console.warn(sanitizeLogText(error === null ? `[assessment] ${context}` : `[assessment] ${context}: ${messageOf(error)}`));

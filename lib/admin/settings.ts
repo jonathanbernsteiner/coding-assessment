@@ -1,7 +1,8 @@
 /**
  * The Settings sections: the left sub-nav of /r/settings and their paths. Pure, no server imports
  * (the nav is a client component): Individual, Team, Organisation, Emails. The old Email, Retention,
- * Challenges and Notifications pages only redirect (to Emails, Organisation, Assessments, Settings).
+ * Challenges and Notifications pages only redirect (to Emails, Organisation, Assessments, Settings),
+ * so a login never sends anyone back to them (lib/server/reviewer-auth.ts).
  */
 export const SETTINGS_PATH = "/r/settings";
 
@@ -26,6 +27,7 @@ export const settingsPath = (id: SettingsSectionId) => `${SETTINGS_PATH}/${id}`;
 /** The sub-nav's items, in order. */
 export const SETTINGS_SECTIONS: readonly SettingsSection[] = SETTINGS_SECTION_IDS.map((id) => ({ id, label: LABELS[id], href: settingsPath(id) }));
 
+/** Settings opens on Individual. */
 export const SETTINGS_HOME = settingsPath(SETTINGS_SECTION_IDS[0]);
 
 /** The section a pathname is in ("/r/settings/emails/x" is Emails); null outside Settings. */

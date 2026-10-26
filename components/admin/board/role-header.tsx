@@ -27,6 +27,12 @@ interface RoleHeaderProps {
   readonly onBulkUpload: () => void;
 }
 
+/**
+ * The top of a role's page: the topbar with crumbs "Roles › <role>", Invite (primary), Bulk upload and
+ * the Settings gear (ref 11; Invite and Bulk upload off, with the reason as their title, while the role
+ * is filled); under it the title as the page's h1 with its chips beside it, the way the role's Settings
+ * tab heads its page.
+ */
 export function RoleHeader({ role, rolesHref, settingsHref, onInvite, onBulkUpload }: RoleHeaderProps) {
   const crumbs: readonly Crumb[] = [{ label: BOARD_TEXT.roles, href: rolesHref }];
   const closedTitle = role.isOpen ? undefined : ROLE_MESSAGES.closed;

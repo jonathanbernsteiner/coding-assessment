@@ -1,0 +1,20 @@
+/** What the AI chats tab says, in one place. */
+export const PROMPTS_TEXT = {
+  label: "AI chats",
+  toolsLabel: "AI tools",
+  sessionsLabel: "Sessions",
+  empty: "No AI prompts were recorded.",
+  emptyHint: "We read Claude Code, Codex, Copilot and Aider.",
+  notCollected: "No AI prompts were collected for this submission.",
+  notCollectedHint: "Older submissions, and ones whose workspace was gone at submit, have none.",
+  notYet: "AI prompts are read when the candidate submits.",
+  showMore: "Show more",
+  showLess: "Show less",
+  toolInput: "Input",
+  request: "Written by the tool, not typed by the candidate",
+  alsoDetected: "Also detected",
+  alsoDetectedReason: "installed, no prompts captured",
+  source: "From the coding tools' logs in the workspace, read at submit. The candidate could have edited them.",
+  loadMore: (remaining: number) => `Load more (${remaining} remaining)`,
+  unreadable: (files: string) => `Not read: ${files}`,
+} as const;

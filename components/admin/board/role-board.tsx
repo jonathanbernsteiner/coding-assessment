@@ -35,8 +35,8 @@ export interface RoleBoardProps {
 }
 
 /**
- * The role page: the topbar with Invite, Bulk upload and Settings, the title with its chips and the line
- * saying what a role is for, the toolbar with search and Filter, the columns Not started, Review pending,
+ * The role page: the topbar with Invite, Bulk upload and Settings, the title with its chips, the toolbar
+ * with search and Filter, the columns Not started, Review pending,
  * Reviewed and Expired, and the Awaiting invite list. Whether email goes out is said in the Invite dialog.
  */
 export function RoleBoard({ role, rolesHref, rolePath, board, isMailReady, challenges, filterChallenges }: RoleBoardProps) {

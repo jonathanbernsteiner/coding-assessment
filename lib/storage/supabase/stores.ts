@@ -15,8 +15,7 @@ import { createSupabaseInviteRepository } from "./invite-repository.ts";
 import { createSupabaseTranscriptRepository } from "./transcript-repository.ts";
 import { createSupabaseVerdictRepository } from "./verdict-repository.ts";
 
-/** Hosted storage: invites, transcripts, verdicts, decisions and history in Postgres, every file in the private bucket. */
-/** Hosted storage: invites, transcripts, verdicts, AI prompts and history in Postgres, every file in the private bucket. */
+/** Hosted storage: invites, transcripts, notes (the verdicts table), decisions, AI prompts and history in Postgres, every file in the private bucket. */
 export function createSupabaseStores(options: SupabaseOptions, actor: Actor | null = null): Stores {
   const client = createServiceClient(options);
   const bucket = createBucket(client, options);
