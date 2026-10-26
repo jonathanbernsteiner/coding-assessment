@@ -71,6 +71,7 @@ export function RoleBoard({ role, rolesHref, rolePath, board, isMailReady, chall
               column={column}
               viewAllHref={column.viewAllHref}
               onRemindAll={column.status === "not_started" && isMailReady && pending.length > 0 ? () => setOpen("remind") : null}
+              remindCount={pending.length}
               remindHint={leftOut}
             />
           ))}

@@ -53,6 +53,10 @@ export function storedDisplayName(typed: string, name: string): string | null {
   return value === "" || value === initialsOf(name) ? null : value;
 }
 
+export function namesById(members: readonly (Named & { readonly id: string })[]): ReadonlyMap<string, string> {
+  return new Map(members.map((member) => [member.id, member.name]));
+}
+
 /** Display names by member id, for lists that only hold an id and a name (verdict and note authors). */
 export function displayNamesById(members: readonly (Named & { readonly id: string })[]): ReadonlyMap<string, string> {
   return new Map(members.map((member) => [member.id, displayNameOf(member)]));

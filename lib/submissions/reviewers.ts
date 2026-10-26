@@ -1,3 +1,8 @@
+/**
+ * Who reviewed each submission: whoever set the decision Advance
+ * or Reject and whoever saved a note, oldest first, each person once. A note is a row of the verdict
+ * store; only its token, author and time are read, whatever else it holds. Pure.
+ */
 import { DEFAULT_DECISION, type DecisionKey } from "../decisions/schema.ts";
 
 export { initialsOf } from "../team/display-name.ts";
@@ -53,7 +58,10 @@ export function everyReviewer(lists: readonly (readonly Reviewer[])[]): readonly
   return [...byId.values()].toSorted((a, b) => a.name.localeCompare(b.name));
 }
 
-/** The reviewers with the display name each chose (by member id); someone no longer on the team keeps the initials. */
-export function withDisplayNames(reviewers: ReadonlyMap<string, readonly Reviewer[]>, displayNames: ReadonlyMap<string, string>): ReadonlyMap<string, readonly Reviewer[]> {
-  return new Map([...reviewers].map(([token, list]) => [token, list.map((reviewer) => ({ ...reviewer, displayName: displayNames.get(reviewer.id) ?? null }))]));
+/**
+ * The reviewers as the team knows them now (by member id): the member's current name and the display name each chose; someone no longer on the team keeps the name stamped on the note or decision, and the initials.
+ */
+export function withDisplayNames(reviewers: ReadonlyMap<string, readonly Reviewer[]>, displayNames: ReadonlyMap<string, string>, names: ReadonlyMap<string, string> = new Map()): ReadonlyMap<string, readonly Reviewer[]> {
+  const current = (reviewer: Reviewer): Reviewer => ({ ...reviewer, name: names.get(reviewer.id) ?? reviewer.name, displayName: displayNames.get(reviewer.id) ?? null });
+  return new Map([...reviewers].map(([token, list]) => [token, list.map(current)]));
 }

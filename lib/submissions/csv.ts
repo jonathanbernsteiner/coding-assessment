@@ -18,7 +18,8 @@ export function csvCell(value: string): string {
 }
 
 /** The status as the chip says it, with the detail word after it: "Review pending (video missing)". */
-const statusOf = (row: SubmissionListRow) => (row.status.detail === null ? row.status.label : `${row.status.label} (${row.status.detail})`);
+/** What the chip says, as on the page. */
+const statusOf = (row: SubmissionListRow) => row.status.label;
 
 function lineOf(row: SubmissionListRow, origin: string): readonly string[] {
   return [
