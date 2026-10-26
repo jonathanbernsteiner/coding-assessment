@@ -17,27 +17,40 @@ interface NoteBoxProps {
   readonly me: { readonly name: string; readonly initials: string };
 }
 
-function fitHeight(element: HTMLTextAreaElement): void {
+/** The box's height for its text, never below the height the reviewer dragged it to. 0 while hidden. */
+function fitHeight(element: HTMLTextAreaElement, chosen: number): number {
   // A hidden box (the closed phone drawer) has no height to measure; it is fitted once it shows.
-  if (element.clientWidth === 0) return;
+  if (element.clientWidth === 0) return 0;
   element.style.height = "auto";
-  element.style.height = `${element.scrollHeight + element.offsetHeight - element.clientHeight}px`;
+  const height = Math.max(element.scrollHeight + element.offsetHeight - element.clientHeight, chosen);
+  element.style.height = `${height}px`;
+  return height;
 }
 
-/** Grows the box with its text (no drag grip: CSS resize is off), also when it first shows or its width changes. */
 function useAutoGrow(text: string) {
   const box = useRef<HTMLTextAreaElement>(null);
+  /** The height this hook set last, to tell its own resizes from the reviewer's drag. */
+  const lastSet = useRef(0);
+  /** The height the reviewer dragged to; 0 until they do. */
+  const chosen = useRef(0);
   useLayoutEffect(() => {
-    if (box.current !== null) fitHeight(box.current);
+    if (box.current !== null) lastSet.current = fitHeight(box.current, chosen.current);
   }, [text]);
   useEffect(() => {
     const element = box.current;
     if (element === null) return;
     let width = element.clientWidth;
     const observer = new ResizeObserver(() => {
-      if (element.clientWidth === width) return;
-      width = element.clientWidth;
-      fitHeight(element);
+      if (element.clientWidth !== width) {
+        width = element.clientWidth;
+        lastSet.current = fitHeight(element, chosen.current);
+        return;
+      }
+      const height = Math.round(element.getBoundingClientRect().height);
+      if (Math.abs(height - lastSet.current) > 1) {
+        chosen.current = height;
+        lastSet.current = height;
+      }
     });
     observer.observe(element);
     return () => observer.disconnect();
