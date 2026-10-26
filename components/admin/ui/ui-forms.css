@@ -1,3 +1,4 @@
+/* Fields, inputs, the search box and the toolbar (components/admin/ui), in the app's look. Loaded by ui.css. */
 
 /* Fields: label 14 500 above, 6 px gap, 36 px controls; a row puts the label left and the control right */
 .ui-field { display: grid; gap: 6px; font-size: var(--text-base); }
@@ -10,12 +11,13 @@
 .ui-field--row { display: flex; align-items: center; justify-content: space-between; gap: var(--space-4); min-height: 65px; padding: var(--space-3) var(--space-6); border-bottom: 1px solid var(--color-border-soft); }
 .ui-field--row:last-child { border-bottom: 0; }
 .ui-field--row .ui-field-text { display: grid; gap: 2px; }
-.ui-field--row .ui-field-label { color: #6d7478; line-height: 21px; }
-.ui-field--row .ui-field-hint { color: #a4adaf; }
+/* The row label and hint in the settings rows' tokens, as .dx-row-name and .dx-row-hint */
+.ui-field--row .ui-field-label { color: var(--color-text-secondary); line-height: 21px; }
+.ui-field--row .ui-field-hint { color: var(--color-text-subtle); }
 .ui-field--row .ui-field-control { width: 208px; flex: none; }
 .ui-field--row .ui-input { height: 40px; }
 
-/* Input: 36 px, 1 px #D8DBDB, 2 px corners, 6 px 12 px padding; focus is the accent border plus the ring */
+/* Input: 36 px, 1 px #d0d7de, 2 px corners, 6 px 12 px padding; focus is the accent border plus the ring */
 .ui-input {
   width: 100%; height: var(--control-height); padding: 6px var(--space-3); border: 1px solid var(--color-border-card);
   border-radius: var(--radius-xs); background: var(--color-surface); color: var(--color-text);
@@ -28,6 +30,10 @@
 .ui-textarea { height: auto; min-height: 80px; padding: var(--space-2) var(--space-3); resize: vertical; }
 :is(.ui-filter-option, .ui-field) input[type="checkbox"] { width: 16px; height: 16px; margin: 0; accent-color: var(--color-accent); border-radius: var(--radius-xs); }
 
+/*
+ * 260 x 28 px, a 1 px border in the border colour, 4 px corners, 14 px text; the magnifier in the text
+ * colour 10 px in, the clear X muted at the end once something is typed. One look on every list.
+ */
 .ui-search { position: relative; display: inline-flex; align-items: center; flex: none; width: 260px; max-width: 100%; min-width: 0; }
 .ui-search > .ui-icon { position: absolute; left: 10px; width: 14px; height: 14px; color: var(--color-text); pointer-events: none; }
 .ui-search .ui-search-input {
