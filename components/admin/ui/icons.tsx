@@ -100,8 +100,10 @@ export const FilterIcon = () => (
 
 export const SortIcon = () => (
   <Icon className={ICON_CLASS}>
-    <path d="m7 15 5 5 5-5" />
-    <path d="m7 9 5-5 5 5" />
+    <path d="m21 16-4 4-4-4" />
+    <path d="M17 20V4" />
+    <path d="m3 8 4-4 4 4" />
+    <path d="M7 4v16" />
   </Icon>
 );
 
