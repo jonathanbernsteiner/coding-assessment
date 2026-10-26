@@ -61,6 +61,14 @@ export function logError(context: string, error: unknown): void {
   console.error(sanitizeLogText(`[assessment] ${context}: ${messageOf(error)}`), `\n${sanitizeLogText(describeError(error))}`);
 }
 
+/**
+ * A line printed as it is, without the [assessment] mark: the local outbox's mail and STORAGE_DEBUG's
+ * Supabase round trips, which scripts/speed/bench.ts reads by their own "[supabase]" start.
+ */
+export function logLine(line: string): void {
+  console.info(line);
+}
+
 /** A line for the server log about a change the team made (who changed what). Never shown to candidates. */
 export function logInfo(line: string): void {
   console.info(`[assessment] ${line}`);

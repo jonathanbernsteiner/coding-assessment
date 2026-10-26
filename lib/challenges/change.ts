@@ -15,6 +15,9 @@ export type ChallengeResult = { readonly ok: true; readonly challenge: Challenge
 export const CHALLENGE_MESSAGES = {
   unknown: "This assessment does not exist any more. Reload the page.",
   changed: "Someone changed this assessment in the meantime. Reload the page.",
+  runChanged: "This run changed in the meantime. Reload the page.",
+  runName: "Enter a name for the run.",
+  checkForm: "Check the form and try again.",
 } as const;
 
 export const challengeIdInput = z.string(CHALLENGE_MESSAGES.unknown).pipe(challengeIdSchema);
