@@ -9,10 +9,18 @@ interface ReviewLayoutProps {
   readonly params: Promise<{ reviewId: string }>;
 }
 
+/**
+ * An unknown review id answers HTTP 404, checked before the page's loading screen
+ * streams. The login decides first, so nobody outside learns which ids exist: the candidate list is read
+ * beside the login check (one round trip instead of two) and looked at only once the login passed. The
+ * read is the page's own (the request's memo).
+ */
 export default async function ReviewLayout({ children, params }: ReviewLayoutProps) {
   const id = reviewIdSchema.safeParse((await params).reviewId);
   if (!id.success) notFound();
-  await requireReviewer(`/r/${id.data}`);
-  if ((await findInviteByReviewId(reviewerStores(), id.data)) === null) notFound();
+  const [login, found] = await Promise.allSettled([requireReviewer(`/r/${id.data}`), findInviteByReviewId(reviewerStores(), id.data)]);
+  if (login.status === "rejected") throw login.reason;
+  if (found.status === "rejected") throw found.reason;
+  if (found.value === null) notFound();
   return children;
 }

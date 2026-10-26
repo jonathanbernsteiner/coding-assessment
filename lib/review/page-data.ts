@@ -1,7 +1,11 @@
+/**
+ * What the review page reads for one candidate, in two parts: the head (who, where they stand, the
+ * decision, the notes, the history, the list walked by previous / next), shown at once, and the work
+ * (NOTES.md, the git log and commit log, the submitted repo against the starter), which streams in after. Server only.
+ */
 import type { AiPromptsRecord } from "../ai-prompts/schema.ts";
-import { starterFilesOf } from "../challenges/starter-files.ts";
+import { storedStarterFilesOf } from "../challenges/starter-files.ts";
 import type { Challenge, ChallengeQuestion } from "../challenges/schema.ts";
-import { createStarterSource } from "../challenges/starter-source.ts";
 import { decisionsByToken } from "../decisions/service.ts";
 import { DEFAULT_DECISION, type DecisionKey } from "../decisions/schema.ts";
 import type { InviteEvent } from "../history/events.ts";
@@ -37,9 +41,11 @@ export interface ReviewHead {
   readonly walk: ReviewWalk;
   /** When the workspace came up ("Assessment started"), from the history; null when not logged. */
   readonly bootedAt: string | null;
+  /** Null before the submit; on a submitted candidate also when the video is missing. */
   readonly answers: (AnswerCount & { readonly isVideoMissing: boolean }) | null;
   /** Each team member's avatar text by id (lib/team/display-name.ts): the notes' avatars. */
   readonly displayNames: ReadonlyMap<string, string>;
+  /** Members' current names by id, for the notes' authors. */
   readonly names: ReadonlyMap<string, string>;
 }
 
@@ -47,14 +53,14 @@ export interface ReviewWork {
   /** The candidate's NOTES.md. */
   readonly notesFile: string | null;
   readonly gitLog: string | null;
-  /** The session's commits with dates and changed lines; null for submissions before Oct 25 (no commit log stored). */
+  /** The session's commits with dates and changed lines; null for submissions by an older version (no commit log stored). */
   readonly commitLog: readonly SessionCommit[] | null;
   /** The submitted repo for the Code tab and the files touched: its files, none, or unreadable with the reason. */
   readonly repo: SubmittedRepo;
   /** Null when the git log is missing or unreadable. */
   readonly commits: number | null;
   readonly filesTouched: number | null;
-  /** The AI conversations collected at submit (the AI Prompts tab, its number and the Session rows); null when none were collected. */
+  /** The AI conversations collected at submit (the AI chats tab, its number and the Session rows); null when none were collected. */
   readonly aiPrompts: AiPromptsRecord | null;
 }
 
@@ -97,11 +103,11 @@ export async function loadReviewHead(stores: Stores, invite: Invite, context: Li
 }
 
 /** The starter files (the repo folder or the uploaded archive), or none when they cannot be read (every submitted file then counts as touched). */
-async function starterOrNone(stores: Pick<Stores, "artifacts">, challenge: Challenge): Promise<readonly SubmittedFile[]> {
+async function starterOrNone(stores: Pick<Stores, "artifacts" | "challenges">, challengeId: string): Promise<readonly SubmittedFile[]> {
   try {
-    return await starterFilesOf(challenge, createStarterSource(stores.artifacts));
+    return await storedStarterFilesOf(await stores.challenges.get(challengeId), stores.artifacts);
   } catch (error: unknown) {
-    logError(`Read the starter files of ${challenge.id} for the review`, error);
+    logError(`Read the starter files of ${challengeId} for the review`, error);
     return [];
   }
 }
@@ -120,18 +126,29 @@ async function commitLogOf(stores: Pick<Stores, "artifacts">, invite: Invite): P
 
 const filesOf = (repo: SubmittedRepo): readonly SubmittedFile[] | null => (repo.kind === "files" ? repo.files : null);
 
-/** The work: every tab reads the repo, so the summary's "Files touched" reads the same on all of them. */
-export async function loadReviewWork(stores: Stores, invite: Invite, challenge: Challenge): Promise<ReviewWork> {
-  const [texts, repo, commitLog, aiPrompts] = await Promise.all([submittedTexts(stores, invite), reviewRepo(stores, invite), commitLogOf(stores, invite), stores.aiPrompts.get(invite.token)]);
+/**
+ * The work: every tab reads the repo, so the summary's "Files touched" reads the same on all of them.
+ * Every read starts at once (the starter beside the repo, for a submitted candidate), and the page starts
+ * this beside the head instead of after it.
+ */
+export async function loadReviewWork(stores: Stores, invite: Invite): Promise<ReviewWork> {
+  const isSubmitted = hasStatus(invite, "submitted");
+  const [texts, repo, commitLog, aiPrompts, starterFiles] = await Promise.all([
+    submittedTexts(stores, invite),
+    reviewRepo(stores, invite),
+    commitLogOf(stores, invite),
+    stores.aiPrompts.get(invite.token),
+    isSubmitted ? starterOrNone(stores, invite.challengeId) : [],
+  ]);
   const files = filesOf(repo);
-  const starter = files === null ? [] : await starterOrNone(stores, challenge);
+  const starter = files === null ? [] : starterFiles;
   return {
     notesFile: texts.notes,
     gitLog: texts.gitLog,
     commitLog,
     repo,
     commits: commitLog?.length ?? commitCount(texts.gitLog),
-    filesTouched: hasStatus(invite, "submitted") ? filesTouched(files, starter) : null,
+    filesTouched: isSubmitted ? filesTouched(files, starter) : null,
     aiPrompts,
   };
 }
