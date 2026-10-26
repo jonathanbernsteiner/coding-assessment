@@ -8,7 +8,7 @@ export interface CodingTool {
   readonly command: string;
 }
 
-/** The AI CLIs installed in every workspace, for the Tools & APIs tab. */
+/** The AI CLIs installed in every workspace, for the AI tools tab. */
 export const CODING_TOOLS: readonly CodingTool[] = AI_CLIS.map(({ bin, label }) => ({ label, command: bin }));
 
 export function candidatePath(token: string): string {
@@ -20,8 +20,15 @@ export function openWorkspacePath(token: string): string {
   return `${candidatePath(token)}/open`;
 }
 
+/** The browser editor inside the app's own page: it says so once the assessment is submitted. */
 export function editorPath(token: string): string {
   return `${candidatePath(token)}/editor`;
+}
+
+/** Where the assessment page's Open workspace posts: the open route, which starts the clock and then shows the editor page. */
+export const OPEN_INTO_EDITOR = "editor";
+export function openIntoEditorPath(token: string): string {
+  return `${openWorkspacePath(token)}?into=${OPEN_INTO_EDITOR}`;
 }
 
 export function walkthroughPath(token: string): string {

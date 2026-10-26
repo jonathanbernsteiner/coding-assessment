@@ -13,15 +13,19 @@ export interface SourcePatch {
 
 const HIDDEN_FOLDERS = ["**/.git", "**/.svn", "**/.hg", "**/CVS", "**/.DS_Store", "**/Thumbs.db", "**/.venv", "**/__pycache__", "**/.pytest_cache", "**/.ruff_cache", "**/.mypy_cache"] as const;
 
-/** Settings the walkthrough IDE adds to the image's defaults: no welcome tab, no trust question, no virtualenv in the tree. */
-const IDE_DEFAULT_SETTINGS = {
+const MARKDOWN_PREVIEW = "vscode.markdown.preview.editor";
+
+/**
+ * Settings the walkthrough IDE adds to the image's defaults: no welcome tab, no trust question, no
+ * virtualenv in the tree, and Markdown opened rendered (the defaultLayout's own `openWith` was not
+ * honoured: the Preview run of Oct 26 still showed README.md as source).
+ */
+export const IDE_DEFAULT_SETTINGS = {
   "workbench.startupEditor": "none",
   "security.workspace.trust.enabled": false,
   "files.exclude": Object.fromEntries(HIDDEN_FOLDERS.map((pattern) => [pattern, true])),
+  "workbench.editorAssociations": { "*.md": MARKDOWN_PREVIEW },
 } as const;
-
-/** VS Code's Markdown preview editor: a .md README opens rendered. */
-const MARKDOWN_PREVIEW = "vscode.markdown.preview.editor";
 
 const SERVER_JS = `${OPENVSCODE_DIR}/out/server-main.js`;
 const WORKBENCH_JS = `${OPENVSCODE_DIR}/out/vs/code/browser/workbench/workbench.js`;
@@ -30,7 +34,7 @@ const COOKIE_COUNT = 2;
 
 const defaultLayoutJs = (firstFile: string) =>
   `{editors:[{uri:{scheme:"vscode-remote",authority:window.location.host,path:${JSON.stringify(firstFile)}},` +
-  `openOnlyIfExists:true${firstFile.toLowerCase().endsWith(".md") ? `,openWith:${JSON.stringify(MARKDOWN_PREVIEW)}` : ""}}],` +
+  `openOnlyIfExists:true}],` +
   `views:[{id:"workbench.explorer.fileView"},{id:"terminal"}]}`;
 
 const settingsEntries = JSON.stringify(IDE_DEFAULT_SETTINGS).slice(1, -1);
