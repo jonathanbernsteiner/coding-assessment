@@ -2,17 +2,7 @@
 import type { Actor } from "../history/actor.ts";
 import type { NewInviteEvent } from "../history/events.ts";
 import { isKeptNote, type NoteForm, type Verdict } from "./schema.ts";
-
-/** Texts the review page shows for a refused note. */
-export const NOTE_MESSAGES = {
-  notFound: "This submission no longer exists. Reload the page.",
-  notSubmitted: "Notes can be added once the candidate has submitted.",
-  notYours: "Only the reviewer who wrote this note can change it.",
-  changed: "Your note changed in another tab. Reload the page and try again.",
-  empty: "Write a note first.",
-  loggedOut: "Your reviewer session ended. Reload the page and log in again.",
-  unexpected: "Something went wrong on our side. Please try again.",
-} as const;
+import { NOTE_MESSAGES } from "./texts.ts";
 
 /** An error whose message is safe to show on the review page. */
 export class NoteError extends Error {

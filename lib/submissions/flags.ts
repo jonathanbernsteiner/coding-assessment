@@ -1,3 +1,8 @@
+/**
+ * The "what needs me" filters: Deadline < 24h, the candidates who have not
+ * submitted and whose deadline ends within a day, and Stale > 5d, the ones invited more than five days ago
+ * who never started. Choices in the Filter's "Needs a nudge" field. Pure.
+ */
 import { STALE_AFTER_DAYS } from "../admin/status.ts";
 import type { Flag } from "./params.ts";
 import type { SubmissionListRow } from "./row.ts";
@@ -7,7 +12,6 @@ const DAY_MS = 24 * HOUR_MS;
 /** "Deadline < 24h": a deadline this close and not yet passed. */
 const DEADLINE_SOON_MS = DAY_MS;
 
-export const FLAG_LABELS: Readonly<Record<Flag, string>> = { deadline_24h: "Deadline < 24h", stale_5d: "Stale > 5d" };
 type FlaggedRow = Pick<SubmissionListRow, "status" | "deadline" | "invitedAt">;
 
 export function hasFlag(row: FlaggedRow, flag: Flag, now: Date): boolean {

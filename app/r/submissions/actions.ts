@@ -2,7 +2,8 @@
 
 import { revalidatePath } from "next/cache";
 import { loadConfig } from "../../../lib/config.ts";
-import { DECISION_MESSAGES, DecisionError } from "../../../lib/decisions/rules.ts";
+import { DecisionError } from "../../../lib/decisions/rules.ts";
+import { DECISION_MESSAGES } from "../../../lib/decisions/texts.ts";
 import { decisionInputSchema, type DecisionKey } from "../../../lib/decisions/schema.ts";
 import { setDecision } from "../../../lib/decisions/service.ts";
 import { logError } from "../../../lib/log.ts";

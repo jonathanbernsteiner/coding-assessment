@@ -1,5 +1,6 @@
 import type { ChallengeQuestion } from "../challenges/schema.ts";
-import { DECISION_LABELS, type DecisionKey } from "../decisions/schema.ts";
+import type { DecisionKey } from "../decisions/schema.ts";
+import { DECISION_LABELS } from "../decisions/texts.ts";
 import { formatDate, formatTime } from "../format/dates.ts";
 import { formatDeadline } from "../invite/deadline.ts";
 import { hasStatus, type Invite } from "../invite/schema.ts";

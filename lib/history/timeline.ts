@@ -1,7 +1,7 @@
 /** The candidate history as lines to read: what happened, when, by whom. Pure. */
-import { DECISION_LABELS } from "../decisions/schema.ts";
+import { DECISION_LABELS } from "../decisions/texts.ts";
 import { formatDeadline } from "../invite/deadline.ts";
-import { VERDICT_LABELS } from "../verdicts/schema.ts";
+import { VERDICT_LABELS } from "../verdicts/texts.ts";
 import { formatDateTime } from "../format/dates.ts";
 import { byTime, type InviteEvent, type InviteEventType } from "./events.ts";
 

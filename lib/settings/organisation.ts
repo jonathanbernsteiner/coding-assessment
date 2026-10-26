@@ -1,14 +1,14 @@
 /**
  * Settings > Organisation: the company's name, the address candidates write to, and how long
  * walkthrough recordings are kept. One settings document ("organisation"). Pages and emails read it
- * leniently: anything missing or broken falls back to the defaults (the values that were fixed in the
- * code before Oct 26), so they always have a value. The retention job reads it strictly: it deletes
+ * leniently: anything missing or broken falls back to the defaults, so they always have a value. The retention job reads it strictly: it deletes
  * recordings, so a guess is never good enough.
  */
 import { z } from "zod";
 import { logError } from "../log.ts";
 import { DEFAULT_ORGANISATION, type Organisation, RETENTION_MONTH_CHOICES } from "./organisation-defaults.ts";
 import type { SettingsRepository } from "./repository.ts";
+import { ORGANISATION_MESSAGES } from "./texts.ts";
 
 export { DEFAULT_ORGANISATION, RETENTION_MONTH_CHOICES, type RetentionMonths, retentionLabel } from "./organisation-defaults.ts";
 
@@ -18,14 +18,6 @@ export const MAX_COMPANY_NAME_LENGTH = 80;
 /** One line, no control characters: it goes into subjects and page titles. */
 const COMPANY_NAME_PATTERN = /^[^\p{Cc}]*$/u;
 
-export const ORGANISATION_MESSAGES = {
-  companyName: "Enter the company name candidates see.",
-  companyNameChars: "Keep the company name on one line.",
-  tooLong: `Keep it under ${MAX_COMPANY_NAME_LENGTH} characters.`,
-  contactEmail: "Enter a valid email address.",
-  retention: "Choose how long recordings are kept.",
-} as const;
-
 const retentionSchema = z.literal(RETENTION_MONTH_CHOICES, ORGANISATION_MESSAGES.retention).nullable();
 
 export const organisationSchema = z.object({
@@ -33,7 +25,7 @@ export const organisationSchema = z.object({
     .string(ORGANISATION_MESSAGES.companyName)
     .trim()
     .min(1, ORGANISATION_MESSAGES.companyName)
-    .max(MAX_COMPANY_NAME_LENGTH, ORGANISATION_MESSAGES.tooLong)
+    .max(MAX_COMPANY_NAME_LENGTH, ORGANISATION_MESSAGES.tooLong(MAX_COMPANY_NAME_LENGTH))
     .regex(COMPANY_NAME_PATTERN, ORGANISATION_MESSAGES.companyNameChars),
   contactEmail: z.string(ORGANISATION_MESSAGES.contactEmail).trim().toLowerCase().pipe(z.email(ORGANISATION_MESSAGES.contactEmail)),
   /** Months after recording that walkthrough videos are deleted; null: kept. */

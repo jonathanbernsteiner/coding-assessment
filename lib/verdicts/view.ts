@@ -3,7 +3,8 @@ import type { Actor } from "../history/actor.ts";
 import { formatDateTime } from "../format/dates.ts";
 import { initialsOf } from "../team/display-name.ts";
 import { canEdit } from "./rules.ts";
-import { isKeptNote, VERDICT_LABELS, type Verdict } from "./schema.ts";
+import { isKeptNote, type Verdict } from "./schema.ts";
+import { VERDICT_LABELS } from "./texts.ts";
 
 export interface NoteView {
   readonly reviewerId: string;

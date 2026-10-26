@@ -1,4 +1,4 @@
-import { DECISION_LABELS } from "../decisions/schema.ts";
+import { DECISION_LABELS } from "../decisions/texts.ts";
 import type { SubmissionListRow } from "./row.ts";
 
 export const CSV_COLUMNS = ["Name", "Email", "Role", "Assessment", "Source", "Status", "Invited (UTC)", "Deadline (UTC)", "Submitted (UTC)", "Session minutes", "Decision", "Reviewers", "Review link"] as const;
