@@ -116,8 +116,11 @@ async function runFlow(deps: Deps, env: ClientEnv, target: Target, token: string
   await workInWorkspace(env, alias, times);
   await checkForward(env, alias, token, origin);
 
-  const open = await fetch(`${origin}/c/${token}/open`, { redirect: "manual", headers: target.headers });
-  check(open.status === 303 && (open.headers.get("location") ?? "").includes("tkn="), "Open workspace redirects to the browser editor");
+  const openUrl = `${origin}/c/${token}/open`;
+  const prefetched = await fetch(openUrl, { redirect: "manual", headers: target.headers });
+  check(prefetched.status === 200 && (await prefetched.text()).includes("tkn="), "a GET of Open workspace (the clock runs) sends the tab on to the browser editor");
+  const open = await fetch(openUrl, { method: "POST", redirect: "manual", headers: { ...target.headers, origin } });
+  check(open.status === 303 && open.headers.get("location") === openUrl, "Open workspace (a POST) leads to the page that opens the browser editor");
 
   // An editor's terminal stays open through the submit: it reads why the connection drops.
   const terminal = startTerminal(env, alias);
