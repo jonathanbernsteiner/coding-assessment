@@ -7,7 +7,7 @@
  * skipped. Anything off (no workspace, time up, an error) leads back to the assessment page, which
  * explains it.
  */
-import { candidatePath } from "../assessment.ts";
+import { candidatePath, editorPath, OPEN_INTO_EDITOR } from "../assessment.ts";
 import { hasStatus, type Invite } from "../invite/schema.ts";
 import { logError } from "../log.ts";
 import { tokenHint } from "../services/common.ts";
@@ -94,14 +94,15 @@ export async function openWorkspacePage(deps: Deps, token: string, request: Requ
   }
 }
 
-/** POST with a parsed link token: the first one starts the clock; then the tab goes to the GET, which opens the editor. */
 export async function openWorkspaceSubmit(deps: Deps, token: string, request: Request): Promise<Response> {
   if (isCrossSite(request)) return new Response(TEXT.forbidden, { status: HTTP_FORBIDDEN, headers: NO_STORE });
   const back = new URL(candidatePath(token), request.url);
+  const isIntoEditor = new URL(request.url).searchParams.get("into") === OPEN_INTO_EDITOR;
   try {
     if ((await syncInvite(deps, token)) === null) return redirectTo(back);
     const invite = await enterWorkspace(deps, token);
-    return redirectTo(enteredUrl(invite) === null ? back : new URL(`${candidatePath(token)}/open`, request.url));
+    if (enteredUrl(invite) === null) return redirectTo(back);
+    return redirectTo(new URL(isIntoEditor ? editorPath(token) : `${candidatePath(token)}/open`, request.url));
   } catch (error: unknown) {
     logError(`Open workspace for invite ${tokenHint(token)}`, error);
     return redirectTo(back);
