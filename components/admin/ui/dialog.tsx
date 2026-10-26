@@ -42,12 +42,19 @@ export function Dialog({ title, description, onClose, size = "md", isDismissable
     const handleCancel = (event: Event) => {
       if (!isDismissableRef.current) event.preventDefault();
     };
+    // Escape with a list, picker or menu open inside closes that alone (its own handlers still run): the dialog and
+    // what was typed stay, for every dropdown in every dialog (Chrome walk #15). Seen first, while the popover is still open.
+    const keepOpenForPopover = (event: KeyboardEvent) => {
+      if (event.key === "Escape" && dialog.querySelector('[aria-expanded="true"]') !== null) event.preventDefault();
+    };
     dialog.addEventListener("close", handleClose);
     dialog.addEventListener("cancel", handleCancel);
+    dialog.addEventListener("keydown", keepOpenForPopover, { capture: true });
     if (!dialog.open) dialog.showModal();
     return () => {
       dialog.removeEventListener("close", handleClose);
       dialog.removeEventListener("cancel", handleCancel);
+      dialog.removeEventListener("keydown", keepOpenForPopover, { capture: true });
     };
   }, []);
 

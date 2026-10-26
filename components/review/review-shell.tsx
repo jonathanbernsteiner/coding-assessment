@@ -6,6 +6,7 @@ import type { ReviewWalk } from "../../lib/review/list-context.ts";
 import { LinkIcon, PanelRightIcon } from "../admin/board/board-icons.tsx";
 import { copyText } from "../admin/copy-text.ts";
 import { EntityChip } from "../admin/ui/entity-chip.tsx";
+import { useShellRoom } from "../admin/shell/shell-room.ts";
 import { CloseIcon, UserIcon } from "../admin/ui/icons.tsx";
 import { PageHeader } from "../admin/ui/page-header.tsx";
 import { ReviewNav } from "./review-nav.tsx";
@@ -33,6 +34,11 @@ function CopyLinkButton({ path }: { readonly path: string }) {
   );
 }
 
+/**
+ * The walk as this page opened: a decision taken here can move the candidate in a list
+ * sorted by Status or Decision, so the refresh that follows changes neither the arrows nor "n / N";
+ * another candidate or tab (a new `path`) takes the new walk.
+ */
 function useHeldWalk(walk: ReviewWalk, path: string): ReviewWalk {
   const [held, setHeld] = useState({ path, walk });
   if (held.path === path) return held.walk;
@@ -54,12 +60,20 @@ interface ReviewShellProps {
   readonly panel: ReactNode | null;
 }
 
+/**
+ * The topbar with the crumbs "Submissions › <name>", previous / next, copy link, close and (set apart) the
+ * panel toggle; the body; at the right the Feedback panel at full height, resized by dragging its left edge
+ * (width and open state remembered), its 48 px header level with the topbar; with too little room for a 640
+ * px main column beside it, it lays over the page with its own ×.
+ */
 export function ReviewShell({ name, path, closeHref, crumbLabel = REVIEW_TEXT.submissions, walk, children, panel }: ReviewShellProps) {
   const frame = useRef<HTMLDivElement>(null);
   const heldWalk = useHeldWalk(walk, path);
   const { isShown, isPhone, isOverlay, width, toggle, closePanel, edge } = useReviewPanel(frame);
   const hasPanel = panel !== null;
   const isOpen = hasPanel && isShown;
+  // An open panel tells the shell its width: on a narrow window the sidebar steps down to its rail; with still too little room it lays over the page.
+  useShellRoom(isOpen && !isPhone ? width : 0, toggle);
   // The drawer and the laid-over panel cover the page: Escape closes them.
   const isOver = (isPhone || isOverlay) && isOpen;
   useEffect(() => {
@@ -101,6 +115,7 @@ export function ReviewShell({ name, path, closeHref, crumbLabel = REVIEW_TEXT.su
       {isPhone && isOpen ? <div className="review-panel-backdrop" aria-hidden="true" onClick={closePanel} /> : null}
       {hasPanel ? (
         <aside className="review-panel" aria-label={REVIEW_TEXT.panelTitle} hidden={!isShown}>
+          {/* The edge: a click closes the panel. */}
           <div
             className="review-panel-edge"
             role="separator"

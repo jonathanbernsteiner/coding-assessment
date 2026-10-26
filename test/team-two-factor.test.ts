@@ -53,7 +53,7 @@ describe("two-factor", () => {
     const other = await logIn(ctx.deps, { email: REVIEWER.email, password: REVIEWER.password, address: ADDRESS });
     const done = await confirmEnrolment(ctx.deps, asMember(reviewer), codeNow(secret), REVIEWER.password, ADDRESS);
     expect(done.recoveryCodes).toHaveLength(RECOVERY_CODE_COUNT);
-    for (const code of done.recoveryCodes) expect(code).toMatch(/^[a-z2-7]{4}-[a-z2-7]{4}-[a-z2-7]{4}-[a-z2-7]{4}$/);
+    for (const code of done.recoveryCodes) expect(code).toMatch(/^[a-z2-7]{4}(-[a-z2-7]{4}){5}$/);
     expect(new Set(done.recoveryCodes).size).toBe(RECOVERY_CODE_COUNT);
     expect(await twoFactorStatus(ctx.deps, reviewer.id)).toEqual({ isOn: true, recoveryCodesLeft: RECOVERY_CODE_COUNT, isAvailable: true });
     expect(await actorOf(ctx.deps, other.ok ? other.cookie : undefined)).toBeNull();
@@ -123,8 +123,8 @@ describe("two-factor", () => {
 
   it("does not let another member's recovery code in", async () => {
     const { codes } = await enrolReviewer();
-    const { secret } = await beginEnrolment(ctx.deps, asMember);
-    await confirmEnrolment(ctx.deps, asMember, codeNow(secret), OWNER.password, ADDRESS);
+    const { secret } = await beginEnrolment(ctx.deps, asMember(owner));
+    await confirmEnrolment(ctx.deps, asMember(owner), codeNow(secret), OWNER.password, ADDRESS);
     ctx.clock.advance(STEP_MS);
     expect(await logInWithCode(ctx.deps, { challenge: await challengeOf(OWNER.email, OWNER.password), code: codes[0] ?? "", address: ADDRESS })).toEqual({ ok: false, reason: "wrong-code" });
   });
@@ -145,14 +145,14 @@ describe("two-factor", () => {
     await enrolReviewer();
     const challenge = await challengeOf(REVIEWER.email, REVIEWER.password);
     await expect(resetTwoFactorFor(ctx.deps, asMember(reviewer), owner.id)).rejects.toThrow(TEAM_MESSAGES.ownersOnly);
-    await expect(resetTwoFactorFor(ctx.deps, asMember, owner.id)).rejects.toThrow(TEAM_MESSAGES.notYourself);
+    await expect(resetTwoFactorFor(ctx.deps, asMember(owner), owner.id)).rejects.toThrow(TEAM_MESSAGES.notYourself);
     const session = await ctx.store.sessions.insert({ tokenHash: "b".repeat(64), memberId: reviewer.id, createdAt: ctx.clock.now().toISOString(), expiresAt: new Date(ctx.clock.now().getTime() + 3_600_000).toISOString() });
     expect(session).toBeUndefined();
-    expect(await resetTwoFactorFor(ctx.deps, asMember, reviewer.id)).toMatchObject({ id: reviewer.id });
+    expect(await resetTwoFactorFor(ctx.deps, asMember(owner), reviewer.id)).toMatchObject({ id: reviewer.id });
     expect(await ctx.store.sessions.find("b".repeat(64))).toBeNull();
     expect(await ctx.store.challenges.find(hashToken(challenge))).toBeNull();
     expect((await logIn(ctx.deps, { email: REVIEWER.email, password: REVIEWER.password, address: ADDRESS })).ok).toBe(true);
-    await expect(resetTwoFactorFor(ctx.deps, asMember, reviewer.id)).rejects.toThrow(TEAM_MESSAGES.twoFactorOff);
+    await expect(resetTwoFactorFor(ctx.deps, asMember(owner), reviewer.id)).rejects.toThrow(TEAM_MESSAGES.twoFactorOff);
   });
 
   it("asks for the code after a reset link too: a mailbox alone never logs anyone in", async () => {

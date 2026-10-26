@@ -4,7 +4,7 @@ import { readyMailer } from "../../../../lib/mail/create-mailer.ts";
 import { loadEmailSettings } from "../../../../lib/mail/email-settings.ts";
 import { mailSetup } from "../../../../lib/mail/setup.ts";
 import { settingsRepository } from "../../../../lib/server/settings-access.ts";
-import { trustedRequestOrigin } from "../../../../lib/server/trusted-origin.ts";
+import { trustedRequestOrigin } from "../../../../lib/server/request-origin.ts";
 import type { EmailChangeMail } from "../../../../lib/team/email-change.ts";
 
 export async function emailChangeMail(): Promise<EmailChangeMail> {

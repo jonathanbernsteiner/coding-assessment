@@ -2,13 +2,12 @@
 .role-row-actions { display: inline-flex; align-items: center; justify-content: flex-end; gap: 8px; }
 .roles-page .ui-table th:last-child, .roles-page .ui-table td:last-child { width: 56px; }
 
-.role-settings { display: grid; max-width: 672px; }
-.role-settings-page { max-width: 704px; width: 100%; margin: 0; }
-.role-settings-page .role-settings { max-width: none; }
+.role-settings { display: grid; }
+.dx-body--text.role-settings-page { width: 100%; padding-inline: 16px; }
+.role-settings :is(.ui-field-text, .dx-row-label) { max-width: var(--row-text-max-width, 640px); }
 .role-settings-head { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
 .role-settings form { display: grid; }
 .role-settings .dx-settings-heading { padding: 24px 0; }
-.role-settings .dx-settings-actions { padding-top: 16px; }
 .role-settings .ui-card-body--flush .ui-field--row:first-child { border-top: 0; }
 .role-settings-status { padding-top: 12px; }
 .role-settings-note { color: var(--color-text-muted); font-size: 14px; line-height: 20px; }

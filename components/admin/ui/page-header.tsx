@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Fragment, type ReactNode } from "react";
+import { NavTrigger } from "../shell/nav-trigger.tsx";
 import { ChevronRightIcon } from "./icons.tsx";
 
 export interface Breadcrumb {
@@ -48,13 +49,14 @@ function Crumb({ crumb, isCurrent, isHeading }: { readonly crumb: Breadcrumb; re
   );
 }
 
-/** The 48 px topbar of every admin page: breadcrumbs at the left, the page's actions at the right. */
+/** The 48 px topbar of every admin page: breadcrumbs at the left, the page's actions at the right; it stays at the top while the page scrolls, and on a phone starts with the menu button. */
 export function PageHeader({ breadcrumbs, actions, title, subtitle, chips, back, isCrumbHeading = true }: PageHeaderProps) {
   const crumbs = crumbsOf({ breadcrumbs, title, back });
   const lastIndex = crumbs.length - 1;
   return (
     <>
       <header className="ui-topbar">
+        <NavTrigger />
         <nav className="ui-breadcrumbs" aria-label={BREADCRUMB_LABEL}>
           {crumbs.map((crumb, index) => (
             <Fragment key={`${crumb.label}-${index}`}>

@@ -3,7 +3,7 @@ import { breakGlassCookie, isBreakGlassCookie, isBreakGlassPassword, loginOption
 import { logIn } from "../lib/team/login.ts";
 import { changeRole, createMember, removeMember } from "../lib/team/members.ts";
 import { LOGIN_WINDOW_MINUTES, MAX_FAILURES_PER_ACCOUNT, MAX_FAILURES_PER_ADDRESS } from "../lib/team/policy.ts";
-import { actorOf, endSession, SESSION_MS } from "../lib/team/session.ts";
+import { actorOf, endSession, SESSION_IDLE_MS, SESSION_MS } from "../lib/team/session.ts";
 import { hashToken } from "../lib/team/tokens.ts";
 import { addActiveMember, ADDRESS, createTeamContext, OWNER, REVIEWER, SHARED_PASSWORD, type TeamTestContext } from "./team-helpers.ts";
 
@@ -70,7 +70,7 @@ describe("team login", () => {
     expect((await logInAs(REVIEWER.email, REVIEWER.password, "192.0.2.1")).ok).toBe(true);
   });
 
-  it("ends a login at logout, after seven days, and when the member is removed", async () => {
+  it("ends a login at logout, after 24 hours even when used, after an idle hour, and when the member is removed", async () => {
     const owner = await addActiveMember(ctx.deps, OWNER);
     const reviewer = await addActiveMember(ctx.deps, REVIEWER);
     const first = await cookieOf(REVIEWER.email, REVIEWER.password);
@@ -78,10 +78,16 @@ describe("team login", () => {
     expect(await actorOf(ctx.deps, first)).toBeNull();
 
     const second = await cookieOf(REVIEWER.email, REVIEWER.password);
-    ctx.clock.advance(SESSION_MS - 1);
-    expect(await actorOf(ctx.deps, second)).not.toBeNull();
-    ctx.clock.advance(1);
+    for (let used = 0; used < SESSION_MS - SESSION_IDLE_MS; used += SESSION_IDLE_MS - 60_000) {
+      ctx.clock.advance(SESSION_IDLE_MS - 60_000);
+      expect(await actorOf(ctx.deps, second)).not.toBeNull();
+    }
+    ctx.clock.advance(SESSION_MS);
     expect(await actorOf(ctx.deps, second)).toBeNull();
+
+    const idle = await cookieOf(REVIEWER.email, REVIEWER.password);
+    ctx.clock.advance(SESSION_IDLE_MS + 1);
+    expect(await actorOf(ctx.deps, idle)).toBeNull();
 
     const third = await cookieOf(REVIEWER.email, REVIEWER.password);
     await removeMember(ctx.deps, { kind: "member", member: owner }, reviewer.id);
@@ -109,14 +115,14 @@ describe("break-glass login", () => {
     await addActiveMember(ctx.deps, REVIEWER);
     expect(await loginOptions(ctx.deps)).toEqual({ isBreakGlassOpen: true, hasMemberLogins: true });
     const outcome = await logIn(ctx.deps, { email: null, password: SHARED_PASSWORD, address: ADDRESS });
-    expect(outcome).toEqual({ ok: true, cookie: breakGlassCookie(SHARED_PASSWORD) });
-    expect(await actorOf(ctx.deps, breakGlassCookie(SHARED_PASSWORD))).toEqual({ kind: "break-glass" });
+    expect(outcome).toEqual({ ok: true, cookie: breakGlassCookie(SHARED_PASSWORD, ctx.clock.now()) });
+    expect(await actorOf(ctx.deps, breakGlassCookie(SHARED_PASSWORD, ctx.clock.now()))).toEqual({ kind: "break-glass" });
     expect(await logIn(ctx.deps, { email: null, password: "wrong", address: ADDRESS })).toEqual({ ok: false, reason: "failed" });
   });
 
   it("stops working, cookie and password, once an owner has set a password", async () => {
     ctx = await createTeamContext();
-    const cookie = breakGlassCookie(SHARED_PASSWORD);
+    const cookie = breakGlassCookie(SHARED_PASSWORD, ctx.clock.now());
     await addActiveMember(ctx.deps, OWNER);
     expect(await loginOptions(ctx.deps)).toEqual({ isBreakGlassOpen: false, hasMemberLogins: true });
     expect(await actorOf(ctx.deps, cookie)).toBeNull();
@@ -127,6 +133,8 @@ describe("break-glass login", () => {
     ctx = await createTeamContext({ breakGlassPassword: undefined });
     expect(await loginOptions(ctx.deps)).toEqual({ isBreakGlassOpen: false, hasMemberLogins: false });
     expect(isBreakGlassCookie(breakGlassCookie(""), undefined)).toBe(false);
+    expect(isBreakGlassCookie(breakGlassCookie(SHARED_PASSWORD, new Date(0)), SHARED_PASSWORD)).toBe(false);
+    expect(isBreakGlassCookie("a".repeat(64), SHARED_PASSWORD)).toBe(false);
     expect(isBreakGlassPassword("", undefined)).toBe(false);
     expect(await logIn(ctx.deps, { email: null, password: "", address: ADDRESS })).toEqual({ ok: false, reason: "failed" });
   });

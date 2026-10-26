@@ -17,7 +17,7 @@ export function ForgotForm() {
   const [state, action, isPending] = useActionState(requestResetAction, INITIAL);
   const isDone = state.notice !== undefined;
   return (
-    <form className="ui-card team-auth-card" action={action}>
+    <form className="ui-card team-auth-card" action={action} noValidate>
       <h1 className="team-auth-title">{FORGOT_TEXT.title}</h1>
       {isDone ? <p className="team-hint" role="status">{state.notice}</p> : <p className="team-hint">{FORGOT_TEXT.intro}</p>}
       {isDone ? null : (

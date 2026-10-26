@@ -27,13 +27,13 @@ describe("the decision schema", () => {
     expect(decisionRecordSchema.safeParse({ token: TOKEN, decision: "advance", decidedBy: MAX, decidedAt: START.toISOString(), version: 0 }).success).toBe(false);
   });
 
-  it("shows Pending slate, Advance green and Reject red", () => {
-    expect(DECISION_OPTIONS.map(({ key, label, tone }) => [key, label, tone])).toEqual([
-      ["pending", "Pending", "neutral"],
-      ["advance", "Advance", "good"],
-      ["reject", "Reject", "bad"],
+  it("shows Pending, Advance and Reject as plain words, no colour", () => {
+    expect(DECISION_OPTIONS.map(({ key, label }) => [key, label])).toEqual([
+      ["pending", "Pending"],
+      ["advance", "Advance"],
+      ["reject", "Reject"],
     ]);
-    expect(decisionViewOf("reject")).toEqual({ key: "reject", label: "Reject", tone: "bad" });
+    expect(decisionViewOf("reject")).toEqual({ key: "reject", label: "Reject" });
   });
 });
 
