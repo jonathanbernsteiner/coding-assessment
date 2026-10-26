@@ -3,25 +3,13 @@
  * the initials of their first and last name. Pure, no server imports: the sidebar, the Team table,
  * the Reviewers column and the notes all draw their avatars with it.
  */
-import { z } from "zod";
-
 /** Short enough to fit a 24 px avatar: "JB", "Jo", "JvS". */
 export const MAX_DISPLAY_NAME_LENGTH = 3;
-
-const DISPLAY_NAME_PATTERN = /^[\p{L}\p{N}]+$/u;
 
 export const DISPLAY_NAME_MESSAGES = {
   tooLong: `Use at most ${MAX_DISPLAY_NAME_LENGTH} characters.`,
   chars: "Use letters and numbers only.",
 } as const;
-
-/** A chosen display name: 1 to 3 letters or digits. Stored as typed (trimmed); an empty one is no choice. */
-export const displayNameSchema = z
-  .string()
-  .trim()
-  .min(1)
-  .max(MAX_DISPLAY_NAME_LENGTH, DISPLAY_NAME_MESSAGES.tooLong)
-  .regex(DISPLAY_NAME_PATTERN, DISPLAY_NAME_MESSAGES.chars);
 
 /** "AL" for Ada Lovelace, "M" for Max, "JP" for "jean luc picard": the first letter of the first and the last word. */
 export function initialsOf(name: string): string {
@@ -53,6 +41,11 @@ export function storedDisplayName(typed: string, name: string): string | null {
   return value === "" || value === initialsOf(name) ? null : value;
 }
 
+/**
+ * Current names by member id: a note or a decision stamps its author's name when saved, so lists that show authors
+ * read the member's name now instead ("Pat Reviewer" in Submissions, "Pat Reviewer walk" in
+ * Team). Someone no longer on the team keeps the stamped name.
+ */
 export function namesById(members: readonly (Named & { readonly id: string })[]): ReadonlyMap<string, string> {
   return new Map(members.map((member) => [member.id, member.name]));
 }
