@@ -74,6 +74,14 @@ function LengthLine({ length }: { readonly length: number }) {
 
 export function NoteBox({ reviewId, own, me }: NoteBoxProps) {
   const [text, setText] = useState(own?.text ?? "");
+  // The note as saved: the panel and the Feedback tab each hold a box; a save in one shows in the other
+  // at once (with the refresh), unless that one is being edited.
+  const savedText = own?.text ?? "";
+  const [base, setBase] = useState(savedText);
+  if (savedText !== base) {
+    setBase(savedText);
+    if (text === base) setText(savedText);
+  }
   const [result, setResult] = useState<NoteResult | null>(null);
   const [deleted, setDeleted] = useState<string | null>(null);
   const [isSaving, startSave] = useTransition();
