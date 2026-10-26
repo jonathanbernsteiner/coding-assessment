@@ -3,7 +3,7 @@ import type { ChallengeCard } from "../../../lib/challenges/catalog.ts";
 import type { SnapshotChip } from "../../../lib/challenges/snapshot-view.ts";
 import { EntityChip } from "../ui/entity-chip.tsx";
 import { ChallengesIcon, RolesIcon } from "../ui/icons.tsx";
-import { StatusChips } from "./challenge-card.tsx";
+import { StateChip } from "./challenge-card.tsx";
 import { SnapshotStatus } from "./snapshot-status.tsx";
 import { CHALLENGE_TEXT } from "./texts.ts";
 
@@ -48,7 +48,7 @@ export function ChallengeSummary({ view, challengeId }: { readonly view: Challen
       <dl className="dx-stats">
         <Stat label={TEXT.status} sub={blockedReason ?? TEXT.takesInvites}>
           <span className="dx-stat-value challenge-chips">
-            <StatusChips card={card} />
+            <StateChip card={card} />
           </span>
         </Stat>
         <Stat label={TEXT.role} sub={card.team === "" ? null : card.team}>

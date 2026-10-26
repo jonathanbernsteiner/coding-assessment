@@ -7,8 +7,9 @@
 .ui-field--row { display: flex; align-items: center; justify-content: space-between; gap: var(--space-4); min-height: 65px; padding: var(--space-3) var(--space-6); border-bottom: 1px solid var(--color-border-soft); }
 .ui-field--row:last-child { border-bottom: 0; }
 .ui-field--row .ui-field-text { display: grid; gap: 2px; }
-.ui-field--row .ui-field-label { color: #6d7478; line-height: 21px; }
-.ui-field--row .ui-field-hint { color: #a4adaf; }
+/* The row label and hint in the settings rows' tokens, as .dx-row-name and .dx-row-hint (Chrome walk 3, #16: one label colour) */
+.ui-field--row .ui-field-label { color: var(--color-text-secondary); line-height: 21px; }
+.ui-field--row .ui-field-hint { color: var(--color-text-subtle); }
 .ui-field--row .ui-field-control { width: 208px; flex: none; }
 .ui-field--row .ui-input { height: 40px; }
 
