@@ -34,7 +34,7 @@ export function SubmissionsList({ location, query, result, choices, showAssessme
   return (
     <>
       <SubmissionsToolbar location={location} query={query} choices={choices} end={end} />
-      <StatusTiles location={location} query={query} counts={result.counts} flags={result.flags} />
+      <StatusTiles location={location} query={query} counts={result.counts} />
       <div className="submissions-body">
         {result.total === 0 ? <div className="submissions-empty">{empty}</div> : <SubmissionsTable rows={result.rows} location={location} query={query} showAssessment={showAssessment} label={label} />}
       </div>

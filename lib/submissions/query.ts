@@ -18,7 +18,7 @@ import {
   SORT_DIRECTIONS,
   type SubmissionsQuery,
 } from "./params.ts";
-import { type FlagCounts, flagCounts, hasFlag } from "./flags.ts";
+import { hasFlag } from "./flags.ts";
 import { orderOf } from "./order.ts";
 import type { SubmissionListRow } from "./row.ts";
 import { isTile, TILE_STATUSES, type TileCounts, tileCounts } from "./tiles.ts";
@@ -60,11 +60,13 @@ type RawParams = Readonly<Record<string, string | readonly string[] | undefined>
 
 /** An older link's `?tile=reviewed` (before the tiles became Status ticks) reads as those ticks. */
 const LEGACY_TILE_PARAM = "tile";
+/** An older name of the flag parameter (`?band=stale_5d`), from when Deadline < 24h and Stale > 5d were tiles. */
+const LEGACY_FLAG_PARAM = "band";
 
 /** Next.js searchParams to a query; a repeated parameter counts by its first value. */
 export function parseSubmissionsQuery(params: RawParams): SubmissionsQuery {
   const first: Record<string, string | undefined> = Object.fromEntries(Object.entries(params).map(([key, value]) => [key, typeof value === "string" ? value : value?.[0]]));
-  const query = submissionsQuerySchema.parse(first);
+  const query = submissionsQuerySchema.parse({ ...first, flag: first.flag ?? first[LEGACY_FLAG_PARAM] });
   const tile = first[LEGACY_TILE_PARAM];
   return query.status.length === 0 && tile !== undefined && isTile(tile) ? { ...query, status: TILE_STATUSES[tile] } : query;
 }
@@ -90,8 +92,8 @@ const hasTickedDecision = (row: SubmissionListRow, ticked: readonly string[]) =>
 /** Nobody reviewed it yet: only a filter without reviewers lets it through. */
 const hasTickedReviewer = (row: SubmissionListRow, ticked: readonly string[]) => ticked.length === 0 || row.reviewers.some((reviewer) => ticked.includes(reviewer.id));
 
-/** Whether the row passes the search and every filter; `ignoring` leaves one group out, for the counts of the tiles that set it. */
-function matches(row: SubmissionListRow, query: SubmissionsQuery, now: Date, ignoring: "status" | "flag" | null = null): boolean {
+/** Whether the row passes the search and every filter; `ignoring` leaves Status out, for the counts of the tiles that set it. */
+function matches(row: SubmissionListRow, query: SubmissionsQuery, now: Date, ignoring: "status" | null = null): boolean {
   return (
     matchesSearch(row, query.q) &&
     isTicked(query.challenge, row.challengeId) &&
@@ -100,7 +102,7 @@ function matches(row: SubmissionListRow, query: SubmissionsQuery, now: Date, ign
     hasTickedDecision(row, query.decision) &&
     hasTickedReviewer(row, query.reviewer) &&
     withinRange(row, query.date, now) &&
-    (query.flag === null || ignoring === "flag" || hasFlag(row, query.flag, now))
+    (query.flag === null || hasFlag(row, query.flag, now))
   );
 }
 
@@ -116,8 +118,6 @@ export interface SubmissionsPage {
   readonly to: number;
   /** What each status tile would show: the rows the search and every other filter let through, whatever Status is ticked (the hidden withdrawn left out), so a tile's count is what its click lists. */
   readonly counts: TileCounts;
-  /** Deadline < 24h and Stale > 5d: the rows the search and every filter but the flag let through. */
-  readonly flags: FlagCounts;
 }
 
 /** Every row the search, the tick boxes (a tile's included), the date range and the flag let through, in the chosen order: the table's pages, the CSV export and the review page's Previous / Next. */
@@ -133,6 +133,5 @@ export function querySubmissions(rows: readonly SubmissionListRow[], query: Subm
   const start = (page - 1) * PAGE_SIZE;
   const shown = matching.slice(start, start + PAGE_SIZE);
   const byTile = rows.filter((row) => matches(row, query, now, "status") && matchesStatusFilter(row.status, []));
-  const byFlag = rows.filter((row) => matches(row, query, now, "flag"));
-  return { rows: shown, total: matching.length, page, pageCount, from: shown.length === 0 ? 0 : start + 1, to: start + shown.length, counts: tileCounts(byTile), flags: flagCounts(byFlag, now) };
+  return { rows: shown, total: matching.length, page, pageCount, from: shown.length === 0 ? 0 : start + 1, to: start + shown.length, counts: tileCounts(byTile) };
 }
