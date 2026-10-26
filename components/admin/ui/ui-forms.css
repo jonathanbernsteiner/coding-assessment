@@ -3,6 +3,9 @@
 .ui-field { display: grid; gap: 6px; font-size: var(--text-base); }
 .ui-field-label { font-weight: var(--weight-medium); line-height: 20px; }
 .ui-field-hint { color: var(--color-text-subtle); font-size: var(--text-xs); line-height: 18px; }
+/* "Required" beside a label whose field a button waits for: muted, regular weight */
+.ui-field-head { display: flex; align-items: baseline; gap: 6px; }
+.ui-field-marker { color: var(--color-text-subtle); font-size: var(--text-xs); line-height: 18px; }
 .ui-field-error { color: var(--color-danger); font-size: var(--text-xs); line-height: 18px; }
 .ui-field--row { display: flex; align-items: center; justify-content: space-between; gap: var(--space-4); min-height: 65px; padding: var(--space-3) var(--space-6); border-bottom: 1px solid var(--color-border-soft); }
 .ui-field--row:last-child { border-bottom: 0; }
