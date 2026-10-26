@@ -1,6 +1,11 @@
+/**
+ * The Settings sections: the left sub-nav of /r/settings and their paths. Pure, no server imports
+ * (the nav is a client component): Individual, Team, Organisation, Emails. The old Email, Retention,
+ * Challenges and Notifications pages only redirect (to Emails, Organisation, Assessments, Settings).
+ */
 export const SETTINGS_PATH = "/r/settings";
 
-export const SETTINGS_SECTION_IDS = ["individual", "team", "organisation", "emails", "notifications"] as const;
+export const SETTINGS_SECTION_IDS = ["individual", "team", "organisation", "emails"] as const;
 export type SettingsSectionId = (typeof SETTINGS_SECTION_IDS)[number];
 
 export interface SettingsSection {
@@ -16,10 +21,9 @@ const LABELS: Readonly<Record<SettingsSectionId, string>> = {
   team: "Team",
   organisation: "Organisation",
   emails: "Emails",
-  notifications: "Notifications",
 };
 
-const NAV_IDS: readonly SettingsSectionId[] = ["individual", "team", "organisation", "emails", "notifications"];
+const NAV_IDS: readonly SettingsSectionId[] = ["individual", "team", "organisation", "emails"];
 
 export const settingsPath = (id: SettingsSectionId) => `${SETTINGS_PATH}/${id}`;
 
@@ -27,18 +31,6 @@ export const SETTINGS_SECTIONS: readonly SettingsSection[] = SETTINGS_SECTION_ID
 
 /** The sub-nav's items, in order. */
 export const SETTINGS_NAV_SECTIONS: readonly SettingsSection[] = SETTINGS_SECTIONS.filter((section) => section.isInNav);
-
-export interface SettingsNavGroup {
-  readonly label: string;
-  readonly sections: readonly SettingsSection[];
-}
-
-const sectionsOf = (ids: readonly SettingsSectionId[]) => SETTINGS_NAV_SECTIONS.filter((section) => ids.includes(section.id));
-
-export const SETTINGS_NAV_GROUPS: readonly SettingsNavGroup[] = [
-  { label: "Account", sections: sectionsOf(["individual"]) },
-  { label: "Workspace", sections: sectionsOf(["team", "organisation", "emails", "notifications"]) },
-];
 
 export const SETTINGS_HOME = settingsPath(SETTINGS_SECTION_IDS[0]);
 

@@ -1,17 +1,39 @@
+/*
+ * Settings (/r/settings), the look on Production before Oct 25: the settings column beside the app
+ * sidebar, the section next to it at the left (not centred far from the column: layout sweep), 704 px
+ * for the text pages, 1040 px for Individual (two cards) and Team (a table).
+ */
+.settings-layout { display: grid; grid-template-columns: 224px minmax(0, 1fr); flex: 1; min-height: 0; }
 .settings-content { display: grid; gap: 0; align-content: start; min-width: 0; max-width: 704px; width: 100%; padding: 32px; margin: 0; }
+.settings-content:has(.team-page), .settings-content:has(.settings-individual) { max-width: 1040px; }
 .settings-content .settings-title-row .dx-settings-title { margin: 0; }
 .settings-content .dx-settings-title + .settings-intro { margin-top: 4px; }
 .settings-intro { color: var(--color-text-muted); font-size: 14px; line-height: 20px; }
-.settings-title-row { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; }
+.settings-title-row { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
 .settings-title-row > div { flex: 1; min-width: 0; }
 .settings-title-row > .ui-button { flex: none; margin-top: 4px; }
 .settings-content .dx-settings-heading { padding: 24px 0 16px; }
 .settings-content .dx-settings-card { max-width: none; }
-.settings-table { margin-top: 24px; }
-.settings-table .ui-table-wrap { border-radius: 0; }
 .settings-value { font-size: 14px; }
 
-/* By the room the page has (the shell's "page" container), not the window */
+/* The settings column: a group label, 36 px items, the current one filled at medium weight with its width kept (#28) */
+.settings-nav { padding: 8px; border-right: 1px solid var(--color-border); background: var(--color-surface-subtle); }
+.settings-nav-label { height: 32px; display: flex; align-items: center; margin: 0; padding: 0 8px; color: var(--color-text-muted); font-size: 12px; line-height: 18px; font-weight: 500; }
+.settings-nav ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+.settings-nav-link {
+  display: flex; align-items: center; height: 36px; padding: 0 12px; border-radius: 6px;
+  color: var(--color-text); font-size: 14px; line-height: 21px; font-weight: 400; text-decoration: none;
+}
+.settings-nav-link:hover { background: color-mix(in srgb, var(--color-surface-hover) 93%, black); }
+.settings-nav-link[aria-current="page"] { background: var(--color-surface-hover); font-weight: 500; }
+.settings-nav-link:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 1px; }
+.settings-nav-text { display: inline-flex; flex-direction: column; }
+
+/* By the room the page has (the shell's "page" container): the column becomes a row of links on top */
 @container page (max-width: 720px) {
+  .settings-layout { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto 1fr; }
+  .settings-nav { border-right: 0; border-bottom: 1px solid var(--color-border); }
+  .settings-nav ul { display: flex; gap: 4px; overflow-x: auto; }
+  .settings-nav-link { white-space: nowrap; }
   .settings-content { padding: 20px 16px; }
 }
