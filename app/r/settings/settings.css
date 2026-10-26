@@ -1,5 +1,4 @@
-.settings-content { display: grid; gap: 0; align-content: start; min-width: 0; max-width: 704px; width: 100%; padding: 32px; margin: 0 auto; }
-/* Every section in the same 704 px column, so the page does not jump sideways from one menu item to the next (#28) */
+.settings-content { display: grid; gap: 0; align-content: start; min-width: 0; max-width: 704px; width: 100%; padding: 32px; margin: 0; }
 .settings-content .settings-title-row .dx-settings-title { margin: 0; }
 .settings-content .dx-settings-title + .settings-intro { margin-top: 4px; }
 .settings-intro { color: var(--color-text-muted); font-size: 14px; line-height: 20px; }
