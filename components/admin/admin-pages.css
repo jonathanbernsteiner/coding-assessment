@@ -14,10 +14,10 @@
 .dx-body--text { padding: 32px; }
 .dx-body--flush { padding: 0; gap: 0; }
 
-/* Topbar: 48 px, crumbs left, actions right */
 .dx-topbar {
-  display: flex; align-items: center; justify-content: space-between; gap: 12px; height: var(--dx-topbar-height); flex: none;
+  display: flex; align-items: center; justify-content: flex-start; gap: 12px; height: var(--dx-topbar-height); flex: none;
   padding: 0 16px; border-bottom: 1px solid var(--color-border); background: var(--color-surface);
+  position: sticky; top: 0; z-index: var(--z-topbar, 15);
 }
 .dx-crumbs ol { list-style: none; margin: 0; padding: 0; display: flex; align-items: center; gap: 8px; min-width: 0; }
 .dx-crumb { display: inline-flex; align-items: center; gap: 8px; color: var(--color-text-muted); font-size: 14px; line-height: 20px; white-space: nowrap; }
@@ -26,14 +26,18 @@
 .dx-crumb .ui-icon { width: 14px; height: 14px; color: var(--color-text-muted); }
 .dx-crumb--current { color: var(--color-text); font-weight: 500; }
 .dx-crumb--current :is(h1, span) { font: inherit; font-family: var(--font-sans); font-size: 14px; line-height: 20px; font-weight: 500; letter-spacing: 0; display: inline-flex; align-items: center; gap: 8px; }
-.dx-topbar-actions { display: flex; align-items: center; gap: 8px; flex: none; }
+.dx-topbar-actions { display: flex; align-items: center; justify-content: flex-end; gap: 8px; flex: none; margin-left: auto; }
+.topbar-save-note { color: var(--color-text-muted); font-size: 12px; line-height: 18px; text-align: right; }
+.topbar-save-note--error { color: var(--color-danger); }
 
-/* A phone: the crumbs keep the first row, the actions take a second one; nothing runs past the edge. */
+/* A phone: the actions stay on the crumbs' row while they fit and take a second row, still at the right, when they do not; nothing runs past the edge. */
 @media (max-width: 600px) {
   .dx-topbar { flex-wrap: wrap; height: auto; min-height: var(--dx-topbar-height); padding: 8px 16px; row-gap: 8px; }
   .dx-crumbs { min-width: 0; max-width: 100%; }
   .dx-crumbs ol { flex-wrap: wrap; }
-  .dx-topbar-actions { flex: 1 0 100%; flex-wrap: wrap; justify-content: flex-start; }
+  .dx-topbar-actions { flex-wrap: wrap; max-width: 100%; }
+  /* The idle note ("Saved values apply…", "Not saved yet.") gives its room to the buttons, so the bar keeps two rows; an outcome or an error still shows */
+  .topbar-save-note:not([role]) { display: none; }
 }
 
 /* Ghost icon button, 32 px */

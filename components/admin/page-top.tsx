@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { ChevronRightIcon } from "./board/board-icons.tsx";
+import { NavTrigger } from "./shell/nav-trigger.tsx";
 import "./admin-pages.css";
 
 export interface Crumb {
@@ -24,6 +25,7 @@ const BREADCRUMB_LABEL = "Breadcrumb";
 export function PageTop({ crumbs = [], current, isPageTitle = true, actions }: PageTopProps) {
   return (
     <header className="dx-topbar">
+      <NavTrigger />
       <nav className="dx-crumbs" aria-label={BREADCRUMB_LABEL}>
         <ol>
           {crumbs.map((crumb) => (
