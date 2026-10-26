@@ -74,7 +74,7 @@ export function SenderCard({ saved, replyTo, senderAddress, canEdit }: SenderCar
           <ConfigRow label={TEXT.senderName} error={canEdit ? errorOf(problems.senderName) : undefined}>
             {canEdit ? <Input aria-label={TEXT.senderName} name="senderName" value={values.senderName} maxLength={EMAIL_LIMITS.senderName} onChange={(event) => change({ senderName: event.target.value })} /> : <ReadOnlyValue label={TEXT.senderName} value={values.senderName} />}
           </ConfigRow>
-          <ConfigRow label={TEXT.footer} hint={TEXT.footerHint} error={canEdit ? errorOf(problems.footer) : undefined}>
+          <ConfigRow label={TEXT.footer} error={canEdit ? errorOf(problems.footer) : undefined}>
             {canEdit ? <Input aria-label={TEXT.footer} name="footer" value={values.footer} maxLength={EMAIL_LIMITS.footer} onChange={(event) => change({ footer: event.target.value })} /> : <ReadOnlyValue label={TEXT.footer} value={values.footer} />}
           </ConfigRow>
         </SettingsCard>
