@@ -1,12 +1,12 @@
 "use client";
 
-import { type FormEvent, useState, useTransition } from "react";
+import { type FormEvent, useId, useState, useTransition } from "react";
 import { saveOrganisationAction } from "../../../app/r/settings/organisation/actions.ts";
 import { MAX_COMPANY_NAME_LENGTH, type OrganisationField, organisationFieldProblems, type OrganisationSettings, RETENTION_MONTH_CHOICES, retentionLabel } from "../../../lib/settings/organisation.ts";
 import { ConfigRow, ReadOnlyValue, SettingsCard } from "../../admin/settings/settings-rows.tsx";
-import { Button } from "../../admin/ui/button.tsx";
 import { Input, Select } from "../../admin/ui/field.tsx";
-import { CalmLine, type SaveStatus, StatusLine } from "../status-lines.tsx";
+import { CalmLine, type SaveStatus } from "../status-lines.tsx";
+import { TopbarSave } from "../topbar-save.tsx";
 import { useUnsavedGuard } from "../use-unsaved-guard.ts";
 import { SETTINGS_TEXT } from "../texts.ts";
 
@@ -26,6 +26,10 @@ const isSame = (a: OrganisationSettings, b: OrganisationSettings) => FIELDS.ever
 const errorOf = (problems: readonly string[] | undefined) => (problems === undefined ? undefined : problems.join(" "));
 const retentionOf = (value: string): number | null => (value === KEEP ? null : Number(value));
 
+/**
+ * The Company section (name, candidate contact) and the Retention section (how long recordings are kept),
+ * one Save under both. A reviewer reads the values as text, without Save.
+ */
 export function OrganisationForm({ saved, canEdit }: OrganisationFormProps) {
   const [values, setValues] = useState<OrganisationSettings>(saved);
   const [stored, setStored] = useState<OrganisationSettings>(saved);
@@ -33,6 +37,7 @@ export function OrganisationForm({ saved, canEdit }: OrganisationFormProps) {
   const [isPending, startSave] = useTransition();
   const problems = organisationFieldProblems(values);
   const isDirty = !isSame(values, stored);
+  const formId = useId();
   useUnsavedGuard(canEdit && isDirty, TEXT.leave);
 
   const change = (next: Partial<OrganisationSettings>) => {
@@ -51,7 +56,7 @@ export function OrganisationForm({ saved, canEdit }: OrganisationFormProps) {
   };
 
   return (
-    <form className="settings-form" onSubmit={save} noValidate aria-label={TEXT.title}>
+    <form id={formId} className="settings-form" onSubmit={save} noValidate aria-label={TEXT.title}>
       {canEdit ? null : <CalmLine>{SETTINGS_TEXT.ownersOnly}</CalmLine>}
       <fieldset className="settings-fieldset" disabled={!canEdit || isPending}>
         <h2 className="dx-settings-heading">{TEXT.company}</h2>
@@ -73,13 +78,8 @@ export function OrganisationForm({ saved, canEdit }: OrganisationFormProps) {
             )}
           </ConfigRow>
         </SettingsCard>
-        {canEdit ? (
-          <div className="dx-settings-actions">
-            {status === null && isDirty ? <span className="settings-unsaved">{SETTINGS_TEXT.unsaved}</span> : <StatusLine status={status} />}
-            <Button type="submit" variant="primary" isBusy={isPending} disabled={Object.keys(problems).length > 0 || !isDirty}>{isPending ? SETTINGS_TEXT.saving : SETTINGS_TEXT.save}</Button>
-          </div>
-        ) : null}
       </fieldset>
+      {canEdit ? <TopbarSave formId={formId} status={status} isDirty={isDirty} isPending={isPending} isDisabled={Object.keys(problems).length > 0 || !isDirty} /> : null}
     </form>
   );
 }

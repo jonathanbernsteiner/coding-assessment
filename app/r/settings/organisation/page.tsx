@@ -16,7 +16,6 @@ export default async function OrganisationSettingsPage() {
   return (
     <>
       <h1 className="dx-settings-title">{TEXT.title}</h1>
-      <p className="settings-intro">{TEXT.intro}</p>
       <OrganisationForm saved={saved} canEdit={canEdit} />
     </>
   );

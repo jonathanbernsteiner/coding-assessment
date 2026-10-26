@@ -1,6 +1,7 @@
 /** Company settings: one stored document per area, read and replaced whole. The owner is the only writer. */
 /** Keys match the settings table's check (`^[a-z][a-z_]{0,39}$`). */
-export const SETTINGS_KEYS = ["email", "notifications", "notification_delivery", "organisation"] as const;
+/** Notifications (cut Oct 25) kept its rows in the table; nothing reads them. */
+export const SETTINGS_KEYS = ["email", "organisation"] as const;
 export type SettingsKey = (typeof SETTINGS_KEYS)[number];
 
 export interface SettingsRepository {

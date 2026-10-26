@@ -1,41 +1,30 @@
+/* Settings sections Emails and Organisation: rows, chips, test results. */
 .settings-form { display: grid; gap: 16px; }
 .settings-form .dx-settings-heading { padding-bottom: 0; }
 .settings-fieldset { border: 0; padding: 0; margin: 0; display: grid; gap: 16px; min-width: 0; }
 .settings-content .dx-settings-actions { max-width: none; }
 .settings-note { color: var(--color-text-muted); font-size: 12px; line-height: 18px; }
-.settings-problem { color: var(--color-danger); font-size: 12px; line-height: 18px; }
 .settings-calm { background: var(--dx-subtle); border: 1px solid var(--color-border); color: var(--color-text-muted); border-radius: 2px; padding: 8px 12px; font-size: 14px; }
 .settings-saved { color: var(--color-success); font-size: 12px; }
 .settings-failed { color: var(--color-danger); font-size: 12px; }
-.settings-delivery-failed { font-size: 14px; line-height: 20px; margin: 0; }
 .settings-unsaved { color: var(--color-text-muted); font-size: 12px; }
-
-.settings-group { border: 0; padding: 12px 24px; margin: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; min-width: 0; }
-.settings-group legend { padding: 0; margin-bottom: 8px; float: left; width: 100%; }
-.settings-check { display: flex; align-items: center; gap: 8px; cursor: pointer; font-size: 14px; }
-.settings-check input { accent-color: var(--color-accent); width: 16px; height: 16px; margin: 0; }
-.settings-check .settings-note { margin-left: 0; }
-.settings-secret { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; font-size: 14px; }
-.settings-group .ui-field { gap: 6px; }
-.settings-group .ui-input { border-radius: 2px; box-shadow: none; width: 100%; }
-.settings-group .ui-field { width: 100%; max-width: 480px; }
+/* The Save in the topbar: its status line beside it, one line */
+.settings-topbar-slot { display: contents; }
+.dx-topbar-actions :is(.settings-unsaved, .settings-saved, .settings-failed) { margin: 0; max-width: 360px; line-height: 16px; text-align: right; }
+.settings-content .ui-input:hover:not(:focus):not(:disabled) { border-color: #c4ccd4; }
 
 .settings-chip { background: var(--color-surface); border: 1px solid var(--dx-card-border); border-radius: 4px; padding: 2px 6px; cursor: pointer; color: var(--color-text); font: inherit; font-size: 12px; }
 .settings-chip:hover { background: var(--dx-subtle); }
 .settings-chip:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 1px; }
 
-.settings-test { display: grid; gap: 8px; border-top: 1px solid var(--color-border); padding-top: 16px; }
-.settings-test-row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
-.settings-test-results { margin: 0; padding: 0; list-style: none; display: grid; gap: 4px; font-size: 14px; }
-.settings-test--sent { color: var(--color-success); }
-.settings-test--failed { color: var(--color-danger); }
-.settings-test--off { color: var(--color-text-muted); }
-
-/* A value the page cannot change (Emails > From): the value with a lock, on the subtle fill (FixedValue) */
-/* As wide as its value, so a whole address always shows; on a narrow screen it wraps instead of cutting it */
-.settings-content .dx-fixed-value { display: inline-flex; align-items: center; gap: 8px; flex: none; min-height: 40px; height: auto; padding: 8px 12px; min-width: 176px; max-width: 100%; border: 1px solid var(--color-border); border-radius: 2px; background: var(--color-surface-subtle); color: var(--color-text-muted); font-size: 14px; line-height: 20px; }
+/*
+ * A value the page cannot change (Emails > From, Reply-to): the value with a lock, on the subtle fill
+ * (FixedValue). a long address wraps instead of being cut.
+ */
+.settings-content .dx-fixed-value { display: inline-flex; align-items: center; justify-content: space-between; gap: 8px; flex: none; min-height: 40px; height: auto; padding: 8px 12px; width: 208px; max-width: 100%; border: 1px solid var(--color-border); border-radius: 2px; background: var(--color-surface-subtle); color: var(--color-text-muted); font-size: 14px; line-height: 20px; }
 .settings-content .dx-fixed-value > span { min-width: 0; overflow-wrap: anywhere; }
 .settings-content .dx-fixed-value svg { width: 14px; height: 14px; flex: none; color: var(--color-text-subtle); }
 
+/* A reviewer's view of a setting: the value as text where an owner has the control */
 .dx-readonly-value { font-size: 14px; line-height: 20px; color: var(--color-text); max-width: 320px; overflow-wrap: anywhere; text-align: right; }
 .settings-readonly-text { margin: 0; padding: 10px 12px; border: 1px solid var(--color-border); border-radius: 2px; background: var(--color-surface-subtle); font-size: 14px; line-height: 22px; white-space: pre-wrap; overflow-wrap: anywhere; }

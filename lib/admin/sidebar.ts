@@ -52,3 +52,10 @@ const COOKIE_MAX_AGE_SECONDS = 365 * 86_400;
 export function sidebarCookie(isCollapsed: boolean): string {
   return `${SIDEBAR_COOKIE}=${isCollapsed ? SIDEBAR_COLLAPSED : "open"}; Path=/r; Max-Age=${COOKIE_MAX_AGE_SECONDS}; SameSite=Lax`;
 }
+
+export const SIDEBAR_NARROW_COOKIE = "admin_sidebar_narrow";
+export const SIDEBAR_NARROW_OPEN = "open";
+
+export function sidebarNarrowCookie(isOpen: boolean): string {
+  return `${SIDEBAR_NARROW_COOKIE}=${isOpen ? SIDEBAR_NARROW_OPEN : "rail"}; Path=/r; Max-Age=${COOKIE_MAX_AGE_SECONDS}; SameSite=Lax`;
+}

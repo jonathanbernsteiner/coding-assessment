@@ -1,6 +1,7 @@
 "use client";
 
 import { createContext, useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { sidebarNarrowCookie } from "../../../lib/admin/sidebar.ts";
 
 /** The full sidebar's width (app/tokens.css --sidebar-width). */
 export const SIDEBAR_FULL_PX = 224;
@@ -8,6 +9,7 @@ export const SIDEBAR_FULL_PX = 224;
 export const MIN_CONTENT_PX = 640;
 /** Below this the sidebar is the phone's drawer and takes no room beside the page (shell.css). */
 const DRAWER_BELOW_PX = 768;
+export const RAIL_BELOW_PX = 1024;
 /** A panel never takes more than this share of the window (components/review/use-review-panel.ts). */
 const PANEL_MAX_SHARE = 0.5;
 
@@ -56,15 +58,26 @@ export function useShellRoom(width: number, onYield: () => void): void {
   }, [room, width]);
 }
 
-export function useSidebarRoom(isCollapsed: boolean, toggleCollapsed: () => void) {
+/** True from 768 to 1023 px: the sidebar is the rail there unless the reader expanded it. */
+export const isNarrow = (viewport: number) => viewport >= DRAWER_BELOW_PX && viewport < RAIL_BELOW_PX;
+
+export function useSidebarRoom(isCollapsed: boolean, toggleCollapsed: () => void, initialNarrowOpen: boolean) {
   const [panel, setPanel] = useState<SidePanel | null>(null);
+  const [isNarrowOpen, setNarrowOpen] = useState(initialNarrowOpen);
   const viewport = useViewportWidth();
   const squeezed = isSqueezed(viewport, panel);
+  const isNarrowViewport = isNarrow(viewport);
+  const isRail = (isNarrowViewport ? !isNarrowOpen : isCollapsed) || squeezed;
   const room = useMemo(() => ({ setPanel }), []);
   const toggle = () => {
-    if (!squeezed) return toggleCollapsed();
-    panel?.onYield();
-    if (isCollapsed) toggleCollapsed();
+    const isExpanding = isRail;
+    if (isExpanding && squeezed) panel?.onYield();
+    if (isNarrowViewport) {
+      setNarrowOpen(isExpanding);
+      document.cookie = sidebarNarrowCookie(isExpanding);
+      return;
+    }
+    if (isCollapsed === isExpanding) toggleCollapsed();
   };
-  return { room, isRail: isCollapsed || squeezed, toggle } as const;
+  return { room, isRail, isNarrowOpen, toggle } as const;
 }

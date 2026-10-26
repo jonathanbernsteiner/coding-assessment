@@ -1,0 +1,163 @@
+/* The admin shell (components/admin/shell) in the app's look: sidebar, icon rail, phone drawer, the page area, the login background. Values from app/tokens.css. */
+.admin-shell, .admin-bare {
+  font-family: var(--font-sans); font-size: var(--text-base); line-height: var(--leading-normal); color: var(--color-text);
+  background: var(--color-bg);
+}
+.admin-shell {
+  display: grid; grid-template-columns: var(--sidebar-width) minmax(0, 1fr); min-height: 100vh;
+  transition: grid-template-columns var(--sidebar-transition);
+}
+.admin-shell[data-collapsed="true"] { grid-template-columns: var(--sidebar-width-collapsed) minmax(0, 1fr); }
+
+/* Sidebar: 224 px on the subtle fill, a 1 px right border, the 48 px header with a bottom border */
+.admin-sidebar {
+  position: sticky; top: 0; height: 100vh; display: flex; flex-direction: column; overflow: hidden auto;
+  background: var(--color-surface-subtle); border-right: 1px solid var(--color-border);
+}
+.admin-sidebar-head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); flex: none; height: var(--topbar-height); padding: 0 var(--space-2) 0 var(--space-3); border-bottom: 1px solid var(--color-border); }
+.admin-sidebar-foot { margin-top: auto; display: grid; gap: var(--space-2); padding: var(--space-2) 0 var(--space-3); }
+
+.admin-brand { display: inline-flex; align-items: center; gap: var(--space-2); min-width: 0; }
+.admin-brand-link { display: inline-flex; text-decoration: none; min-width: 0; border-radius: var(--radius-sm); }
+.admin-brand-link:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
+.admin-wordmark { color: var(--color-text); font-size: var(--text-base); font-weight: var(--weight-semibold); letter-spacing: -0.01em; white-space: nowrap; }
+
+/* Nav items: 36 px, 6 px corners, 16 px icon, 14 px text; active on the emphasized fill at 500 */
+.admin-nav { padding: var(--space-2); }
+.admin-nav ul { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-1); }
+.admin-nav-item {
+  display: flex; align-items: center; gap: var(--space-2); height: var(--control-height); padding: 0 var(--space-3);
+  border-radius: var(--radius-md); color: var(--color-text); font-weight: var(--weight-regular); line-height: 21px; text-decoration: none; white-space: nowrap; overflow: hidden;
+}
+a.admin-nav-item:hover { background: color-mix(in srgb, var(--color-surface-hover), black 7%); }
+/* The current item is bold; every label reserves its bold width (::after, data-label), so a click moves no text */
+.admin-nav-item[aria-current="page"] { background: var(--color-surface-hover); font-weight: var(--weight-medium); }
+.admin-nav-item[aria-disabled="true"] { opacity: 0.5; cursor: default; }
+.admin-nav-item:focus-visible, .admin-icon-button:focus-visible, .admin-user-row:focus-visible { outline: 2px solid var(--color-focus); outline-offset: -2px; }
+/* The settings sidebar (components/admin/settings/settings-nav.tsx): "Back to app" muted on top, then the groups with their labels */
+.admin-nav-label { display: inline-flex; flex-direction: column; min-width: 0; overflow: hidden; }
+.admin-nav-label::after, .settings-nav-text::after {
+  content: attr(data-label); content: attr(data-label) / ""; /* the empty alt: screen readers do not read the copy */
+  height: 0; overflow: hidden; visibility: hidden; font-weight: var(--weight-medium); user-select: none; pointer-events: none;
+}
+
+.admin-icon-button {
+  display: inline-grid; place-items: center; width: 28px; height: 28px; flex: none; border: 0; border-radius: var(--radius-sm);
+  background: none; color: var(--color-icon); cursor: pointer;
+}
+.admin-icon-button:hover { background: var(--color-surface-hover); color: var(--color-text); }
+.admin-drawer-close, .admin-mobile-bar, .admin-backdrop, .admin-nav-trigger { display: none; }
+
+/* The user row: 24 px avatar with initials, name 14 px, role 12 px muted, an up-down chevron; it opens the account menu upward */
+.admin-user { display: grid; padding: 0 var(--space-2); }
+.admin-user .ui-menu { width: 100%; }
+.admin-user-row {
+  display: flex; align-items: center; gap: var(--space-3); width: 100%; height: 48px; padding: 0 var(--space-2) 0 var(--space-3);
+  border: 0; border-radius: var(--radius-md); background: none; color: var(--color-text); font: inherit; text-align: left; cursor: pointer;
+  transition: background 0.15s ease;
+}
+.admin-user-row:hover, .admin-user-row[aria-expanded="true"] { background: var(--color-accent-soft); }
+.admin-user-row > .ui-icon { color: var(--color-icon); margin-left: auto; }
+.admin-avatar {
+  display: inline-grid; place-items: center; width: 24px; height: 24px; flex: none; border-radius: var(--radius-full);
+  background: var(--color-surface-hover); border: 1px solid var(--color-border-card); color: var(--color-text-secondary);
+  font-size: var(--text-3xs); font-weight: var(--weight-medium); letter-spacing: 0.2px;
+}
+.admin-user-text { display: grid; min-width: 0; }
+.admin-user-name { font-size: var(--text-base); line-height: 16px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.admin-user-role { font-size: var(--text-xs); line-height: 14px; color: var(--color-text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* The account menu. */
+.admin-user .ui-menu-list { min-width: 224px; z-index: 50; }
+.admin-logout-form { display: none; }
+
+/* Collapsed: the 56 px icon rail, the toggle alone in the header, icons centred in 40 × 36 items, the avatar alone */
+.admin-shell[data-collapsed="true"] .admin-sidebar-head { justify-content: center; padding: 0; }
+.admin-shell[data-collapsed="true"] .admin-sidebar-head .admin-brand-link { display: none; }
+.admin-shell[data-collapsed="true"] .admin-nav-label, .admin-shell[data-collapsed="true"] .admin-user-text, .admin-shell[data-collapsed="true"] .admin-user-row > .ui-icon {
+  position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap;
+}
+.admin-shell[data-collapsed="true"] .admin-nav { padding-inline: var(--space-2); }
+.admin-shell[data-collapsed="true"] .admin-nav-item { justify-content: center; width: 40px; padding: 0; }
+.admin-shell[data-collapsed="true"] .admin-user { padding: 0; }
+.admin-shell[data-collapsed="true"] .admin-user-row { justify-content: center; padding: 0; border-radius: 0; }
+.admin-shell[data-collapsed="true"] .admin-user-row:hover { background: none; opacity: 0.8; }
+
+/* The page area: a white column, the topbar from PageHeader on top, the page under it; pages give their own padding.
+   A size container ("page"), so a page can lay itself out by the room it has, rail or not (settings.css) */
+.admin-main { min-width: 0; display: flex; flex-direction: column; container: page / inline-size; }
+.admin-content { display: flex; flex-direction: column; flex: 1; min-width: 0; max-width: var(--content-max-width); }
+
+/* Navigation feedback (navigation-pending.tsx): the clicked link at once, a 2 px accent bar across the top once the page takes over a second */
+[data-nav-pending="true"] { opacity: 0.6; cursor: progress; transition: opacity var(--duration-fast); }
+.admin-shell:has([data-nav-pending="true"]) { cursor: progress; }
+.admin-nav-progress {
+  position: fixed; inset: 0 0 auto 0; z-index: 60; height: 2px; overflow: hidden; pointer-events: none;
+  background: color-mix(in srgb, var(--color-accent) 20%, transparent);
+}
+.admin-nav-progress::after {
+  content: ""; position: absolute; inset: 0 auto 0 0; width: 40%; background: var(--color-accent);
+  animation: admin-nav-progress 1.2s ease-in-out infinite;
+}
+@keyframes admin-nav-progress { from { transform: translateX(-100%); } to { transform: translateX(250%); } }
+@media (prefers-reduced-motion: reduce) {
+  .admin-nav-progress::after { animation: none; width: 100%; }
+}
+
+/* The login and setup pages: blue with noise and radial highlights, the name in white, a 320 px column */
+.admin-bare {
+  position: relative; min-height: 100vh; overflow: hidden; display: grid; align-content: center; justify-items: center;
+  padding: var(--space-8) var(--space-4); background: var(--color-brand-page); color: #fff;
+}
+.admin-bare-noise {
+  position: absolute; inset: 0; opacity: 0.4; mix-blend-mode: overlay; pointer-events: none; background-size: 400px 400px;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.65' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+.admin-bare::before, .admin-bare::after { content: ""; position: absolute; pointer-events: none; border-radius: var(--radius-full); }
+.admin-bare::before { width: 1200px; height: 1200px; top: -300px; left: -300px; background: radial-gradient(circle, rgb(255 255 255 / 0.6) 0%, rgb(255 255 255 / 0.35) 25%, rgb(255 255 255 / 0.15) 50%, transparent 75%); }
+.admin-bare::after { width: 1000px; height: 1000px; bottom: -250px; right: -250px; background: radial-gradient(circle, rgb(255 255 255 / 0.5) 0%, rgb(255 255 255 / 0.25) 30%, rgb(255 255 255 / 0.1) 55%, transparent 75%); }
+.admin-bare-body {
+  position: relative; z-index: 1; display: grid; justify-items: center; gap: var(--space-8); width: 100%; max-width: 320px;
+}
+.admin-bare-brand .admin-wordmark { color: #fff; font-size: 22px; }
+
+@media (min-width: 768px) and (max-width: 1023px) {
+  .admin-shell:not([data-narrow-open="true"]) { grid-template-columns: var(--sidebar-width-collapsed) minmax(0, 1fr); }
+  .admin-shell:not([data-narrow-open="true"]) .admin-sidebar-head { justify-content: center; padding: 0; }
+  .admin-shell:not([data-narrow-open="true"]) .admin-sidebar-head .admin-brand-link { display: none; }
+  .admin-shell:not([data-narrow-open="true"]) :is(.admin-nav-label, .admin-user-text, .admin-user-row > .ui-icon) {
+    position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap;
+  }
+  .admin-shell:not([data-narrow-open="true"]) .admin-nav { padding-inline: var(--space-2); }
+  .admin-shell:not([data-narrow-open="true"]) .admin-nav-item { justify-content: center; width: 40px; padding: 0; }
+  .admin-shell:not([data-narrow-open="true"]) .admin-user { padding: 0; }
+  .admin-shell:not([data-narrow-open="true"]) .admin-user-row { justify-content: center; padding: 0; border-radius: 0; }
+  .admin-shell:not([data-narrow-open="true"]) .admin-user-row:hover { background: none; opacity: 0.8; }
+}
+
+@media (max-width: 767px) {
+  .admin-shell, .admin-shell[data-collapsed="true"] { grid-template-columns: minmax(0, 1fr); }
+  .admin-mobile-bar {
+    display: flex; align-items: center; gap: var(--space-2); position: sticky; top: 0; z-index: 10; height: var(--topbar-height);
+    padding: 0 var(--space-3); background: var(--color-surface-subtle); border-bottom: 1px solid var(--color-border);
+  }
+  .admin-sidebar, .admin-shell[data-collapsed="true"] .admin-sidebar {
+    position: fixed; inset: 0 auto 0 0; z-index: 40; width: min(280px, 85vw);
+    transform: translateX(-100%); visibility: hidden; transition: transform 180ms ease, visibility 180ms;
+  }
+  .admin-shell[data-drawer="open"] .admin-sidebar { transform: none; visibility: visible; box-shadow: var(--shadow-lg); }
+  .admin-shell[data-drawer="open"] .admin-backdrop { display: block; position: fixed; inset: 0; z-index: 30; background: var(--color-overlay); }
+  .admin-shell .admin-sidebar-head, .admin-shell[data-collapsed="true"] .admin-sidebar-head { justify-content: space-between; padding: 0 var(--space-2) 0 var(--space-3); }
+  .admin-shell[data-collapsed="true"] .admin-sidebar-head .admin-brand-link { display: inline-flex; }
+  /* The drawer is always the full sidebar, also when the rail was collapsed on a wider screen: [data-collapsed] matches the rail rules' weight */
+  .admin-shell[data-collapsed] .admin-nav-label, .admin-shell[data-collapsed] .admin-user-text { position: static; width: auto; height: auto; clip-path: none; overflow: hidden; }
+  .admin-shell[data-collapsed] .admin-user-row > .ui-icon { position: static; width: 16px; height: 16px; clip-path: none; }
+  .admin-shell .admin-nav-item, .admin-shell[data-collapsed="true"] .admin-nav-item { justify-content: flex-start; width: auto; padding: 0 var(--space-3); }
+  .admin-shell[data-collapsed="true"] .admin-user { padding: 0 var(--space-2); }
+  .admin-shell[data-collapsed="true"] .admin-user-row { justify-content: flex-start; padding: 0 var(--space-2) 0 var(--space-3); border-radius: var(--radius-md); }
+  .admin-drawer-close { display: inline-grid; }
+  .admin-collapse { display: none; }
+  /* A page with a topbar opens the drawer from its start; the shell's bar stays only for a page without one. */
+  .admin-nav-trigger { display: inline-flex; align-items: center; gap: var(--space-2); flex: none; margin-left: calc(-1 * var(--space-1)); }
+  .admin-nav-trigger-divider { width: 1px; height: 20px; background: var(--color-border); }
+  .admin-shell:has(:is(.dx-topbar, .ui-topbar)) .admin-mobile-bar { display: none; }
+}

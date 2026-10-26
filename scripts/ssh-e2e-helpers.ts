@@ -36,7 +36,7 @@ async function handle(incoming: IncomingMessage, outgoing: ServerResponse, origi
   const response = ssh
     ? await sshRoute.POST(request, { params: Promise.resolve({ token: ssh[1] ?? "" }) })
     : open
-      ? await openRoute.GET(request, { params: Promise.resolve({ token: open[1] ?? "" }) })
+      ? await (method === "POST" ? openRoute.POST : openRoute.GET)(request, { params: Promise.resolve({ token: open[1] ?? "" }) })
       : new Response("not found", { status: 404 });
   outgoing.writeHead(response.status, Object.fromEntries(response.headers));
   outgoing.end(Buffer.from(await response.arrayBuffer()));
@@ -97,7 +97,7 @@ export function startTerminal(env: ClientEnv, alias: string): { readonly stop: (
   return { stop: () => child.kill(), output: () => Buffer.concat(chunks).toString("utf8") };
 }
 
-/** ssh with the private config only: the owner's ~/.ssh is never read for hosts or written. */
+/** Ssh with the private config only. */
 export async function ssh(env: ClientEnv, alias: string, command: string): Promise<string> {
   const result = await run("ssh", ["-F", env.sshConfig, "-o", "BatchMode=yes", alias, command], { timeout: SSH_TIMEOUT_MS }).catch(
     (error: { code?: number; signal?: string; stderr?: string }) => {
