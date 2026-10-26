@@ -1,6 +1,8 @@
 import { hasStatus, type Invite, type InviteIn } from "../invite/schema.ts";
 import { withWalkthrough } from "../invite/transitions.ts";
 import { logError } from "../log.ts";
+import { readOrganisationStrictly } from "../settings/organisation.ts";
+import type { SettingsRepository } from "../settings/repository.ts";
 import { isRecordingExpired, RECORDING_RETENTION_MONTHS } from "../walkthrough/retention.ts";
 import { tokenHint } from "./common.ts";
 import type { Deps } from "./deps.ts";
@@ -45,4 +47,18 @@ export async function deleteExpiredRecordings(deps: RetentionDeps, months: numbe
   });
   const failed = results.filter((result) => result.status === "rejected").length;
   return { checked: submitted.length, deleted: expired.length - failed, failed };
+}
+
+/**
+ * The daily job (/api/cron/retention): Settings > Organisation's retention, read strictly, then the
+ * deletes. An unreadable store or an invalid document aborts the run before anything is deleted; the cron runner logs why.
+ */
+export async function runRecordingRetention(deps: RetentionDeps, settings: SettingsRepository): Promise<RetentionResult> {
+  let months: number | null;
+  try {
+    months = (await readOrganisationStrictly(settings)).retentionMonths;
+  } catch (error: unknown) {
+    throw new Error("Settings > Organisation could not be read, so no recording was deleted", { cause: error });
+  }
+  return deleteExpiredRecordings(deps, months);
 }
