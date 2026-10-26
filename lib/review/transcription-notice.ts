@@ -1,7 +1,6 @@
 /** What the review page says about the transcription of a walkthrough, in words reviewers can act on. Pure. */
 import { hasStatus, type Invite } from "../invite/schema.ts";
-import { retryAction } from "../services/transcription-sweep.ts";
-import { TRANSCRIPTION_STALE_MS } from "../services/transcription.ts";
+import { retryAction, TRANSCRIPTION_STALE_MS } from "../services/transcription-policy.ts";
 import type { TranscriptRecord } from "../transcription/record.ts";
 import { formatDateAtTime } from "../format/dates.ts";
 import { walkthroughVersionOf } from "./identity.ts";

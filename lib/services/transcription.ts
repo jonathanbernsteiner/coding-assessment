@@ -19,13 +19,11 @@ import { type Summarizer, summarizeAnswers } from "../transcription/summaries.ts
 import { AudioClipMissingError, transcribeAnswers } from "../transcription/transcribe-answers.ts";
 import type { Transcriber } from "../transcription/transcriber.ts";
 import { questionsOf } from "../walkthrough/questions.ts";
+import { attemptOf, MAX_AUTO_ATTEMPTS, TRANSCRIPTION_STALE_MS } from "./transcription-policy.ts";
 import { attempt, tokenHint } from "./common.ts";
 import { InviteNotFoundError, UserFacingError } from "./errors.ts";
 
-/** A transcription claim older than this belongs to a crashed run and may be taken over. */
-export const TRANSCRIPTION_STALE_MS = 30 * 60_000;
-/** Automatic tries per walkthrough version (the trigger, then cron retries); a redo by hand starts over. */
-export const MAX_AUTO_ATTEMPTS = 3;
+export { attemptOf, MAX_AUTO_ATTEMPTS, TRANSCRIPTION_STALE_MS };
 const UNEXPECTED_FAILURE = "Transcription failed unexpectedly. Check the server log, then transcribe again.";
 
 export interface TranscriptionDeps {
@@ -69,8 +67,6 @@ async function transcribableInvite(deps: TranscriptionDeps, token: string): Prom
   }
   return invite;
 }
-
-export const attemptOf = (record: TranscriptRecord): number => record.attempt ?? 1;
 
 /** The try a new run is: the next one for the same walkthrough version, else the first. */
 function nextAttempt(current: TranscriptRecord | null, version: string, mode: TranscribeMode): number {
