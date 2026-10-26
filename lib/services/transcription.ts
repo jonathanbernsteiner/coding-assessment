@@ -18,6 +18,7 @@ import type { TranscriptRecord } from "../transcription/record.ts";
 import { type Summarizer, summarizeAnswers } from "../transcription/summaries.ts";
 import { AudioClipMissingError, transcribeAnswers } from "../transcription/transcribe-answers.ts";
 import type { Transcriber } from "../transcription/transcriber.ts";
+import { questionsOf } from "../walkthrough/questions.ts";
 import { attempt, tokenHint } from "./common.ts";
 import { InviteNotFoundError, UserFacingError } from "./errors.ts";
 
@@ -111,7 +112,9 @@ function failedRecord(deps: TranscriptionDeps, record: TranscriptRecord, error: 
 }
 
 async function run(deps: TranscriptionDeps, invite: InviteIn<"submitted">, challenge: Challenge, claimed: TranscriptRecord): Promise<TranscriptRecord> {
-  const cut = await attempt(() => deps.clips.cut(invite.token, invite.state.walkthrough, challenge.questions.length));
+  // The questions this walkthrough asked, not the assessment's current list: answers are cut and summarised by index.
+  const questions = questionsOf(invite, challenge);
+  const cut = await attempt(() => deps.clips.cut(invite.token, invite.state.walkthrough, questions.length));
   if (!cut.ok) return (await save(deps, failedRecord(deps, claimed, cut.error))).record;
   // Saved before transcribing: the clips play on the review page even if the transcriber fails.
   const progress = await save(deps, { ...claimed, questions: [...cut.value] });
@@ -119,7 +122,7 @@ async function run(deps: TranscriptionDeps, invite: InviteIn<"submitted">, chall
   const transcribed = await attempt(() => transcribeAnswers(deps.transcriber, deps.media, cut.value, challenge.transcriptionHint));
   if (!transcribed.ok) return (await save(deps, failedRecord(deps, progress.record, transcribed.error))).record;
   // Summaries never fail the run: an answer without one shows its transcript's first sentences.
-  const summarized = deps.summarizer === undefined ? transcribed.value : await summarizeAnswers(deps.summarizer, transcribed.value, challenge.questions, challenge.transcriptionHint);
+  const summarized = deps.summarizer === undefined ? transcribed.value : await summarizeAnswers(deps.summarizer, transcribed.value, questions, challenge.transcriptionHint);
   const done = { ...progress.record, status: "ready" as const, finishedAt: deps.now().toISOString(), questions: [...summarized] };
   return (await save(deps, done)).record;
 }

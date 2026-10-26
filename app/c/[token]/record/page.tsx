@@ -9,6 +9,7 @@ import { currentOrganisation } from "../../../../lib/server/organisation.ts";
 import { loadWalkthroughPage } from "../../../../lib/server/walkthrough-page.ts";
 import { loadSubmittedFiles } from "../../../../lib/services/submitted-files.ts";
 import { progressOf } from "../../../../lib/walkthrough/progress.ts";
+import { withInviteQuestions } from "../../../../lib/walkthrough/questions.ts";
 import { exploreLeftMs, walkthroughStepOf } from "../../../../lib/walkthrough/resume.ts";
 import { isWindowClosed, WINDOW_TEXT } from "../../../../lib/walkthrough/window.ts";
 
@@ -27,7 +28,8 @@ export default async function RecordPage({ params }: RecordPageProps) {
   const { invite, challenge: stored, deps, config } = await loadWalkthroughPage((await params).token);
   const { walkthrough, exploreStartedAt, reopen } = invite.state;
   if (walkthroughStepOf(invite.state) === "done") redirect(donePath(invite.token));
-  const { challenge, timing, timeLimitMs } = challengeSetup(stored, config.clocks);
+  // The invite's own questions once the record page first opened (the explore clock copies them), so a reload never shows a reordered list.
+  const { challenge, timing, timeLimitMs } = challengeSetup(withInviteQuestions(invite, stored), config.clocks);
   if (reopen !== null && isWindowClosed(invite.state, deps.now())) {
     return (
       <div className="walkthrough-page">

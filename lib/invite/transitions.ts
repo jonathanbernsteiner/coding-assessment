@@ -3,7 +3,7 @@
  * none touches storage or sandboxes. The services decide when to apply them.
  */
 import { sandboxTimeoutMsOf } from "../../workspace/config.ts";
-import type { Challenge } from "../challenges/schema.ts";
+import type { Challenge, ChallengeQuestion } from "../challenges/schema.ts";
 import type { Walkthrough } from "../walkthrough/schema.ts";
 import type { ArchivedWalkthrough, Invite, InviteIn, InviteState, ReopenWindow, Submission, SubmitReason, WorkspaceRef } from "./schema.ts";
 
@@ -141,24 +141,41 @@ export function completeSubmit(
     collectionError: outcome.collectionError,
     walkthrough: null,
     exploreStartedAt: null,
+    questionSnapshot: null,
     reopen: null,
     walkthroughArchive: [],
   });
 }
 
-/** The company reopened the video step (reopen-walkthrough.ts): a fresh explore clock, and the window until `reopen.until`. */
+/**
+ * The company reopened the video step (reopen-walkthrough.ts): a fresh explore clock, and the window until
+ * `reopen.until`. The next walkthrough copies the assessment's questions afresh (a set aside one keeps its own).
+ */
 export function reopenWalkthroughStep(invite: InviteIn<"submitted">, reopen: ReopenWindow, archive: readonly ArchivedWalkthrough[]): InviteIn<"submitted"> {
-  return withState(invite, { ...invite.state, walkthrough: null, exploreStartedAt: null, reopen, walkthroughArchive: [...archive] });
+  return withState(invite, { ...invite.state, walkthrough: null, exploreStartedAt: null, questionSnapshot: null, reopen, walkthroughArchive: [...archive] });
 }
 
-/** The record page opened for the first time: the explore clock starts. Callers check it has not started yet. */
-export function startExplore(invite: InviteIn<"submitted">, now: Date): InviteIn<"submitted"> {
-  return withState(invite, { ...invite.state, exploreStartedAt: now.toISOString() });
+/** The questions kept from now on: the ones already copied, else a copy of `questions`. */
+const snapshotOf = (invite: InviteIn<"submitted">, questions: readonly ChallengeQuestion[]) =>
+  invite.state.questionSnapshot ?? questions.map(({ text, answerSeconds }) => ({ text, answerSeconds }));
+
+/**
+ * The record page opened for the first time: the explore clock starts, and the assessment's questions
+ * are copied onto the invite, so its answers keep their questions whatever Setup does next.
+ * Callers check it has not started yet.
+ */
+export function startExplore(invite: InviteIn<"submitted">, now: Date, questions: readonly ChallengeQuestion[]): InviteIn<"submitted"> {
+  return withState(invite, { ...invite.state, exploreStartedAt: now.toISOString(), questionSnapshot: snapshotOf(invite, questions) });
 }
 
-/** Records a step of the video walkthrough; everything else about the submission stays. */
-export function withWalkthrough(invite: InviteIn<"submitted">, walkthrough: Walkthrough): InviteIn<"submitted"> {
-  return withState(invite, { ...invite.state, walkthrough });
+/**
+ * Records a step of the video walkthrough; everything else about the submission stays. `questions`
+ * (what the step was checked against) are copied when no copy exists yet: a walkthrough whose record
+ * page opened by an older version keeps them from its next step on.
+ */
+export function withWalkthrough(invite: InviteIn<"submitted">, walkthrough: Walkthrough, questions: readonly ChallengeQuestion[] | null = null): InviteIn<"submitted"> {
+  const questionSnapshot = questions === null ? invite.state.questionSnapshot : snapshotOf(invite, questions);
+  return withState(invite, { ...invite.state, walkthrough, questionSnapshot });
 }
 
 /** Collection failed but the workspace still runs: back to active so the submit can be retried. */

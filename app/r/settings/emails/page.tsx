@@ -3,6 +3,7 @@ import { SenderCard } from "../../../../components/settings/emails/sender-card.t
 import { StatusBanner } from "../../../../components/settings/emails/status-banner.tsx";
 import { TemplateList } from "../../../../components/settings/emails/template-list.tsx";
 import { EMAILS_TEXT } from "../../../../components/settings/emails/texts.ts";
+import { SETTINGS_TEXT } from "../../../../components/settings/texts.ts";
 import { DEFAULT_TEMPLATES } from "../../../../lib/mail/email-defaults.ts";
 import { emailEditorPath } from "../../../../lib/mail/email-types.ts";
 import { senderAddressOfStatus } from "../../../../lib/mail/mail-status.ts";
@@ -13,13 +14,18 @@ import "./emails.css";
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: EMAILS_TEXT.title };
 
+/**
+ * The sending status, the Sender section (From fixed, Sender name, Reply-to, Footer) and the Templates
+ * section, one row per email with Edit (the editor is its own page, /r/settings/emails/<type>).
+ */
 export default async function EmailsSettingsPage() {
   const { canEdit } = await requireSettingsPage("emails");
-  const { settings, mail } = await loadEmailsPage();
+  const { settings, mail, isIntact } = await loadEmailsPage();
   return (
     <div className="emails-page">
       <h1 className="dx-settings-title">{EMAILS_TEXT.title}</h1>
       <StatusBanner status={mail} />
+      {isIntact ? null : <p className="settings-failed" role="alert">{SETTINGS_TEXT.unreadable}</p>}
       <SenderCard saved={{ senderName: settings.senderName, footer: settings.footer }} replyTo={settings.replyTo} senderAddress={senderAddressOfStatus(mail)} canEdit={canEdit} />
       <TemplateList saved={settings.templates} defaults={DEFAULT_TEMPLATES} hrefOf={emailEditorPath} />
     </div>

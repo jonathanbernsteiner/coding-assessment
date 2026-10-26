@@ -3,15 +3,6 @@ import type { Actor } from "../history/actor.ts";
 import type { NewInviteEvent } from "../history/events.ts";
 import type { DecisionKey, DecisionRecord } from "./schema.ts";
 
-/** Texts the Submissions page shows for a refused decision. */
-export const DECISION_MESSAGES = {
-  notFound: "This submission no longer exists. Reload the page.",
-  notSubmitted: "A decision can be made once the candidate has submitted.",
-  changed: "The decision changed in another tab. Reload the page and try again.",
-  loggedOut: "Your reviewer session ended. Reload the page and log in again.",
-  unexpected: "Something went wrong on our side. Please try again.",
-} as const;
-
 /** An error whose message is safe to show on the page. */
 export class DecisionError extends Error {
   name = "DecisionError";

@@ -1,5 +1,6 @@
 /** The decision as the Submissions table shows it: label and chip tone. Pure. */
-import { DECISION_LABELS, DECISIONS, type DecisionKey } from "./schema.ts";
+import { DECISIONS, type DecisionKey } from "./schema.ts";
+import { DECISION_LABELS } from "./texts.ts";
 
 /** Chip tones of components/admin/ui/chip-tones.ts: Pending slate, Advance green, Reject red. */
 export const DECISION_TONES: Readonly<Record<DecisionKey, "neutral" | "good" | "bad">> = { pending: "neutral", advance: "good", reject: "bad" };

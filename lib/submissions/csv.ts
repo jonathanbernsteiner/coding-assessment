@@ -1,6 +1,11 @@
-import { DECISION_LABELS } from "../decisions/schema.ts";
+/**
+ * The Submissions table as CSV ("…" › Export CSV): one line per row the filters let through, in the
+ * table's order, without grades. Pure.
+ */
+import { DECISION_LABELS } from "../decisions/texts.ts";
 import type { SubmissionListRow } from "./row.ts";
 
+/** Every time column says its zone. */
 export const CSV_COLUMNS = ["Name", "Email", "Role", "Assessment", "Source", "Status", "Invited (UTC)", "Deadline (UTC)", "Submitted (UTC)", "Session minutes", "Decision", "Reviewers", "Review link"] as const;
 
 const MINUTE_MS = 60_000;

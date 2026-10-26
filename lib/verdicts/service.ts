@@ -4,7 +4,8 @@ import { hasStatus } from "../invite/schema.ts";
 import type { EventRepository } from "../storage/event-repository.ts";
 import type { InviteRepository } from "../storage/invite-repository.ts";
 import type { VerdictRepository } from "../storage/verdict-repository.ts";
-import { NOTE_MESSAGES, NoteError, nextNote, noteEvent, ownNote } from "./rules.ts";
+import { NoteError, nextNote, noteEvent, ownNote } from "./rules.ts";
+import { NOTE_MESSAGES } from "./texts.ts";
 import type { NoteForm, Verdict } from "./schema.ts";
 
 /** Two tabs of one reviewer can save in between; this many fresh reads settle it. */
