@@ -8,7 +8,7 @@
  */
 import { z } from "zod";
 import type { AiMessage, AiSession } from "../schema.ts";
-import { earliestTime, fileStem, isEmptyMessage, isoOrNull, jsonLines, message, type SessionFile, toolCall } from "./common.ts";
+import { earliestTime, fileStem, isEmptyMessage, isoOrNull, jsonLines, message, promptsBySession, type SessionFile, toolCall } from "./common.ts";
 
 const TOOL = "claude-code";
 /** Context Claude Code attaches to a prompt, never typed by the candidate. */
@@ -63,32 +63,35 @@ function merged(last: AiMessage, next: AiMessage): AiMessage {
   return { ...last, at: last.at ?? next.at, text, toolCalls: [...last.toolCalls, ...next.toolCalls] };
 }
 
-interface Fold {
-  readonly messages: readonly AiMessage[];
-  readonly lastId: string | null;
-}
-
-function foldLine(state: Fold, line: ConversationLine): Fold {
-  if (line.isSidechain === true) return state;
-  if (line.type === "user") {
-    const prompt = userMessage(line);
-    return prompt === null ? state : { messages: [...state.messages, prompt], lastId: null };
+/** The conversation of a project file's lines, in one pass (linear: each message is appended once). */
+function conversationOf(lines: readonly ConversationLine[]): readonly AiMessage[] {
+  const messages: AiMessage[] = [];
+  let lastId: string | null = null;
+  for (const line of lines) {
+    if (line.isSidechain === true) continue;
+    if (line.type === "user") {
+      const prompt = userMessage(line);
+      if (prompt !== null) {
+        messages.push(prompt);
+        lastId = null;
+      }
+      continue;
+    }
+    const reply = assistantMessage(line);
+    const id = line.message.id ?? null;
+    const last = messages.at(-1);
+    if (last !== undefined && last.role === "assistant" && id !== null && id === lastId) messages[messages.length - 1] = merged(last, reply);
+    else messages.push(reply);
+    lastId = id;
   }
-  const reply = assistantMessage(line);
-  const id = line.message.id ?? null;
-  const last = state.messages.at(-1);
-  if (last !== undefined && last.role === "assistant" && id !== null && id === state.lastId) {
-    return { messages: [...state.messages.slice(0, -1), merged(last, reply)], lastId: id };
-  }
-  return { messages: [...state.messages, reply], lastId: id };
+  return messages;
 }
 
 /** The session in one project file; null when the file holds no conversation. */
 export function parseClaudeCodeSession(file: SessionFile): AiSession | null {
   const { records } = jsonLines(file.content);
   const lines = records.map((record) => conversationLine.safeParse(record)).flatMap((parsed) => (parsed.success ? [parsed.data] : []));
-  const { messages } = lines.reduce(foldLine, { messages: [], lastId: null });
-  const shown = messages.filter((item) => !isEmptyMessage(item));
+  const shown = conversationOf(lines).filter((item) => !isEmptyMessage(item));
   if (shown.length === 0) return null;
   const sessionId = lines.find((line) => line.sessionId !== undefined)?.sessionId ?? fileStem(file.path);
   return { tool: TOOL, sessionId, startedAt: earliestTime(shown), messages: [...shown] };
@@ -98,10 +101,9 @@ export function parseClaudeCodeSession(file: SessionFile): AiSession | null {
 export function parseClaudeCodeHistory(file: SessionFile, knownSessionIds: ReadonlySet<string>): readonly AiSession[] {
   const { records } = jsonLines(file.content);
   const entries = records.map((record) => historyLine.safeParse(record)).flatMap((parsed) => (parsed.success ? [parsed.data] : []));
-  const bySession = entries.reduce<ReadonlyMap<string, readonly AiMessage[]>>((map, entry) => {
+  const bySession = promptsBySession(entries, (entry) => {
     const id = entry.sessionId ?? fileStem(file.path);
-    if (knownSessionIds.has(id) || entry.display.trim() === "") return map;
-    return new Map([...map, [id, [...(map.get(id) ?? []), message("user", isoOrNull(entry.timestamp), entry.display)]]]);
-  }, new Map());
+    return knownSessionIds.has(id) || entry.display.trim() === "" ? null : { id, message: message("user", isoOrNull(entry.timestamp), entry.display) };
+  });
   return [...bySession].map(([sessionId, messages]) => ({ tool: TOOL, sessionId, startedAt: earliestTime(messages), messages: [...messages] }));
 }
