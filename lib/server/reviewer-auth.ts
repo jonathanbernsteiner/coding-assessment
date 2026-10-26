@@ -4,7 +4,7 @@
  * (lib/team/break-glass.ts). Pure; the Next.js glue is reviewer-session.ts.
  */
 import { SETTINGS_SECTION_IDS } from "../admin/settings.ts";
-import { SESSION_DAYS } from "../team/policy.ts";
+import { SESSION_HOURS } from "../team/policy.ts";
 
 /** The break-glass login's cookie value; tests sign in with it. */
 export { breakGlassCookie as sessionToken } from "../team/break-glass.ts";
@@ -19,9 +19,10 @@ export { FORGOT_PASSWORD_PATH, LOGIN_PATH } from "../team/auth-paths.ts";
 import { LOGIN_PATH } from "../team/auth-paths.ts";
 /** The two-factor step of a login: the challenge token, only sent back to the login page, for LOGIN_CODE_MINUTES. */
 export const LOGIN_CODE_COOKIE = "reviewer_login_code";
-export const LOGIN_CODE_COOKIE_MAX_AGE_SECONDS = 5 * 60;
-const SECONDS_PER_DAY = 86_400;
-export const REVIEWER_COOKIE_MAX_AGE_SECONDS = SESSION_DAYS * SECONDS_PER_DAY;
+/** As long as the longer step (setting two-factor up, 15 minutes); the store's expiry is what counts. */
+export const LOGIN_CODE_COOKIE_MAX_AGE_SECONDS = 15 * 60;
+const SECONDS_PER_HOUR = 3_600;
+export const REVIEWER_COOKIE_MAX_AGE_SECONDS = SESSION_HOURS * SECONDS_PER_HOUR;
 /** Settings pages a login may send back to: every section, plus the old addresses that still redirect. */
 const SETTINGS_PAGES = [...SETTINGS_SECTION_IDS, "email", "retention", "challenges"].join("|");
 /**

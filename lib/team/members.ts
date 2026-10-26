@@ -30,6 +30,8 @@ export interface MemberView {
   readonly isPending: boolean;
   /** What their avatar shows; null: the initials of the name (lib/team/display-name.ts). */
   readonly displayName: string | null;
+  /** A machine account (the QA bot): exempt from the two-factor rule. */
+  readonly isMachine: boolean;
 }
 
 export interface LinkResult {
@@ -47,6 +49,7 @@ export const viewOf = (member: TeamMember): MemberView => ({
   lastLoginAt: member.lastLoginAt,
   isPending: !hasPassword(member),
   displayName: member.displayName ?? null,
+  isMachine: member.isMachine === true,
 });
 
 export async function listTeam(deps: TeamDeps): Promise<readonly MemberView[]> {
@@ -73,10 +76,14 @@ async function otherMember(deps: TeamDeps, actor: Actor, memberId: string): Prom
   return memberFor(deps, actor, memberId);
 }
 
-/** Refuses to take away the last owner (by removal, or by a new role). */
+/**
+ * Refuses to take away the last owner who can log in (by removal, or by a new role): an invited owner
+ * without a password does not count, or removing the real one would reopen the break-glass login
+ * (security review, finding 7).
+ */
 async function keepAnOwner(deps: TeamDeps, member: TeamMember): Promise<void> {
-  if (member.role !== "owner") return;
-  const owners = (await deps.store.members.list()).filter(({ role, id }) => role === "owner" && id !== member.id);
+  if (member.role !== "owner" || !hasPassword(member)) return;
+  const owners = (await deps.store.members.list()).filter((other) => other.role === "owner" && other.id !== member.id && hasPassword(other));
   if (owners.length === 0) throw new TeamError(TEAM_MESSAGES.lastOwner);
 }
 

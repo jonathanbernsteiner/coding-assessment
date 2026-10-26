@@ -1,7 +1,6 @@
 /**
- * The QA bot teammate the automated runs log in as: added as a reviewer if missing, then its password
- * set through the app's own one-time link (issueLink, then completeSetup, as /r/setup/<token> does).
- * Never an owner, so it can never close the break-glass login or manage the team.
+ * The QA bot teammate the automated runs log in as: added as a reviewer if missing, then its password set
+ * through the app's own one-time link (issueLink, then completeSetup, as /r/setup/<token> does).
  */
 import { randomBytes } from "node:crypto";
 import { QA_BOT } from "../e2e/reviewer-logins.ts";
@@ -30,21 +29,24 @@ async function botMember(deps: TeamDeps): Promise<TeamMember> {
   return existing;
 }
 
-/** True when the bot is on the team as a reviewer, `password` is its password, and it logs in without a two-factor code. */
+/** True when the bot is on the team as a reviewer and a machine account, `password` is its password, and it logs in without a two-factor code. */
 export async function isBotPassword(deps: TeamDeps, password: string): Promise<boolean> {
   const member = await deps.store.members.findByEmail(QA_BOT.email);
-  if (member === null || member.role !== QA_BOT.role || member.passwordHash === null) return false;
+  if (member === null || member.role !== QA_BOT.role || member.passwordHash === null || member.isMachine !== true) return false;
   if ((await deps.store.twoFactor.find(member.id)) !== null) return false;
   return verifyPassword(password, member.passwordHash);
 }
 
 /**
  * Adds the bot if needed and sets `password` through a one-time link. Returns the member with its new
- * hash. The bot never has two-factor: the automated runs cannot type a code, so any is removed first.
+ * hash. The bot never has two-factor: the automated runs cannot type a code, so any is removed first,
+ * and it is marked a machine account, exempt from "Require two-factor for everyone". This is the only
+ * place that sets the flag (never the app, never an email pattern).
  */
 export async function setUpBot(deps: TeamDeps, password: string, origin: string): Promise<TeamMember> {
   const member = await botMember(deps);
   await deps.store.twoFactor.remove(member.id);
+  if (!(await deps.store.members.update(member.id, { isMachine: true }))) throw new Error("The QA bot disappeared while being marked a machine account");
   const link = await issueLink(deps, member, hasPassword(member) ? "reset" : "setup", origin);
   const done = await completeSetup(deps, tokenOfSetupUrl(link.url), password);
   if (done === null) throw new Error("The QA bot's setup link stopped working before it was used");

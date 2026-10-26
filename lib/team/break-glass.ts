@@ -1,18 +1,24 @@
 /**
- * Break-glass: until an owner has set a password, the shared REVIEWER_PASSWORD logs in as an owner,
- * so the first owner can be set up and nobody is locked out. The cookie holds an HMAC derived from
- * the password, never the password itself, and stops working the moment an owner has a password.
+ * Break-glass: The cookie holds when it was issued and an HMAC of that under the password, never the
+ * password itself; it works 24 hours at most (security review, finding 7) and stops working the moment an
+ * owner can log in with a password.
  */
 import { createHash, createHmac, timingSafeEqual } from "node:crypto";
 import type { TeamDeps } from "./deps.ts";
 import { hasPassword } from "./schema.ts";
 
-/** Unchanged from the shared-password days, so a break-glass login survives the deploy. */
-const SESSION_LABEL = "coding-assessment reviewer session v1";
-const BREAK_GLASS_COOKIE_PATTERN = /^[0-9a-f]{64}$/;
+const SESSION_LABEL = "coding-assessment break-glass v2";
+/** "<seconds since 1970>.<64 hex>". The fixed v1 cookie of before (no time in it) no longer opens anything. */
+const BREAK_GLASS_COOKIE_PATTERN = /^(\d{10})\.[0-9a-f]{64}$/;
+const BREAK_GLASS_SECONDS = 24 * 3600;
+/** A cookie stamped a little ahead of this server's clock still counts (another server's clock). */
+const CLOCK_SKEW_SECONDS = 300;
 
-export function breakGlassCookie(password: string): string {
-  return createHmac("sha256", password).update(SESSION_LABEL).digest("hex");
+const secondsOf = (now: Date) => Math.floor(now.getTime() / 1000);
+const stamped = (password: string, issued: string) => `${issued}.${createHmac("sha256", password).update(`${SESSION_LABEL}:${issued}`).digest("hex")}`;
+
+export function breakGlassCookie(password: string, now: Date = new Date()): string {
+  return stamped(password, String(secondsOf(now)));
 }
 
 const digest = (text: string) => createHash("sha256").update(text).digest();
@@ -22,9 +28,12 @@ function sameText(a: string, b: string): boolean {
   return timingSafeEqual(digest(a), digest(b));
 }
 
-/** Closed when no password is configured: an unset password must never mean open pages. */
-export function isBreakGlassCookie(cookieValue: string, password: string | undefined): boolean {
-  return password !== undefined && BREAK_GLASS_COOKIE_PATTERN.test(cookieValue) && sameText(cookieValue, breakGlassCookie(password));
+/** Closed when no password is configured: an unset password must never mean open pages. Expired after 24 hours. */
+export function isBreakGlassCookie(cookieValue: string, password: string | undefined, now: Date = new Date()): boolean {
+  const issued = BREAK_GLASS_COOKIE_PATTERN.exec(cookieValue)?.[1];
+  if (password === undefined || issued === undefined) return false;
+  const age = secondsOf(now) - Number(issued);
+  return age >= -CLOCK_SKEW_SECONDS && age < BREAK_GLASS_SECONDS && sameText(cookieValue, stamped(password, issued));
 }
 
 export function isBreakGlassPassword(given: string, password: string | undefined): boolean {

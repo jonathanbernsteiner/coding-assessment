@@ -8,9 +8,11 @@ import { FORGOT_PASSWORD_PATH, LOGIN_PATH, loginPath, REQUEST_PATH_HEADER, REVIE
 import { SETUP_PATH } from "./lib/team/paths.ts";
 /** The confirmation link of a new login email: opened from the new mailbox, maybe logged out. */
 import { EMAIL_CHANGE_PATH } from "./lib/team/auth-paths.ts";
+import { refusalPage } from "./lib/server/refusal-page.ts";
 
 const HTTP_UNAUTHORIZED = 401;
 const HTTP_FORBIDDEN = 403;
+const CROSS_SITE_TEXT = "This request came from another site, so it was refused.";
 const READ_METHODS = new Set(["GET", "HEAD"]);
 
 
@@ -27,12 +29,20 @@ export function isCrossSiteWrite(request: Pick<NextRequest, "method" | "headers"
   if (READ_METHODS.has(request.method)) return false;
   const origin = request.headers.get("origin");
   if (origin === null) return false;
-  const host = request.headers.get("x-forwarded-host") ?? request.headers.get("host") ?? request.nextUrl.host;
+  // The host the browser used: the forwarded one behind Vercel, the Host header in next dev (which may
+  // forward under another name, so either counts; Chrome walkthrough 3, #22).
+  const hosts = [request.headers.get("x-forwarded-host"), request.headers.get("host"), request.nextUrl.host].filter((host) => host !== null);
   try {
-    return new URL(origin).host !== host;
+    return !hosts.includes(new URL(origin).host);
   } catch {
     return true;
   }
+}
+
+/** The refusal a person sees: a page in the login's look with the way back, not bare text (#22). Scripts get the sentence. */
+function crossSiteRefusal(request: NextRequest): NextResponse {
+  if (!(request.headers.get("accept") ?? "").includes("text/html")) return new NextResponse(CROSS_SITE_TEXT, { status: HTTP_FORBIDDEN });
+  return new NextResponse(refusalPage(), { status: HTTP_FORBIDDEN, headers: { "Content-Type": "text/html; charset=utf-8" } });
 }
 
 function withRequestPath(request: NextRequest): NextResponse {
@@ -43,7 +53,7 @@ function withRequestPath(request: NextRequest): NextResponse {
 
 export function proxy(request: NextRequest): NextResponse {
   const { pathname } = request.nextUrl;
-  if (isCrossSiteWrite(request)) return new NextResponse("Cross-site request refused.", { status: HTTP_FORBIDDEN });
+  if (isCrossSiteWrite(request)) return crossSiteRefusal(request);
   if (isOpenPath(pathname) || request.cookies.has(REVIEWER_COOKIE)) return withRequestPath(request);
   if (!READ_METHODS.has(request.method)) return new NextResponse("Log in first.", { status: HTTP_UNAUTHORIZED });
   return NextResponse.redirect(new URL(loginPath(`${pathname}${request.nextUrl.search}`), request.url));

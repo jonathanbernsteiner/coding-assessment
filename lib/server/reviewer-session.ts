@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import type { NextRequest } from "next/server";
@@ -77,11 +78,19 @@ export async function clearSessionCookie(): Promise<void> {
 }
 
 const addressSchema = z.union([z.ipv4(), z.ipv6()]);
-const UNKNOWN_ADDRESS = "unknown";
+/** Vercel's own headers first (it sets them and replaces what a client sends), then the first x-forwarded-for entry. */
+const ADDRESS_HEADERS = ["x-vercel-forwarded-for", "x-real-ip", "x-forwarded-for"] as const;
 
-/** The client's address for the login rate limit: Vercel sets x-forwarded-for and overwrites what a client sends. */
+/**
+ * The client's address for the rate limits. When no header holds one, a value of this request's own:
+ * a shared "unknown" bucket would let one person lock everybody out (security review, finding 8); the
+ * limit per account still holds.
+ */
 export async function clientAddress(): Promise<string> {
-  const first = (await headers()).get("x-forwarded-for")?.split(",")[0]?.trim();
-  const parsed = addressSchema.safeParse(first);
-  return parsed.success ? parsed.data : UNKNOWN_ADDRESS;
+  const list = await headers();
+  for (const name of ADDRESS_HEADERS) {
+    const parsed = addressSchema.safeParse(list.get(name)?.split(",")[0]?.trim());
+    if (parsed.success) return parsed.data;
+  }
+  return `unknown:${randomUUID()}`;
 }

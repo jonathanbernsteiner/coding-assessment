@@ -29,11 +29,12 @@ export const teamMemberSchema = z.object({
   lastLoginAt: isoDate.nullable(),
   /** What the avatar shows (lib/team/display-name.ts); missing or null: the initials of the name. */
   displayName: z.string().nullish(),
+  isMachine: z.boolean().optional(),
 });
 export type TeamMember = z.infer<typeof teamMemberSchema>;
 
 /** What a member row may change after it is created; a new email must stay unique (MemberExistsError). */
-export type MemberChanges = Partial<Pick<TeamMember, "name" | "email" | "role" | "passwordHash" | "lastLoginAt" | "displayName">>;
+export type MemberChanges = Partial<Pick<TeamMember, "name" | "email" | "role" | "passwordHash" | "lastLoginAt" | "displayName" | "isMachine">>;
 
 /** A login: the cookie holds the token, the store only its SHA-256. */
 export const storedSessionSchema = z.object({
@@ -41,6 +42,8 @@ export const storedSessionSchema = z.object({
   memberId: memberIdSchema,
   createdAt: isoDate,
   expiresAt: isoDate,
+  /** The last request, every few minutes, for the inactivity timeout; missing on older sessions (their start counts). */
+  lastSeenAt: isoDate.nullish(),
 });
 export type StoredSession = z.infer<typeof storedSessionSchema>;
 
@@ -84,6 +87,10 @@ export type StoredLoginChallenge = z.infer<typeof storedLoginChallengeSchema>;
 /** A login email change waiting for the new address to confirm it (lib/team/email-change.ts). The link holds the token. */
 export const storedEmailChangeSchema = z.object({ tokenHash: sha256Hex, memberId: memberIdSchema, newEmail: memberEmailSchema, createdAt: isoDate, expiresAt: isoDate });
 export type StoredEmailChange = z.infer<typeof storedEmailChangeSchema>;
+
+/** A login code sent by email (lib/team/email-codes.ts): one live code per member, as SHA-256, used once. */
+export const storedEmailCodeSchema = z.object({ memberId: memberIdSchema, codeHash: sha256Hex, createdAt: isoDate, expiresAt: isoDate });
+export type StoredEmailCode = z.infer<typeof storedEmailCodeSchema>;
 
 /** Who is behind a request: a team member, or the shared REVIEWER_PASSWORD while no owner can log in yet. */
 export type Actor =

@@ -2,12 +2,12 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { z } from "zod";
 import { createServiceClient, isUniqueViolation, supabaseError, type SupabaseOptions } from "../../storage/supabase/client.ts";
 import { failIf, rowOf, rowsOf } from "./supabase-rows.ts";
-import { supabaseChallenges, supabaseEmailChanges, supabaseTwoFactor } from "./supabase-two-factor.ts";
+import { supabaseChallenges, supabaseEmailChanges, supabaseEmailCodes, supabaseTwoFactor } from "./supabase-two-factor.ts";
 import { type MemberChanges, storedLinkSchema, storedSessionSchema, teamMemberSchema, type TeamMember } from "../schema.ts";
 import { type AttemptStore, type LinkStore, MemberExistsError, type MemberStore, type SessionStore, type TeamStore } from "../store.ts";
 
-/** Referenced tables first. The last four came with two-factor (supabase/migrations/20261026030000_team_login_security.sql). */
-export const TEAM_TABLES = ["team_members", "team_sessions", "team_links", "team_login_failures", "team_two_factor", "team_recovery_codes", "team_login_challenges", "team_email_changes"] as const;
+/** Referenced tables first. Two-factor added four (20261026030000_team_login_security.sql), email codes one (20261026090000_team_two_factor_rule.sql). */
+export const TEAM_TABLES = ["team_members", "team_sessions", "team_links", "team_login_failures", "team_two_factor", "team_recovery_codes", "team_login_challenges", "team_email_changes", "team_email_codes"] as const;
 type TeamTable = (typeof TEAM_TABLES)[number];
 
 /** Postgres hands back timestamptz as `2026-10-23T19:36:00.123+00:00`; the schemas want ISO with Z. */
@@ -24,26 +24,28 @@ const memberRowSchema = z.object({
   last_login_at: z.string().nullable(),
   /** Nullish: a database without the Oct 26 migration has no such column. */
   display_name: z.string().nullish(),
+  /** Missing until 20261026090000_team_two_factor_rule.sql is applied. */
+  is_machine: z.boolean().nullish(),
 });
-const sessionRowSchema = z.object({ token_hash: z.string(), member_id: z.string(), created_at: z.string(), expires_at: z.string() });
-const linkRowSchema = z.object({ ...sessionRowSchema.shape, purpose: z.string(), used_at: z.string().nullable() });
+const sessionRowSchema = z.object({ token_hash: z.string(), member_id: z.string(), created_at: z.string(), expires_at: z.string(), last_seen_at: z.string().nullish() });
+const linkRowSchema = z.object({ token_hash: z.string(), member_id: z.string(), created_at: z.string(), expires_at: z.string(), purpose: z.string(), used_at: z.string().nullable() });
 /** A session row with its member embedded through the member_id foreign key (PostgREST resource embedding). */
 const sessionWithMemberRowSchema = z.object({ ...sessionRowSchema.shape, member: z.unknown() });
 
 const memberOf = (row: unknown): TeamMember => {
   const r = memberRowSchema.parse(row);
-  return teamMemberSchema.parse({ id: r.id, email: r.email, name: r.name, role: r.role, passwordHash: r.password_hash, createdAt: isoOf(r.created_at), lastLoginAt: isoOrNull(r.last_login_at), displayName: r.display_name ?? null });
+  return teamMemberSchema.parse({ id: r.id, email: r.email, name: r.name, role: r.role, passwordHash: r.password_hash, createdAt: isoOf(r.created_at), lastLoginAt: isoOrNull(r.last_login_at), displayName: r.display_name ?? null, isMachine: r.is_machine ?? false });
 };
 const sessionOf = (row: unknown) => {
   const r = sessionRowSchema.parse(row);
-  return storedSessionSchema.parse({ tokenHash: r.token_hash, memberId: r.member_id, createdAt: isoOf(r.created_at), expiresAt: isoOf(r.expires_at) });
+  return storedSessionSchema.parse({ tokenHash: r.token_hash, memberId: r.member_id, createdAt: isoOf(r.created_at), expiresAt: isoOf(r.expires_at), lastSeenAt: r.last_seen_at == null ? null : isoOf(r.last_seen_at) });
 };
 const linkOf = (row: unknown) => {
   const r = linkRowSchema.parse(row);
   return storedLinkSchema.parse({ tokenHash: r.token_hash, memberId: r.member_id, purpose: r.purpose, createdAt: isoOf(r.created_at), expiresAt: isoOf(r.expires_at), usedAt: isoOrNull(r.used_at) });
 };
 
-function memberChangesRow(changes: MemberChanges): Record<string, string | null> {
+function memberChangesRow(changes: MemberChanges): Record<string, string | boolean | null> {
   return {
     ...(changes.name === undefined ? {} : { name: changes.name }),
     ...(changes.email === undefined ? {} : { email: changes.email }),
@@ -51,6 +53,7 @@ function memberChangesRow(changes: MemberChanges): Record<string, string | null>
     ...(changes.passwordHash === undefined ? {} : { password_hash: changes.passwordHash }),
     ...(changes.lastLoginAt === undefined ? {} : { last_login_at: changes.lastLoginAt }),
     ...(changes.displayName === undefined ? {} : { display_name: changes.displayName }),
+    ...(changes.isMachine === undefined ? {} : { is_machine: changes.isMachine }),
   };
 }
 
@@ -101,6 +104,7 @@ function supabaseSessions(client: SupabaseClient, table: string, membersTable: s
     remove: async (tokenHash) => failIf("End session", (await client.from(table).delete().eq("token_hash", tokenHash)).error),
     removeAllOf: async (memberId) => failIf("End sessions of a member", (await client.from(table).delete().eq("member_id", memberId)).error),
     removeExpired: async (now) => failIf("Remove expired sessions", (await client.from(table).delete().lte("expires_at", now.toISOString())).error),
+    touch: async (tokenHash, at) => failIf("Note a session's request", (await client.from(table).update({ last_seen_at: at.toISOString() }).eq("token_hash", tokenHash)).error),
   };
 }
 
@@ -141,6 +145,7 @@ function supabaseAttempts(client: SupabaseClient, table: string): AttemptStore {
     },
     clear: async (keyHash) => failIf("Clear failed logins", (await client.from(table).delete().eq("key_hash", keyHash)).error),
     removeBefore: async (cutoff) => failIf("Remove old failed logins", (await client.from(table).delete().lt("failed_at", cutoff.toISOString())).error),
+    removeAt: async (keyHash, at) => failIf("Take back a login try", (await client.from(table).delete().eq("key_hash", keyHash).eq("failed_at", at.toISOString())).error),
   };
 }
 
@@ -156,5 +161,6 @@ export function createSupabaseTeamStore(options: SupabaseOptions): TeamStore {
     twoFactor: supabaseTwoFactor(client, name("team_two_factor"), name("team_recovery_codes")),
     challenges: supabaseChallenges(client, name("team_login_challenges")),
     emailChanges: supabaseEmailChanges(client, name("team_email_changes")),
+    emailCodes: supabaseEmailCodes(client, name("team_email_codes")),
   };
 }

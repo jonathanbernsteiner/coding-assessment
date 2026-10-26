@@ -13,6 +13,7 @@ import { confirmPassword } from "./reauth.ts";
 import type { Actor, TeamMember } from "./schema.ts";
 import { startSession } from "./session.ts";
 import { endLogins } from "./two-factor.ts";
+import { notifyMember } from "./security-notice.ts";
 import { joinName, type SplitName, splitName } from "./names.ts";
 
 export { joinName, type SplitName, splitName };
@@ -64,6 +65,7 @@ export async function changePassword(deps: TeamDeps, actor: Actor, current: stri
   const passwordHash = await hashPassword(next, deps.passwordParams);
   if (!(await deps.store.members.update(member.id, { passwordHash }))) throw new TeamError(TEAM_MESSAGES.notFound);
   await endLogins(deps, member.id);
+  await notifyMember(deps, member, "password-changed");
   const updated: TeamMember = { ...member, passwordHash };
   return { member: updated, cookie: await startSession(deps, updated) };
 }

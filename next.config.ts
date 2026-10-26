@@ -1,5 +1,5 @@
 import type { NextConfig } from "next";
-import { securityHeaders } from "./lib/server/security-headers.ts";
+import { EMAIL_PREVIEW_CSP, securityHeaders } from "./lib/server/security-headers.ts";
 
 /** Every starter file. Turbopack's trace leaves out dot folders (.github) even when a pattern names them. */
 const STARTER_FILES = ["./challenges/*/starter/**/*"];
@@ -29,6 +29,8 @@ const nextConfig: NextConfig = {
       { source: "/:path*", headers: [...securityHeaders(options)] },
       // The emails' Inter (lib/mail/invite-layout.ts): a mail app or the sandboxed Settings preview fetches it cross-origin.
       { source: "/fonts/:file*", headers: [{ key: "Access-Control-Allow-Origin", value: "*" }] },
+      // The email preview's own CSP, after the global one so it replaces it (security review, finding 15).
+      { source: "/r/invites/:reviewId/email", headers: [{ key: "Content-Security-Policy", value: EMAIL_PREVIEW_CSP }] },
     ];
   },
 };

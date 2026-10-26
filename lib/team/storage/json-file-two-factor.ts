@@ -1,5 +1,5 @@
 /** The two-factor parts of the local team file (json-file.ts): apps, recovery codes, half done logins, and pending login email changes. */
-import type { EmailChangeStore, LoginChallengeStore, TwoFactorStore } from "../store.ts";
+import type { EmailChangeStore, EmailCodeStore, LoginChallengeStore, TwoFactorStore } from "../store.ts";
 import type { FileAccess, TeamFile } from "./json-file.ts";
 
 type Codes = TeamFile["recoveryCodes"];
@@ -70,5 +70,18 @@ export function jsonEmailChanges({ read, modify, replace }: FileAccess): EmailCh
         return { next: { ...file, emailChanges: rest }, result: change !== undefined && new Date(change.expiresAt) > now ? change : null };
       }),
     removeAllOf: (memberId) => replace((file) => ({ ...file, emailChanges: file.emailChanges.filter((change) => change.memberId !== memberId) })),
+  };
+}
+
+export function jsonEmailCodes({ modify, replace }: FileAccess): EmailCodeStore {
+  return {
+    put: (code) => replace((file) => ({ ...file, emailCodes: [...file.emailCodes.filter(({ memberId }) => memberId !== code.memberId), code] })),
+    consume: (memberId, codeHash, now) =>
+      modify((file) => {
+        const code = file.emailCodes.find((candidate) => candidate.memberId === memberId && candidate.codeHash === codeHash && new Date(candidate.expiresAt) > now);
+        if (code === undefined) return { next: file, result: false };
+        return { next: { ...file, emailCodes: file.emailCodes.filter((candidate) => candidate !== code) }, result: true };
+      }),
+    remove: (memberId) => replace((file) => ({ ...file, emailCodes: file.emailCodes.filter((code) => code.memberId !== memberId) })),
   };
 }
