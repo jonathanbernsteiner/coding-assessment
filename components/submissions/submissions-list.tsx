@@ -20,16 +20,14 @@ interface SubmissionsListProps {
   readonly showAssessment?: boolean;
   /** Labelled buttons at the toolbar's right end. */
   readonly end?: ReactNode;
-  /** What the list says before anyone is invited. */
-  readonly emptyText?: string;
   readonly label?: string;
 }
 
-export function SubmissionsList({ location, query, result, choices, showAssessment = true, end, emptyText = TEXT.emptyText, label }: SubmissionsListProps) {
+export function SubmissionsList({ location, query, result, choices, showAssessment = true, end, label }: SubmissionsListProps) {
   const empty = isFiltered(query) ? (
-    <EmptyState title={TEXT.noMatchTitle} text={TEXT.noMatchText} action={<ButtonLink href={clearedHref(location)}>{TEXT.clearFilters}</ButtonLink>} />
+    <EmptyState title={TEXT.noMatchTitle} action={<ButtonLink href={clearedHref(location)}>{TEXT.clearFilters}</ButtonLink>} />
   ) : (
-    <EmptyState title={TEXT.emptyTitle} text={emptyText} />
+    <EmptyState title={TEXT.emptyTitle} />
   );
   return (
     <>

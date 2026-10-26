@@ -35,7 +35,6 @@ export default async function DashboardPage() {
           <p className="dash-date">{dateLineOf(now)}</p>
           <h1>{greetingOf(now, firstName)}</h1>
         </header>
-        <p className="dash-lead">{DASHBOARD_TEXT.lead}</p>
         <RecentSubmissions rows={recent} reviewPending={reviewPending} />
       </div>
     </div>

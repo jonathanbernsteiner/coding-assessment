@@ -46,7 +46,7 @@ export function ChallengeSummary({ view, challengeId }: { readonly view: Challen
         <h2>{TEXT.title}</h2>
       </div>
       <dl className="dx-stats">
-        <Stat label={TEXT.status} sub={blockedReason ?? TEXT.takesInvites}>
+        <Stat label={TEXT.status} sub={blockedReason}>
           <span className="dx-stat-value challenge-chips">
             <StatusChips card={card} />
           </span>
@@ -56,13 +56,13 @@ export function ChallengeSummary({ view, challengeId }: { readonly view: Challen
             <EntityChip icon={<RolesIcon />} href={card.roleHref} title={card.role}>{card.role}</EntityChip>
           </span>
         </Stat>
-        <Stat label={TEXT.timeLimit} sub={TEXT.timeLimitSub}>
+        <Stat label={TEXT.timeLimit}>
           <Number>{card.timeLimit}</Number>
         </Stat>
         <Stat label={TEXT.deadline} sub={deadline.sub}>
           <Number>{deadline.value}</Number>
         </Stat>
-        <Stat label={TEXT.candidates} sub={TEXT.candidatesSub}>
+        <Stat label={TEXT.candidates}>
           <Number>{card.inviteCount}</Number>
         </Stat>
         <Stat label={TEXT.questions} sub={questionCount === 0 ? TEXT.noQuestions : recording}>
