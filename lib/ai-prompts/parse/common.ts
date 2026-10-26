@@ -1,5 +1,6 @@
-/** What every tool parser shares: the session file shape, text cutting, JSON lines, times and tool call inputs. Pure. */
+/** What every tool parser shares: the session file shape, text cutting and masking, JSON lines, times and tool call inputs. Pure. */
 import { z } from "zod";
+import { redactPrefix } from "../../capture/redact.ts";
 import { type AiMessage, type AiToolCall, MAX_MESSAGE_CHARS } from "../schema.ts";
 
 /** One file out of the ai-sessions tarball: its path inside the archive and its text. */
@@ -28,19 +29,21 @@ export interface JsonLines {
   readonly badLines: number;
 }
 
-/** Every parsable JSON object of a JSON lines file, blank lines skipped. */
+export const storedText = (text: string, max: number = MAX_MESSAGE_CHARS): string => cutText(redactPrefix(text, max), max);
+
+/** Every parsable JSON object of a JSON lines file, blank lines skipped. Linear: each record is appended once. */
 export function jsonLines(content: string): JsonLines {
-  return content.split("\n").reduce<JsonLines>(
-    (state, line) => {
-      if (line.trim() === "") return state;
-      try {
-        return { ...state, records: [...state.records, JSON.parse(line)] };
-      } catch {
-        return { ...state, badLines: state.badLines + 1 };
-      }
-    },
-    { records: [], badLines: 0 },
-  );
+  const records: unknown[] = [];
+  let badLines = 0;
+  for (const line of content.split("\n")) {
+    if (line.trim() === "") continue;
+    try {
+      records.push(JSON.parse(line));
+    } catch {
+      badLines += 1;
+    }
+  }
+  return { records, badLines };
 }
 
 const isoSchema = z.iso.datetime({ offset: true });
@@ -69,19 +72,23 @@ function commandLine(value: unknown): string | null {
 
 /**
  * A tool call's input as one line: the command for a shell, the path (and pattern, query, ...) for
- * other tools, otherwise the input's JSON. Always cut to MAX_TOOL_INPUT_CHARS.
+ * other tools, otherwise the input's JSON. Secrets masked, always cut to MAX_TOOL_INPUT_CHARS.
  */
 export function toolCallInput(input: unknown): string {
-  if (typeof input === "string") return cutText(input, MAX_TOOL_INPUT_CHARS);
-  if (input === null || typeof input !== "object" || Array.isArray(input)) return cutText(JSON.stringify(input) ?? "", MAX_TOOL_INPUT_CHARS);
+  return storedText(toolCallLine(input), MAX_TOOL_INPUT_CHARS);
+}
+
+function toolCallLine(input: unknown): string {
+  if (typeof input === "string") return input;
+  if (input === null || typeof input !== "object" || Array.isArray(input)) return JSON.stringify(input) ?? "";
   const record = input as Readonly<Record<string, unknown>>;
   const command = COMMAND_KEYS.map((key) => commandLine(record[key])).find((line) => line !== null && line !== "");
-  if (command !== undefined && command !== null) return cutText(command, MAX_TOOL_INPUT_CHARS);
+  if (command !== undefined && command !== null) return command;
   const details = DETAIL_KEYS.flatMap((key) => {
     const line = commandLine(record[key]);
     return line === null || line === "" ? [] : [`${key}: ${line}`];
   });
-  return cutText(details.length === 0 ? JSON.stringify(record) : details.join(" · "), MAX_TOOL_INPUT_CHARS);
+  return details.length === 0 ? JSON.stringify(record) : details.join(" · ");
 }
 
 export function toolCall(name: unknown, input: unknown): AiToolCall {
@@ -89,7 +96,7 @@ export function toolCall(name: unknown, input: unknown): AiToolCall {
 }
 
 export function message(role: AiMessage["role"], at: string | null, text: string, toolCalls: readonly AiToolCall[] = []): AiMessage {
-  return { role, at, text: cutText(text), toolCalls: [...toolCalls] };
+  return { role, at, text: storedText(text), toolCalls: [...toolCalls] };
 }
 
 /** The file name without its folder and extension: the session id when the tool logs none. */
@@ -97,6 +104,26 @@ export function fileStem(path: string): string {
   const name = path.split("/").at(-1) ?? path;
   const dot = name.lastIndexOf(".");
   return dot > 0 ? name.slice(0, dot) : name;
+}
+
+/** Groups each session's prompts by id in one pass (the history files): linear, unlike a Map rebuilt per entry. */
+export function promptsBySession<T>(entries: readonly T[], read: (entry: T) => { readonly id: string; readonly message: AiMessage } | null): ReadonlyMap<string, readonly AiMessage[]> {
+  const bySession = new Map<string, AiMessage[]>();
+  for (const entry of entries) {
+    const prompt = read(entry);
+    if (prompt === null) continue;
+    const messages = bySession.get(prompt.id);
+    if (messages === undefined) bySession.set(prompt.id, [prompt.message]);
+    else messages.push(prompt.message);
+  }
+  return bySession;
+}
+
+/** Adds a tool call to the last reply, or starts a reply of its own when the model called a tool before saying anything. Appends in place: linear. */
+export function appendToolCall(messages: AiMessage[], at: string | null, call: AiToolCall): void {
+  const last = messages.at(-1);
+  if (last !== undefined && last.role === "assistant") messages[messages.length - 1] = { ...last, toolCalls: [...last.toolCalls, call] };
+  else messages.push(message("assistant", at, "", [call]));
 }
 
 /** The earliest logged time of the messages, null when none carries one. */

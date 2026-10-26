@@ -1,11 +1,14 @@
 /**
  * Packs the AI tools' session files out of a running workspace as one tar.gz, best effort: what
  * exists is packed, what is missing is skipped, and a failure to pack never blocks the submit.
- * Paths were read in a booted sandbox (Oct 24, 2026): HOME is /vercel, the user ubuntu.
+ * Paths were read in a booted sandbox: HOME is /vercel, the user ubuntu.
  */
 import type { Sandbox } from "@vercel/sandbox";
 import { logError } from "../lib/log.ts";
+import { AI_LOG_LIMITS, MAX_AI_SESSIONS_TAR_BYTES, MAX_UNPACKED_ARCHIVE_BYTES, SKIPPED_NOTE_NAME } from "../lib/submission/limits.ts";
 import { AI_SESSIONS_TARBALL_PATH, AI_SESSIONS_TIMEOUT_MS, repoDirOf } from "./config.ts";
+import { cappedPackScript, shellQuote } from "./pack-capped.ts";
+import { readWholeFileCapped } from "./read-capped.ts";
 import { errorMessage, runScript } from "./run-script.ts";
 import { SANDBOX_HOME } from "./ssh/config.ts";
 
@@ -23,24 +26,30 @@ export const REPO_SESSION_PATHS = [".aider.chat.history.md", ".aider.input.histo
 const NOTHING_MARKER = "nothing-to-pack";
 
 /**
- * Lists what exists, packs it from the home folder (and the Aider files from the repo folder) and
- * prints the member count; prints the marker instead when no session file exists.
+ * Prints the marker when no session file exists; else packs what exists from the home folder (and
+ * the Aider files from the repo folder), leaving out a log over MAX_AI_LOG_BYTES and naming it in the
+ * archive's note (lib/ai-prompts/record.ts lists it as unreadable). A file a tool still writes at the
+ * submit makes tar exit 1; the archive is fine (--ignore-failed-read, `|| [ $? -eq 1 ]`).
  */
 export function packSessionsScript(repoDir: string, tarballPath: string = AI_SESSIONS_TARBALL_PATH): string {
-  const homeTests = HOME_SESSION_PATHS.map((path) => `[ -e "${SANDBOX_HOME}/${path}" ] && home+=("${path}")`).join("\n");
-  const repoTests = REPO_SESSION_PATHS.map((path) => `[ -e "${repoDir}/${path}" ] && repo+=("${path}")`).join("\n");
+  const candidates = [...HOME_SESSION_PATHS.map((path) => `${SANDBOX_HOME}/${path}`), ...REPO_SESSION_PATHS.map((path) => `${repoDir}/${path}`)];
   return `
-home=(); repo=()
-${homeTests}
-${repoTests}
-if [ \${#home[@]} -eq 0 ] && [ \${#repo[@]} -eq 0 ]; then echo "${NOTHING_MARKER}"; exit 0; fi
-args=()
-[ \${#home[@]} -gt 0 ] && args+=(-C "${SANDBOX_HOME}" "\${home[@]}")
-[ \${#repo[@]} -gt 0 ] && args+=(-C "${repoDir}" "\${repo[@]}")
-# Exit 1 is "file changed as we read it": a tool still writing its session at submit; the archive is fine.
-tar --ignore-failed-read -czf "${tarballPath}" "\${args[@]}" || [ $? -eq 1 ]
-echo "packed \${#home[@]} home and \${#repo[@]} repo paths"
-`;
+found=''
+for path in ${candidates.map(shellQuote).join(" ")}; do
+  if [ -e "$path" ]; then found=1; fi
+done
+if [ -z "$found" ]; then echo "${NOTHING_MARKER}"; exit 0; fi
+${cappedPackScript({
+  sources: [
+    { dir: SANDBOX_HOME, paths: HOME_SESSION_PATHS },
+    { dir: repoDir, paths: REPO_SESSION_PATHS },
+  ],
+  out: tarballPath,
+  fileLimits: AI_LOG_LIMITS,
+  maxTarBytes: MAX_AI_SESSIONS_TAR_BYTES,
+  notePath: SKIPPED_NOTE_NAME,
+  tarFlags: ["--ignore-failed-read"],
+})}`;
 }
 
 /**
@@ -51,7 +60,7 @@ echo "packed \${#home[@]} home and \${#repo[@]} repo paths"
 export async function packAiSessions(sandbox: Sandbox, challengeId: string, tarballPath: string = AI_SESSIONS_TARBALL_PATH): Promise<Buffer | null> {
   const output = await runScript(sandbox, "Pack AI sessions", packSessionsScript(repoDirOf(challengeId), tarballPath));
   if (output.includes(NOTHING_MARKER)) return null;
-  const archive = await sandbox.readFileToBuffer({ path: tarballPath });
+  const archive = await readWholeFileCapped(sandbox, tarballPath, MAX_UNPACKED_ARCHIVE_BYTES);
   if (archive === null) throw new Error(`${tarballPath} is missing after packing`);
   return archive;
 }

@@ -5,7 +5,7 @@
  * at all, becomes a missing stream with its reason. Pure.
  */
 import { parseCommitLog } from "../review/commit-log.ts";
-import { redactSecrets } from "./redact.ts";
+import { redactPrefix } from "./redact.ts";
 import type { FileEdit, ParsedCapture, ShellCommand, Stream } from "./schema.ts";
 import { CAPTURE_MARKER, CAPTURE_SECTIONS, type CaptureSection, SECTION_STATES, type SectionState } from "./script.ts";
 import { CAPTURE_MISSING_TEXT } from "./texts.ts";
@@ -27,19 +27,19 @@ const isSection = (word: string | undefined): word is CaptureSection => CAPTURE_
 const isState = (word: string | undefined): word is SectionState => SECTION_STATES.some((state) => state === word);
 const isoOfSeconds = (seconds: string) => new Date(Number(seconds) * MS_PER_SECOND).toISOString();
 
-/** The sections by name, each with its state and its lines (the marker lines left out). */
+/** The sections by name, each with its state and its lines (the marker lines left out). Linear: each line is appended once. */
 export function captureSections(text: string): ReadonlyMap<CaptureSection, Section> {
-  const sections = new Map<CaptureSection, Section>();
-  let current: CaptureSection | null = null;
+  const sections = new Map<CaptureSection, Section & { readonly lines: string[] }>();
+  let current: { readonly lines: string[] } | null = null;
   for (const line of text.split("\n")) {
     const [marker, name, state] = line.trim().split(" ");
     if (marker === CAPTURE_MARKER && isSection(name)) {
-      current = name;
-      sections.set(name, { state: isState(state) ? state : "ok", lines: [] });
+      const section = { state: isState(state) ? state : "ok", lines: [] as string[] } as const;
+      sections.set(name, section);
+      current = section;
       continue;
     }
-    const section = current === null ? undefined : sections.get(current);
-    if (current !== null && section !== undefined) sections.set(current, { ...section, lines: [...section.lines, line] });
+    current?.lines.push(line);
   }
   return sections;
 }
@@ -57,26 +57,20 @@ const editsOf = (lines: readonly string[]): readonly FileEdit[] =>
 
 const cut = (text: string) => (text.length <= MAX_COMMAND_CHARS ? text : `${text.slice(0, MAX_COMMAND_CHARS - ELLIPSIS.length)}${ELLIPSIS}`);
 
-interface PendingCommand {
-  readonly at: string;
-  readonly parts: readonly string[];
-}
-
 /**
  * The commands of a bash history written with HISTTIMEFORMAT: a time line, then the command (more
  * lines when it spans several). Lines before the first time line carry no time and are left out.
  */
 export function parseShellHistory(lines: readonly string[]): readonly ShellCommand[] {
-  const entries = lines.reduce<readonly PendingCommand[]>((done, line) => {
+  const entries: { readonly at: string; readonly parts: string[] }[] = [];
+  for (const line of lines) {
     const time = HISTORY_TIME.exec(line.trim());
-    if (time?.[1] !== undefined) return [...done, { at: isoOfSeconds(time[1]), parts: [] }];
-    const last = done.at(-1);
-    if (last === undefined || line.trim() === "") return done;
-    return [...done.slice(0, -1), { ...last, parts: [...last.parts, line.trim()] }];
-  }, []);
+    if (time?.[1] !== undefined) entries.push({ at: isoOfSeconds(time[1]), parts: [] });
+    else if (line.trim() !== "") entries.at(-1)?.parts.push(line.trim());
+  }
   return entries.flatMap((entry) => {
     const text = entry.parts.join(" ").trim();
-    return text === "" ? [] : [{ at: entry.at, text: cut(redactSecrets(text)) }];
+    return text === "" ? [] : [{ at: entry.at, text: cut(redactPrefix(text, MAX_COMMAND_CHARS)) }];
   });
 }
 
