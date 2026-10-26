@@ -1,5 +1,5 @@
 import { dashboardPath } from "../../lib/dashboard/cards.ts";
-import { formatDateAtTime } from "../../lib/format/dates.ts";
+import { formatSubmittedAt } from "../../lib/format/dates.ts";
 import { feedbackHref } from "../../lib/walkthrough/submitted.ts";
 import { CheckIcon } from "../icons.tsx";
 import { DONE_TEXT } from "./done-screen.tsx";
@@ -12,12 +12,17 @@ interface SubmittedCardProps {
   readonly contact: string;
 }
 
+/**
+ * What the candidate page shows once everything is in: "Submitted <date> at <time> PDT", feedback and
+ * the dashboard. The line has a green check like the done screen; Back to dashboard is
+ * the card's one primary, as there.
+ */
 export function SubmittedCard({ token, challengeTitle, submittedAt, contact }: SubmittedCardProps) {
   return (
     <section className="card">
       <p className="submitted-line">
         <CheckIcon />
-        <span>Submitted {formatDateAtTime(submittedAt)}</span>
+        <span>Submitted {formatSubmittedAt(submittedAt)}</span>
       </p>
       <div className="button-row">
         <a className="button" href={feedbackHref(challengeTitle, contact)}>{DONE_TEXT.feedback}</a>

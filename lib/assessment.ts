@@ -20,6 +20,10 @@ export function openWorkspacePath(token: string): string {
   return `${candidatePath(token)}/open`;
 }
 
+export function editorPath(token: string): string {
+  return `${candidatePath(token)}/editor`;
+}
+
 export function walkthroughPath(token: string): string {
   return `${candidatePath(token)}/walkthrough`;
 }

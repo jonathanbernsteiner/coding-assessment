@@ -7,7 +7,9 @@ import { provisionWorkspace } from "./provision.ts";
 import { bootFreshSandbox, bootSandboxFromSnapshot, stopAfterFailure } from "./sandbox.ts";
 import { enableLiveHistory } from "./shell-capture.ts";
 import { type SshAccess, startSshAccess } from "./ssh/start.ts";
+import { runScript } from "./run-script.ts";
 import { newConnectionToken, startOpenVscode, workspaceUrl } from "./vscode.ts";
+import { embedPatchScript } from "./walkthrough-ide-patch.ts";
 
 export interface Workspace {
   readonly sandboxId: string;
@@ -48,6 +50,8 @@ export async function createWorkspace({ challenge, snapshotId, starter = DISK_ST
 
   try {
     if (!snapshotId) await provisionWorkspace(sandbox, challenge, starter);
+    // The editor opens inside the app's own page (/c/<token>/editor), which says so once the assessment is submitted.
+    await runScript(sandbox, "Let the editor open inside the app", embedPatchScript());
     const token = newConnectionToken();
     // The terminals' live history (Live activity's commands) is set before anyone can open one; best effort.
     const [, ssh] = await Promise.all([startOpenVscode(sandbox, token, { challengeId: challenge.id }), startSshOrNull(sandbox), enableLiveHistory(sandbox)]);
