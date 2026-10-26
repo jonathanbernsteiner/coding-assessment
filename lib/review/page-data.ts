@@ -10,7 +10,7 @@ import { logError } from "../log.ts";
 import { reviewRepo, startedInvites, submittedTexts } from "../server/review-page.ts";
 import { loadSubmissionRows } from "../server/submissions-page.ts";
 import { teamDeps } from "../server/team-context.ts";
-import { displayNamesById } from "../team/display-name.ts";
+import { displayNamesById, namesById } from "../team/display-name.ts";
 import { listTeam } from "../team/members.ts";
 import type { SubmittedRepo } from "../services/submitted-files.ts";
 import { ARTIFACT_NAMES, artifactKeyOf } from "../storage/artifact-store.ts";
@@ -37,6 +37,7 @@ export interface ReviewHead {
   readonly answers: (AnswerCount & { readonly isVideoMissing: boolean }) | null;
   /** Each team member's avatar text by id (lib/team/display-name.ts): the notes' avatars. */
   readonly displayNames: ReadonlyMap<string, string>;
+  readonly names: ReadonlyMap<string, string>;
 }
 
 export interface ReviewWork {
@@ -86,6 +87,7 @@ export async function loadReviewHead(stores: Stores, invite: Invite, context: Li
     bootedAt: earliestBoot(events),
     answers: isSubmitted ? { ...walkthroughAnswers(invite, challenge.questions.length), isVideoMissing } : null,
     displayNames: displayNamesById(team),
+    names: namesById(team),
   };
 }
 

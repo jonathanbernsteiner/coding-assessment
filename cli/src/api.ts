@@ -36,17 +36,21 @@ function parseRegistration(body: unknown): Registration {
   return { user, remoteDir, readmePath: readmeIn(remoteDir, readmePath), bridgeUrl, hostKey, endsAt: ends };
 }
 
-/** A protected Vercel Preview of the app needs its bypass secret; candidates never set this. */
-const bypassHeader = (): Record<string, string> => {
+/** The hosted app and its Previews ("coding-assessment-<id or git-branch>-<team>.vercel.app"): the only servers that get the bypass secret. */
+const OWN_ORIGINS: readonly RegExp[] = [/^https:\/\/coding-assessment\.example\.com$/u, /^https:\/\/coding-assessment-[a-z0-9-]+-example-team\.vercel\.app$/u];
+const isOwnOrigin = (server: string) => URL.canParse(server) && OWN_ORIGINS.some((origin) => origin.test(new URL(server).origin));
+
+/** A protected Vercel Preview of the app needs its bypass secret; candidates never set this, and it never goes to another --server. */
+const bypassHeader = (server: string): Record<string, string> => {
   const secret = process.env.CODING_ASSESSMENT_BYPASS;
-  return secret ? { "x-vercel-protection-bypass": secret } : {};
+  return secret && isOwnOrigin(server) ? { "x-vercel-protection-bypass": secret } : {};
 };
 
 /** Registers this machine's public key with the workspace; the first connect starts the clock. */
 export async function registerKey(server: string, token: string, publicKey: string): Promise<Registration> {
   const response = await fetch(new URL(`/api/ssh/${token}`, server), {
     method: "POST",
-    headers: { "content-type": "application/json", "user-agent": `${CLIENT_NAME}/${CLIENT_VERSION}`, ...bypassHeader() },
+    headers: { "content-type": "application/json", "user-agent": `${CLIENT_NAME}/${CLIENT_VERSION}`, ...bypassHeader(server) },
     body: JSON.stringify({ publicKey }),
     signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
   }).catch((error: unknown) => {

@@ -169,6 +169,17 @@ describe("clip route behind the guard", () => {
     expect(await response.text()).toBe("0123456789");
   });
 
+  it("never lets a browser or proxy keep a clip: every answer says no-store (S4-12)", async () => {
+    ctx = await createTestContext();
+    vi.stubEnv("DATA_DIR", ctx.dataDir);
+    vi.stubEnv("REVIEWER_PASSWORD", PASSWORD);
+    const reviewId = await storeClip();
+    const whole = await get(reviewId, "q1-screen.mp4", sessionToken(PASSWORD));
+    const piece = await get(reviewId, "q1-screen.mp4", sessionToken(PASSWORD), "bytes=0-3");
+    expect(whole.headers.get("cache-control")).toBe("no-store");
+    expect(piece.headers.get("cache-control")).toBe("no-store");
+  });
+
   it("sends at most 4 MiB per answer, so a long clip fits Vercel's response limit", () => {
     const size = 30 * 1024 * 1024;
     expect(servedRange(null, 10)).toEqual({ range: { start: 0, end: 9 }, isPartial: false });
