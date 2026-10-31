@@ -1,9 +1,9 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import type { AnalyserLike } from "../../lib/media/mic-router.ts";
 
 const LEVEL_TICK_MS = 100;
-const FFT_SIZE = 1024;
 /** Speech sits around 0.02 to 0.1 RMS; this gain puts it in the middle of the meter. */
 const LEVEL_GAIN = 6;
 /** Below this the meter counts as silent. */
@@ -21,23 +21,17 @@ function rms(samples: Float32Array): number {
   return Math.sqrt(samples.reduce((sum, sample) => sum + sample * sample, 0) / samples.length);
 }
 
-/** The microphone level for the meter. Reads the stream's audio, never changes it. */
-export function useAudioLevel(stream: MediaStream | null): AudioLevel {
+/**
+ * The microphone level for the meter, read from the microphone router's analyser, which stays the
+ * same node across a switch: the meter follows the new microphone by itself.
+ */
+export function useAudioLevel(analyser: AnalyserLike | null): AudioLevel {
   const [state, setState] = useState<AudioLevel>({ level: 0, isSilent: false });
   const lastSoundAt = useRef(0);
 
   useEffect(() => {
-    const track = stream?.getAudioTracks()[0];
-    if (track === undefined || typeof AudioContext === "undefined") return;
-    const context = new AudioContext();
-    const source = context.createMediaStreamSource(new MediaStream([track]));
-    const analyser = context.createAnalyser();
-    analyser.fftSize = FFT_SIZE;
-    source.connect(analyser);
+    if (analyser === null) return;
     const samples = new Float32Array(analyser.fftSize);
-    // Browsers keep an AudioContext suspended until the first click on the page.
-    const resume = () => void context.resume();
-    document.addEventListener("pointerdown", resume);
     lastSoundAt.current = performance.now();
     const timer = setInterval(() => {
       analyser.getFloatTimeDomainData(samples);
@@ -45,13 +39,8 @@ export function useAudioLevel(stream: MediaStream | null): AudioLevel {
       if (level >= SILENCE_LEVEL * LEVEL_GAIN) lastSoundAt.current = performance.now();
       setState({ level, isSilent: performance.now() - lastSoundAt.current > SILENCE_HINT_MS });
     }, LEVEL_TICK_MS);
-    return () => {
-      clearInterval(timer);
-      document.removeEventListener("pointerdown", resume);
-      source.disconnect();
-      void context.close();
-    };
-  }, [stream]);
+    return () => clearInterval(timer);
+  }, [analyser]);
 
   return state;
 }
