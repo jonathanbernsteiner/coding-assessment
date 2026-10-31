@@ -1,8 +1,11 @@
 /**
- * The response headers every page and route gets (next.config.ts). The CSP keeps what the app needs
- * and no more: our own scripts and styles (Next.js inlines its boot scripts, hence 'unsafe-inline'),
- * the browser VS Code from Vercel Sandbox in an iframe, walkthrough videos from Supabase Storage and
- * recording in the page itself (camera, microphone, screen). Nothing may frame our pages but us.
+ * The response headers every page and route gets. The fixed ones come from next.config.ts; the
+ * Content-Security-Policy is set per request by proxy.ts, because its script-src carries a fresh
+ * nonce: Next.js reads it from the request's policy and puts it on its own scripts, and
+ * 'strict-dynamic' lets the scripts those load run too. No inline script runs without the nonce.
+ * Besides that the policy keeps what the app needs and no more: our own styles (inline styles stay
+ * allowed), the browser VS Code from Vercel Sandbox in an iframe, walkthrough videos from Supabase
+ * Storage and recording in the page itself (camera, microphone, screen). Nothing may frame our pages but us.
  */
 
 /** Vercel Sandbox serves each workspace's VS Code on <id>.vercel.run. */
@@ -22,6 +25,23 @@ export interface SecurityHeaderOptions {
   readonly supabaseUrl: string | undefined;
 }
 
+export interface PolicyOptions extends SecurityHeaderOptions {
+  /** This response's script nonce (newNonce()). */
+  readonly nonce: string;
+}
+
+/** 128 random bits per response, base64: what the policy and Next.js's script tags carry. */
+const NONCE_BYTES = 16;
+
+export function newNonce(): string {
+  return btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(NONCE_BYTES))));
+}
+
+/** The settings the policy depends on, from the server's environment. */
+export function policyOptionsFromEnv(env: Readonly<Record<string, string | undefined>> = process.env): SecurityHeaderOptions {
+  return { isDev: env.NODE_ENV === "development", isPreview: env.VERCEL_ENV === "preview", supabaseUrl: env.SUPABASE_URL };
+}
+
 export interface Header {
   readonly key: string;
   readonly value: string;
@@ -38,11 +58,15 @@ function supabaseOrigin(url: string | undefined): string {
 
 const join = (sources: readonly (string | false)[]) => sources.filter((source) => source !== false).join(" ");
 
-export function contentSecurityPolicy({ isDev, isPreview, supabaseUrl }: SecurityHeaderOptions): string {
+/**
+ * script-src: only scripts with this response's nonce, and what they load ('strict-dynamic'; browsers
+ * that know it ignore 'self' and the host, which stay for older ones). No 'unsafe-inline'.
+ */
+export function contentSecurityPolicy({ isDev, isPreview, supabaseUrl, nonce }: PolicyOptions): string {
   const storage = supabaseOrigin(supabaseUrl);
   const directives: Readonly<Record<string, string>> = {
     "default-src": "'self'",
-    "script-src": join(["'self'", "'unsafe-inline'", isDev && "'unsafe-eval'", isPreview && VERCEL_LIVE]),
+    "script-src": join(["'self'", `'nonce-${nonce}'`, "'strict-dynamic'", isDev && "'unsafe-eval'", isPreview && VERCEL_LIVE]),
     "style-src": "'self' 'unsafe-inline'",
     "img-src": join(["'self'", "data:", "blob:", isPreview && `${VERCEL_LIVE} https://vercel.com`]),
     "font-src": join(["'self'", "data:", isPreview && `${VERCEL_LIVE} https://assets.vercel.com`]),
@@ -60,18 +84,24 @@ export function contentSecurityPolicy({ isDev, isPreview, supabaseUrl }: Securit
 
 /**
  * The email preview (/r/invites/<id>/email) shows owner-edited HTML on our origin: sandboxed (no
- * script, no form, its own opaque origin), only images, inline styles and fonts. A path entry after
- * the global one in next.config.ts, since the config's header replaces what the route sets (security
- * review, finding 15).
+ * script, no form, its own opaque origin), only images, inline styles and fonts. The proxy sends it
+ * there instead of the page policy (security review, finding 15).
  */
 export const EMAIL_PREVIEW_CSP = "sandbox; default-src 'none'; img-src 'self' data: https: http:; style-src 'unsafe-inline'; font-src 'self' data: https: http:; frame-ancestors 'self'";
+
+const EMAIL_PREVIEW_PATH = /^\/r\/invites\/[^/]+\/email\/?$/;
+
+/** The policy for one response: the email preview's sandbox on its route, the nonce policy everywhere else. */
+export function policyFor(pathname: string, options: PolicyOptions): string {
+  return EMAIL_PREVIEW_PATH.test(pathname) ? EMAIL_PREVIEW_CSP : contentSecurityPolicy(options);
+}
 
 /** Recording happens in our own page; nothing else (and no frame) gets the camera, microphone or screen. */
 export const PERMISSIONS_POLICY = "camera=(self), microphone=(self), display-capture=(self), geolocation=(), payment=(), usb=(), serial=(), hid=(), bluetooth=(), midi=(), browsing-topics=()";
 
-export function securityHeaders(options: SecurityHeaderOptions): readonly Header[] {
+/** The fixed headers, for next.config.ts; the Content-Security-Policy comes per request from proxy.ts (policyFor). */
+export function securityHeaders(): readonly Header[] {
   return [
-    { key: "Content-Security-Policy", value: contentSecurityPolicy(options) },
     { key: "Strict-Transport-Security", value: `max-age=${TWO_YEARS_SECONDS}; includeSubDomains` },
     { key: "X-Frame-Options", value: "SAMEORIGIN" },
     { key: "X-Content-Type-Options", value: "nosniff" },

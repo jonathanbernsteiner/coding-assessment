@@ -1,0 +1,237 @@
+/*
+ * Walkthrough intro, record page and done page. The clocks come from the challenge; white panels with 1 px
+ * borders, ring countdowns in the accent, question text at 16 px, the recording dot red, dialogs with a 2 px
+ * radius and the large shadow.
+ */
+.walkthrough-page { display: contents; }
+.required-notice { font-weight: var(--weight-medium, 500); }
+.intro-steps { gap: 12px; }
+.intro-steps p, .whats-next p { margin: 0; }
+/*
+ * "The next page opens in 46s": a countdown, not a button:
+ * the words, the seconds in mono, and a thin accent line under them running down with the time.
+ */
+.breather { display: grid; gap: 8px; justify-items: center; padding-top: 4px; }
+.breather-line { display: flex; gap: 10px; align-items: baseline; }
+.breather-seconds { font-family: var(--font-mono); font-variant-numeric: tabular-nums; color: var(--muted); }
+.breather-track { display: block; justify-self: stretch; height: 2px; border-radius: 1px; background: var(--surface-pressed); overflow: hidden; }
+.breather-fill { display: block; height: 100%; background: var(--accent); transform-origin: left center; transition: transform 250ms linear; }
+
+/*
+ * The record page fills the window, no page scroll:
+ * its own slim top bar instead of the candidate topbar, the IDE filling the left, a 1 px divider the
+ * candidate drags (8 px to grab), the questions column at the right (--questions-width, set by the
+ * divider; about a quarter of the window at first), the camera thumbnail floating over it all.
+ */
+.topbar:has(~ .page .record-room) { display: none; }
+.page:has(.record-room) { display: block; max-width: none; padding: 0; }
+.record-room {
+  --record-bar: 44px;
+  display: grid; grid-template-rows: var(--record-bar) minmax(0, 1fr);
+  height: 100vh; height: 100dvh; overflow: hidden; background: var(--surface);
+}
+.record-body {
+  display: grid; min-height: 0;
+  grid-template-columns: minmax(0, 1fr) 1px clamp(280px, var(--questions-width, clamp(360px, 26vw, 480px)), min(720px, 45vw));
+}
+.record-body > .ide-frame, .record-body > .code-area { min-width: 0; min-height: 0; }
+/* While the divider or the camera is dragged, the IDE's iframe never takes the pointer and nothing gets selected. */
+.record-room[data-dragging] { user-select: none; }
+.record-room[data-dragging] iframe { pointer-events: none; }
+
+/* The top bar: the microphone control and the recording clock at the right. */
+.record-bar {
+  display: flex; align-items: center; gap: 10px; min-width: 0;
+  padding: 0 16px; border-bottom: 1px solid var(--border); background: var(--surface);
+}
+.record-bar-brand { flex: none; font-weight: 600; }
+.record-bar-title {
+  min-width: 0; flex: 1; font-size: var(--text-base, 14px); line-height: 20px; font-weight: var(--weight-semibold, 600);
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.record-bar-end { display: flex; align-items: center; gap: 16px; min-width: 0; flex: none; }
+
+/* The divider: a 1 px line in an 8 px grip that darkens on hover and turns accent while dragged or focused. */
+.record-divider { position: relative; z-index: 3; background: var(--border); cursor: col-resize; touch-action: none; outline: none; }
+.record-divider::before { content: ""; position: absolute; top: 0; bottom: 0; left: -4px; right: -4px; }
+.record-divider:hover { background: var(--color-border-strong, #bdb8b2); }
+.record-divider:focus-visible, .record-room[data-dragging] .record-divider:active { background: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+
+.panel-label {
+  font-size: var(--text-2xs, 11px); line-height: 16px; font-weight: var(--weight-medium, 500);
+  letter-spacing: 0.6px; text-transform: uppercase; color: var(--muted);
+}
+
+/* The panes sit edge to edge in the window, divided by 1 px lines, like an IDE. */
+.file-viewer, .record-panel, .ide-frame { background: var(--surface); }
+.file-viewer { display: grid; grid-template-columns: 240px minmax(0, 1fr); min-height: 0; overflow: hidden; }
+.file-viewer-empty { display: flex; align-items: center; justify-content: center; padding: 24px; }
+.file-tree { overflow: auto; border-right: 1px solid var(--border); padding: 12px; display: grid; align-content: start; gap: 8px; background: var(--surface-subtle); }
+.tree-list { list-style: none; margin: 0; padding: 0 0 0 12px; display: grid; gap: 1px; }
+.file-tree > .tree-list { padding-left: 0; }
+.tree-folder { cursor: pointer; font-weight: var(--weight-medium, 500); padding: 2px 6px; border-radius: var(--radius-control); }
+/* The record page's folders: a Lucide chevron that turns when open, not the browser's triangle. */
+.file-viewer .tree-folder { display: flex; align-items: center; gap: 4px; list-style: none; padding-left: 2px; }
+.file-viewer .tree-folder::-webkit-details-marker { display: none; }
+.file-viewer .tree-folder:hover { background: var(--surface-pressed); }
+.file-viewer .tree-folder .icon { width: 14px; height: 14px; flex: none; color: var(--muted); transition: transform 120ms; }
+.file-viewer details[open] > .tree-folder .icon { transform: rotate(90deg); }
+.tree-file {
+  display: block; width: 100%; text-align: left; background: none; border: 0; padding: 2px 6px; border-radius: var(--radius-control);
+  font: inherit; color: var(--text); cursor: pointer; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.tree-file:hover { background: var(--surface-pressed); }
+.tree-note { font-size: var(--text-sm, 13px); padding: 0 6px; }
+.tree-file[aria-current="true"] { background: var(--color-accent-soft); color: var(--accent); font-weight: var(--weight-medium, 500); }
+.code-pane { display: grid; grid-template-rows: auto minmax(0, 1fr); min-height: 0; }
+.code-path {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  padding: 8px 14px; border-bottom: 1px solid var(--border); font: var(--text-sm, 13px) / 20px var(--font-mono); color: var(--muted);
+}
+/* Rendered / Source. */
+.view-switch { flex: none; font-family: var(--font-sans); }
+.rendered-file { overflow: auto; padding: 16px 20px; }
+.code-empty { padding: 24px; }
+.code { margin: 0; overflow: auto; padding: 10px 0; counter-reset: line; font: var(--text-sm, 13px) / 1.5 var(--font-mono); tab-size: 4; }
+.code-line { display: block; padding-right: 16px; white-space: pre; }
+.code-line::before {
+  counter-increment: line; content: counter(line);
+  display: inline-block; width: 3.5em; margin-right: 1em; text-align: right; color: var(--color-text-subtle, #b5bcbe); user-select: none;
+}
+
+/* The compact microphone control in the top bar: icon, picker, a thin level meter; at its left a failed switch, else "No sound?" only while silent. */
+.mic-panel { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.mic-panel > .icon { width: 16px; height: 16px; flex: none; color: var(--muted); }
+.level-meter { flex: none; width: 56px; height: 4px; border-radius: 2px; background: var(--surface-pressed); overflow: hidden; }
+.level-meter > span { display: block; height: 100%; background: var(--ok); transition: width 100ms linear; }
+.no-sound, .mic-problem {
+  min-width: 0; max-width: 380px; font-size: var(--text-xs, 12px); line-height: 16px; color: var(--danger); font-weight: var(--weight-medium, 500);
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+/*
+ * The camera thumbnail: fixed over the page, docked at the bottom right of the questions column until
+ * dragged; the top left corner's grip resizes it (shown on hover and focus). Only the preview: the
+ * recording reads the camera's stream, whatever the thumbnail's size or place.
+ */
+.camera-thumb {
+  position: fixed; z-index: 6; border-radius: var(--radius); overflow: hidden; background: #000;
+  box-shadow: var(--shadow-md, 0 4px 8px rgb(31 35 40 / 0.1), 0 0 1px rgb(31 35 40 / 0.3));
+  cursor: grab; touch-action: none; outline: none;
+}
+.record-room[data-dragging] .camera-thumb { cursor: grabbing; }
+.camera-thumb:focus-visible { box-shadow: var(--focus-ring), var(--shadow-md, 0 4px 8px rgb(31 35 40 / 0.1)); }
+.camera-thumb-resize {
+  position: absolute; top: 0; left: 0; width: 18px; height: 18px; cursor: nwse-resize; opacity: 0; transition: opacity 120ms;
+  background: linear-gradient(135deg, rgb(255 255 255 / 0.9) 0 2px, transparent 2px 5px, rgb(255 255 255 / 0.9) 5px 7px, transparent 7px);
+  border-bottom-right-radius: 4px;
+}
+.camera-thumb:hover .camera-thumb-resize, .camera-thumb:focus-visible .camera-thumb-resize, .record-room[data-dragging] .camera-thumb-resize { opacity: 1; }
+.camera-preview { width: 100%; height: 100%; }
+.camera-preview video { width: 100%; height: 100%; object-fit: cover; transform: scaleX(-1); display: block; pointer-events: none; }
+/* A camera error needs room for its words and Try again: the thumbnail grows to fit them. */
+.camera-thumb:has(.camera-error) { width: auto !important; min-width: 240px; max-width: 320px; height: auto !important; cursor: default; }
+.camera-error { background: var(--danger-bg); color: var(--danger); padding: 12px; display: grid; gap: 8px; align-content: center; font-size: var(--text-sm, 13px); }
+
+/*
+ * The questions column: its label as a 36 px strip level with the IDE's, the ring, the phase line and
+ * the question in a card, and the buttons at the bottom (sticky when the question runs long). While the
+ * camera is docked, the footer keeps its room free above the buttons (--camera-dock).
+ */
+.record-panel { display: flex; flex-direction: column; min-width: 0; min-height: 0; overflow-y: auto; overflow-x: hidden; }
+.record-panel > p { padding: 16px; }
+.record-panel > .error { margin: 16px; }
+.record-panel .panel-section { flex: 1 0 auto; display: flex; flex-direction: column; gap: 12px; padding: 0 16px; }
+.record-panel .panel-section > .panel-label:first-child {
+  display: flex; align-items: center; height: 36px; margin: 0 -16px 4px; padding: 0 16px;
+  border-bottom: 1px solid var(--border); background: var(--surface-subtle);
+}
+.panel-footer {
+  margin-top: auto; position: sticky; bottom: 0; z-index: 1;
+  padding: max(12px, var(--camera-dock, 0px)) 0 16px; background: var(--surface);
+}
+/* A question longer than the column fades out at the footer's edge, so it reads as scrolled, not cut. */
+.panel-footer::before {
+  content: ""; position: absolute; left: 0; right: 0; top: -24px; height: 24px; pointer-events: none;
+  background: linear-gradient(to bottom, transparent, var(--surface));
+}
+.panel-footer > .button:only-child { width: 100%; }
+/* What's next in the narrow column: one row per item (the number no longer stretches it), 8 px apart. */
+.whats-next { gap: 8px; color: var(--muted); }
+.whats-next > li { row-gap: 0; }
+.whats-next > li::before { grid-row: span 1; }
+/* Right end of the top bar while recording: a red dot and the elapsed time in mono. */
+.recording-clock {
+  display: inline-flex; align-items: center; gap: 8px; height: 28px; flex: none;
+  font-family: var(--font-mono); font-variant-numeric: tabular-nums; color: var(--text);
+}
+.recording-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--danger); }
+/* Previous at the left, the phase's button across the rest of the row. */
+.question-actions { flex-wrap: nowrap; }
+.question-actions > .button.primary { flex: 1; }
+.phase-label { color: var(--muted); text-align: center; }
+.question-card { display: grid; gap: 8px; padding: 14px 16px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface-subtle); }
+.question-index { font: var(--text-xs, 12px) / 16px var(--font-mono); color: var(--text-secondary); }
+.question-text { font-size: var(--text-md, 16px); line-height: 24px; overflow-wrap: anywhere; }
+.upload-alert { display: grid; gap: 8px; margin: 12px 16px 0; }
+
+/* The ring countdown: a thin track, the accent filling it, the clock in mono. */
+.ring { position: relative; width: 112px; height: 112px; flex: none; align-self: center; justify-self: center; }
+.ring svg { width: 100%; height: 100%; }
+.ring-track { fill: none; stroke: var(--surface-pressed); }
+.ring-progress { fill: none; stroke: var(--accent); stroke-linecap: round; transition: stroke-dashoffset 250ms linear; }
+.ring-value {
+  position: absolute; inset: 0; display: grid; place-items: center;
+  font: var(--text-xl, 24px) / 1 var(--font-mono); font-weight: var(--weight-medium, 500); font-variant-numeric: tabular-nums;
+}
+
+.done-card { justify-items: center; text-align: center; padding: 40px 24px; }
+/* "Submitted <date> at <time> PDT" once everything is in: a green check before the line, like the done screen's. */
+.submitted-line { display: flex; align-items: center; gap: 8px; font-weight: var(--weight-medium, 500); }
+.submitted-line .icon { width: 16px; height: 16px; flex: none; color: var(--ok); stroke-width: 2.5; }
+.done-check { width: 48px; height: 48px; color: var(--ok); }
+.done-actions { justify-self: center; }
+
+/* The browser IDE: the workspace's VS Code on the submitted repo, filling the code area. */
+.code-area { display: flex; flex-direction: column; min-height: 0; }
+.code-area > .file-viewer { flex: 1; min-height: 0; }
+.ide-notice { font-size: var(--text-sm, 13px); margin: 0; padding: 8px 16px; border-bottom: 1px solid var(--border); }
+.ide-frame { display: grid; grid-template-rows: auto minmax(0, 1fr); min-height: 0; overflow: hidden; }
+.ide-bar { display: flex; align-items: center; gap: 12px; height: 36px; padding: 0 16px; border-bottom: 1px solid var(--border); background: var(--surface-subtle); }
+.ide-bar p { margin: 0; }
+.ide-frame iframe { width: 100%; height: 100%; border: 0; display: block; }
+
+
+/* Dialogs over the page (share, submit, reset, move on). */
+.modal-backdrop { position: fixed; inset: 0; background: var(--color-overlay, rgb(0 0 0 / 0.4)); display: grid; place-items: center; padding: 16px; z-index: 10; }
+.modal {
+  background: var(--surface); border-radius: var(--radius-surface); border: 1px solid var(--border); box-shadow: var(--shadow-lg);
+  padding: 24px; max-width: 512px; width: 100%; display: grid; gap: 16px;
+  animation: dialog-in 110ms ease-out;
+}
+.modal.modal-confirm { max-width: 448px; }
+/* The reset dialog: the title with × at the right, the typed phrase's field under its label. */
+.modal-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.modal .field { display: grid; gap: 6px; }
+.modal .field-label { font-weight: var(--weight-medium, 500); }
+.modal .field input { width: 100%; }
+.modal h2 { font-size: var(--text-lg, 18px); line-height: 24px; }
+.modal-footer { display: flex; justify-content: flex-end; gap: 8px; }
+
+/* A short window: a smaller ring, so the question and the docked camera keep their room. */
+@media (max-height: 800px) {
+  .ring { width: 96px; height: 96px; }
+  .ring-value { font-size: var(--text-lg, 18px); }
+  .question-text { font-size: 15px; line-height: 22px; }
+}
+/* A narrow window: the questions under the code, the page scrolls. */
+@media (max-width: 760px) {
+  .record-room { height: auto; overflow: visible; }
+  .record-body { grid-template-columns: 1fr; grid-template-rows: 60vh auto; }
+  .record-divider { display: none; }
+  .file-viewer { grid-template-columns: 1fr; }
+  .file-tree { border-right: 0; border-bottom: 1px solid var(--border); max-height: 30vh; }
+}
+
+/* Finish recording: the done view at once, a quiet line under it only while the upload is slow or retrying. */
+.finishing-view { display: contents; }
+.finishing-note { justify-self: center; text-align: center; font-size: var(--text-sm, 13px); }

@@ -46,6 +46,7 @@ export default async function RecordPage({ params }: RecordPageProps) {
     );
   }
   const [files, organisation] = await Promise.all([loadSubmittedFiles(deps, invite), currentOrganisation()]);
+  // Finish recording shows this at once while the last upload ends behind it: the done page's own view.
   const finishedView = (
     <>
       <AssessmentHeader title={challenge.title} company={organisation.companyName} deadlineIso={invite.deadline} timeLimitMs={timeLimitMs} />
@@ -59,6 +60,7 @@ export default async function RecordPage({ params }: RecordPageProps) {
       <RecordRoom
         finishedView={finishedView}
         token={invite.token}
+        title={challenge.title}
         files={files}
         initialProgress={progressOf(walkthrough)}
         exploreLeftMs={exploreLeftMs(exploreStartedAt, timing.exploreMs, deps.now())}
