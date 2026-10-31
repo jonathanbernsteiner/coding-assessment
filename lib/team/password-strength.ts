@@ -1,3 +1,8 @@
+/**
+ * Beyond the 12 character minimum: passwords that sit at the top of every breach list, or are built
+ * from a word everyone tries plus digits, or from the person's own name or email, are refused. All
+ * local, no outside call (item 37). Pure, so the rules are easy to test.
+ */
 
 /** Long passwords that lead the public breach lists (lower case). */
 const COMMON_PASSWORDS: ReadonlySet<string> = new Set([
@@ -17,7 +22,7 @@ const COMMON_PASSWORDS: ReadonlySet<string> = new Set([
 /** Words every guesser tries first; what is left once they and the digits are gone must still be a password. */
 const GUESSED_WORDS = [
   "password", "passwort", "passw0rd", "welcome", "willkommen", "letmein", "iloveyou", "admin", "secret", "geheim",
-  "changeme", "qwertz", "qwerty", "asdf", "hello", "hallo", "assess", "coding-assessment", "summer", "sommer", "winter", "herbst",
+  "changeme", "qwertz", "qwerty", "asdf", "hello", "hallo", "assess", "assessment", "summer", "sommer", "winter", "herbst",
   "spring", "autumn", "fruehling", "january", "october", "oktober", "december", "dezember", "login", "test",
 ];
 const LEET: Readonly<Record<string, string>> = { "0": "o", "1": "i", "3": "e", "4": "a", "5": "s", "7": "t", "@": "a", $: "s", "!": "i" };
@@ -53,7 +58,7 @@ function isKeyboardRun(text: string): boolean {
 }
 
 /** The person's own words: the email's local part and domain name, and each part of the name. */
-function personalWords: readonly string[] {
+function personalWords(owner: PasswordOwner): readonly string[] {
   const [local = "", domain = ""] = owner.email.toLowerCase().split("@");
   const words = [local, domain.split(".")[0] ?? "", ...local.split(/[^a-z0-9]+/), ...owner.name.toLowerCase().split(/\s+/)];
   return words.filter((word) => word.length >= MIN_PERSONAL_WORD);
@@ -65,7 +70,7 @@ function personalWords: readonly string[] {
  * the smaller count counts.
  */
 function ownLetterCount(password: string, owner: PasswordOwner): number {
-  const removed = [...GUESSED_WORDS, ...personalWords].toSorted((a, b) => b.length - a.length);
+  const removed = [...GUESSED_WORDS, ...personalWords(owner)].toSorted((a, b) => b.length - a.length);
   const left = (text: string) => removed.reduce((rest, word) => rest.replaceAll(word, " "), text).replace(/[^a-z]/g, "").length;
   return Math.min(left(password.replace(/[^a-z]/g, "")), left(deLeet(password)));
 }

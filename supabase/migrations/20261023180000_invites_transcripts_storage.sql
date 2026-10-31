@@ -37,7 +37,8 @@ grant select, insert, update, delete on table public.invites to service_role;
 grant select, insert, update, delete on table public.transcripts to service_role;
 
 -- Submission files, recording chunks and answer clips. Private: no storage policies exist for it,
--- so only the service role reads it; reviewers get short-lived signed URLs.
+-- so only the service role reads it; reviewers get short-lived signed URLs. The app reads its name
+-- from SUPABASE_BUCKET.
 insert into storage.buckets (id, name, public)
 values ('coding-assessment', 'coding-assessment', false)
 on conflict (id) do nothing;
