@@ -1,8 +1,9 @@
 import type { NextConfig } from "next";
-import { EMAIL_PREVIEW_CSP, securityHeaders } from "./lib/server/security-headers.ts";
+import { securityHeaders } from "./lib/server/security-headers.ts";
 
 /** Every starter file. Turbopack's trace leaves out dot folders (.github) even when a pattern names them. */
 const STARTER_FILES = ["./challenges/*/starter/**/*"];
+/** Folders of the repo that only the tests and the database tooling use. */
 const DEV_ONLY_FILES = ["test/**", "e2e/**", "supabase/**", ".env*"];
 
 const nextConfig: NextConfig = {
@@ -16,23 +17,26 @@ const nextConfig: NextConfig = {
   // Booting a challenge without its WORKSPACE_SNAPSHOT_ID_<ID> copies challenges/<id>/starter into the sandbox at runtime.
   // The Challenges page shows the starter files of each challenge.
   outputFileTracingIncludes: { "/c/[token]": STARTER_FILES, "/r/assessments/[id]": STARTER_FILES },
+  // The tracer also picked up test folders (tests, migrations, the local env file):
+  // nothing reads them at runtime, they only made every function about 6 MB bigger to load on a cold start.
   outputFileTracingExcludes: { "/**": DEV_ONLY_FILES },
   // proxy.ts fronts /r, which caps request bodies at 10 MB by default: the local upload route takes a 50 MB zip.
   experimental: { proxyClientMaxBodySize: "60mb" },
   redirects: async () => [
+    // Challenges are called Assessments in the UI: old links and bookmarks land on the new paths.
     { source: "/r/challenges", destination: "/r/assessments", permanent: true },
     { source: "/r/challenges/:path*", destination: "/r/assessments/:path*", permanent: true },
+    // The reviewers' old home: answered before any page renders, so a quick next click never cuts a
+    // streaming redirect short ("The destination stream errored" in the dev log).
     { source: "/r", destination: "/r/dashboard", permanent: false },
   ],
-  // CSP, HSTS, framing, referrer, permissions and robots headers on every response (lib/server/security-headers.ts).
+  // HSTS, framing, referrer, permissions and robots headers on every response (lib/server/security-headers.ts).
+  // The Content-Security-Policy carries a fresh script nonce per response, so proxy.ts sets it.
   async headers() {
-    const options = { isDev: process.env.NODE_ENV === "development", isPreview: process.env.VERCEL_ENV === "preview", supabaseUrl: process.env.SUPABASE_URL };
     return [
-      { source: "/:path*", headers: [...securityHeaders(options)] },
+      { source: "/:path*", headers: [...securityHeaders()] },
       // The emails' Inter (lib/mail/invite-layout.ts): a mail app or the sandboxed Settings preview fetches it cross-origin.
       { source: "/fonts/:file*", headers: [{ key: "Access-Control-Allow-Origin", value: "*" }] },
-      // The email preview's own CSP, after the global one so it replaces it (security review, finding 15).
-      { source: "/r/invites/:reviewId/email", headers: [{ key: "Content-Security-Policy", value: EMAIL_PREVIEW_CSP }] },
     ];
   },
 };
