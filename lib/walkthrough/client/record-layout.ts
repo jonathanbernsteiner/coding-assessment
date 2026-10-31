@@ -1,3 +1,7 @@
+/**
+ * The record page's layout limits: how wide the questions column at the right may
+ * be, and where and how big the camera thumbnail may be. Pure, so the hooks stay thin and tested.
+ */
 
 export interface Size {
   readonly width: number;
@@ -16,7 +20,9 @@ export const COLUMN_MIN_PX = 280;
 const COLUMN_MAX_PX = 720;
 /** The IDE always keeps the larger part of the window. */
 const COLUMN_MAX_SHARE = 0.45;
+/** First width: about a quarter of the window, 360 to 480 px, so a long question still fits at 1280x720. */
 const COLUMN_DEFAULT_SHARE = 0.26;
+const COLUMN_DEFAULT_MIN_PX = 360;
 const COLUMN_DEFAULT_MAX_PX = 480;
 /** One arrow key press on the divider; with Shift, four. */
 const COLUMN_KEY_STEP_PX = 16;
@@ -24,7 +30,7 @@ const COLUMN_BIG_STEP_FACTOR = 4;
 
 export const columnMaxPx = (viewportWidth: number) => Math.round(clamp(viewportWidth * COLUMN_MAX_SHARE, COLUMN_MIN_PX, COLUMN_MAX_PX));
 export const clampColumn = (px: number, viewportWidth: number) => Math.round(clamp(px, COLUMN_MIN_PX, columnMaxPx(viewportWidth)));
-export const defaultColumnPx = (viewportWidth: number) => clampColumn(Math.min(COLUMN_DEFAULT_MAX_PX, viewportWidth * COLUMN_DEFAULT_SHARE), viewportWidth);
+export const defaultColumnPx = (viewportWidth: number) => clampColumn(clamp(viewportWidth * COLUMN_DEFAULT_SHARE, COLUMN_DEFAULT_MIN_PX, COLUMN_DEFAULT_MAX_PX), viewportWidth);
 
 /**
  * The column's width after a key press on the divider, or null for a key it ignores. The column is at
@@ -58,15 +64,16 @@ export const THUMB_EDGE_PX = 8;
 /** Docked: bottom right of the questions column, over its buttons (16 px padding, 36 px button, 12 px gap). */
 export const THUMB_DOCK_RIGHT_PX = 16;
 export const THUMB_DOCK_BOTTOM_PX = 64;
-/** Room the column keeps free above its buttons while the thumbnail is docked there: 12 px above and below it. */
-const THUMB_DOCK_GAP_PX = 12;
+/** Room the column keeps free above its buttons while the thumbnail is docked there: the thumbnail, 12 px under it, 4 px over it. */
+const THUMB_DOCK_GAP_BELOW_PX = 12;
+const THUMB_DOCK_GAP_ABOVE_PX = 4;
 /** One arrow key press on the thumbnail; with Shift, four. Also the step of + and -. */
 const THUMB_KEY_STEP_PX = 16;
 
 export const thumbSize = (width: number): Size => ({ width, height: Math.round(width / THUMB_ASPECT) });
 /** Where it starts, and where a double click or Home puts it back: docked, at the default size. */
 export const DOCKED_THUMB: ThumbPlacement = { width: THUMB_DEFAULT_WIDTH, position: null };
-export const dockReservePx = (size: Size) => size.height + 2 * THUMB_DOCK_GAP_PX;
+export const dockReservePx = (size: Size) => size.height + THUMB_DOCK_GAP_BELOW_PX + THUMB_DOCK_GAP_ABOVE_PX;
 
 export function clampThumbWidth(width: number, viewport: Size): number {
   const max = Math.min(THUMB_MAX_WIDTH, viewport.width * THUMB_MAX_VIEWPORT_SHARE, (viewport.height - 2 * THUMB_EDGE_PX) * THUMB_ASPECT);

@@ -23,8 +23,8 @@ const SIZES = [
 ] as const;
 
 describe("the questions column", () => {
-  it("starts at about a quarter of the window, so the IDE gets the most room at every size", () => {
-    expect(SIZES.map((size) => defaultColumnPx(size.width))).toEqual([333, 374, 480]);
+  it("starts at about a quarter of the window (360 to 480 px), so the IDE gets the most room at every size", () => {
+    expect(SIZES.map((size) => defaultColumnPx(size.width))).toEqual([360, 374, 480]);
     for (const size of SIZES) expect(defaultColumnPx(size.width)).toBeLessThan(size.width / 2);
   });
 
@@ -51,9 +51,9 @@ describe("the questions column", () => {
 describe("the camera thumbnail", () => {
   const viewport = { width: 1440, height: 900 };
 
-  it("is small and 4:3, and while docked the column keeps its room plus a 12 px gap above and below", () => {
+  it("is small and 4:3, and while docked the column keeps its room plus 12 px under it and 4 px over it", () => {
     expect(thumbSize(THUMB_DEFAULT_WIDTH)).toEqual({ width: 176, height: 132 });
-    expect(dockReservePx(thumbSize(THUMB_DEFAULT_WIDTH))).toBe(156);
+    expect(dockReservePx(thumbSize(THUMB_DEFAULT_WIDTH))).toBe(148);
   });
 
   it("is dragged anywhere, but always stays inside the window", () => {
