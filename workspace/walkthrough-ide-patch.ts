@@ -17,8 +17,7 @@ const MARKDOWN_PREVIEW = "vscode.markdown.preview.editor";
 
 /**
  * Settings the walkthrough IDE adds to the image's defaults: no welcome tab, no trust question, no
- * virtualenv in the tree, and Markdown opened rendered (the defaultLayout's own `openWith` was not
- * honoured: the Preview run of Oct 26 still showed README.md as source).
+ * virtualenv in the tree, and Markdown opened rendered from the Explorer.
  */
 export const IDE_DEFAULT_SETTINGS = {
   "workbench.startupEditor": "none",
@@ -27,17 +26,31 @@ export const IDE_DEFAULT_SETTINGS = {
   "workbench.editorAssociations": { "*.md": MARKDOWN_PREVIEW },
 } as const;
 
+/**
+ * A README at the repo's root opens through VS Code's own "readme" start, which shows it rendered
+ * (markdown.showPreview), as the workspace's editor does. A file the layout opens comes up before
+ * the Markdown preview is registered, so it stayed source (the editorAssociations and the layout's
+ * openWith were not honoured, Oct 26 and Oct 31).
+ */
+const isRootReadme = (readme: string) => /^readme\.md$/i.test(readme);
+
+/** The IDE's settings for one challenge: the "readme" start for a root README, none otherwise (the layout opens the file). */
+export function ideSettings(readme: string): Readonly<Record<string, unknown>> {
+  return { ...IDE_DEFAULT_SETTINGS, "workbench.startupEditor": isRootReadme(readme) ? "readme" : "none" };
+}
+
 const SERVER_JS = `${OPENVSCODE_DIR}/out/server-main.js`;
 const WORKBENCH_JS = `${OPENVSCODE_DIR}/out/vs/code/browser/workbench/workbench.js`;
 /** Where VS Code serializes the connection token cookie: the redirect after ?tkn= and the workbench page. */
 const COOKIE_COUNT = 2;
 
-const defaultLayoutJs = (firstFile: string) =>
-  `{editors:[{uri:{scheme:"vscode-remote",authority:window.location.host,path:${JSON.stringify(firstFile)}},` +
-  `openOnlyIfExists:true}],` +
-  `views:[{id:"workbench.explorer.fileView"},{id:"terminal"}]}`;
+/** The explorer on the left and a terminal below; the challenge's README in the editor unless the "readme" start opens it. */
+const defaultLayoutJs = (firstFile: string | null) => {
+  const editors = firstFile === null ? "" : `editors:[{uri:{scheme:"vscode-remote",authority:window.location.host,path:${JSON.stringify(firstFile)}},openOnlyIfExists:true}],`;
+  return `{${editors}views:[{id:"workbench.explorer.fileView"},{id:"terminal"}]}`;
+};
 
-const settingsEntries = JSON.stringify(IDE_DEFAULT_SETTINGS).slice(1, -1);
+const settingsEntries = (readme: string) => JSON.stringify(ideSettings(readme)).slice(1, -1);
 
 const COOKIE_PATCH: SourcePatch = {
   file: SERVER_JS,
@@ -48,7 +61,7 @@ const COOKIE_PATCH: SourcePatch = {
 
 /** The edits for one challenge: its repo folder and README decide which file opens first. */
 export function idePatches(challenge: Pick<Challenge, "id" | "readme">): readonly SourcePatch[] {
-  const firstFile = `${repoDirOf(challenge.id)}/${challenge.readme}`;
+  const firstFile = isRootReadme(challenge.readme) ? null : `${repoDirOf(challenge.id)}/${challenge.readme}`;
   return [
     COOKIE_PATCH,
     {
@@ -56,7 +69,7 @@ export function idePatches(challenge: Pick<Challenge, "id" | "readme">): readonl
       // The IDE's settings go after the image's, so they win (its "readme" start becomes "none").
       file: WORKBENCH_JS,
       anchor: String.raw`(\{\.\.\.JSON\.parse\(\w+\),)configurationDefaults:(\{[^{}]*\})`,
-      replacement: `$1defaultLayout:${defaultLayoutJs(firstFile)},configurationDefaults:{...$2,${settingsEntries}}`,
+      replacement: `$1defaultLayout:${defaultLayoutJs(firstFile)},configurationDefaults:{...$2,${settingsEntries(challenge.readme)}}`,
       count: 1,
     },
   ];
