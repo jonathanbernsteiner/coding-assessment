@@ -54,6 +54,8 @@ const envSchema = z.object({
   STORAGE_BACKEND: optional(z.enum(STORAGE_BACKENDS)),
   SUPABASE_URL: optional(z.url()),
   SUPABASE_SERVICE_ROLE_KEY: optional(z.string().min(1)),
+  /** The private bucket for submitted files, recordings and clips. */
+  SUPABASE_BUCKET: optional(z.string().min(1)),
 });
 type EnvVars = z.infer<typeof envSchema>;
 
@@ -98,7 +100,7 @@ export interface TranscriptionConfig {
 
 export type StorageConfig =
   | { readonly backend: "local"; readonly dataDir: string }
-  | { readonly backend: "supabase"; readonly url: string; readonly serviceRoleKey: string };
+  | { readonly backend: "supabase"; readonly url: string; readonly serviceRoleKey: string; readonly bucket: string };
 
 export interface AppConfig {
   /** Shorter clocks from env; each challenge's own clocks apply where these are unset. */
@@ -125,10 +127,10 @@ function transcriptionConfig(vars: EnvVars): TranscriptionConfig {
 
 function storageConfig(vars: EnvVars, dataDir: string): StorageConfig {
   if (vars.STORAGE_BACKEND !== "supabase") return { backend: "local", dataDir };
-  if (vars.SUPABASE_URL === undefined || vars.SUPABASE_SERVICE_ROLE_KEY === undefined) {
-    throw new Error("Invalid environment: STORAGE_BACKEND=supabase needs SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY");
+  if (vars.SUPABASE_URL === undefined || vars.SUPABASE_SERVICE_ROLE_KEY === undefined || vars.SUPABASE_BUCKET === undefined) {
+    throw new Error("Invalid environment: STORAGE_BACKEND=supabase needs SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY and SUPABASE_BUCKET");
   }
-  return { backend: "supabase", url: vars.SUPABASE_URL, serviceRoleKey: vars.SUPABASE_SERVICE_ROLE_KEY };
+  return { backend: "supabase", url: vars.SUPABASE_URL, serviceRoleKey: vars.SUPABASE_SERVICE_ROLE_KEY, bucket: vars.SUPABASE_BUCKET };
 }
 
 export function loadConfig(env: Readonly<Record<string, string | undefined>> = process.env): AppConfig {

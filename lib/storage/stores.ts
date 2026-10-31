@@ -39,7 +39,7 @@ export interface Stores {
   readonly challenges: ChallengeCatalog;
   /** The roles, seeded from challenges/roles.json and added to or edited in the app. */
   readonly roles: RoleCatalog;
-  /** The AI conversations of each submission, for the review page's AI Prompts tab. */
+  /** The AI conversations of each submission, for the review page's AI chats tab. */
   readonly aiPrompts: AiPromptsRepository;
 }
 
@@ -67,5 +67,5 @@ export function createLocalStores(dataDir: string, actor: Actor | null = null): 
 /** The stores STORAGE_BACKEND picks: local files, or Supabase when hosted (see lib/config.ts). */
 export function createStores(storage: StorageConfig, actor: Actor | null = null): Stores {
   if (storage.backend === "local") return createLocalStores(storage.dataDir, actor);
-  return createSupabaseStores({ url: storage.url, serviceRoleKey: storage.serviceRoleKey }, actor);
+  return createSupabaseStores({ url: storage.url, serviceRoleKey: storage.serviceRoleKey, bucket: storage.bucket }, actor);
 }
