@@ -27,7 +27,6 @@ export function pendingAnswer(question: number, audioKey: string | null): Questi
     text: "",
     segments: [],
     error: null,
-    summary: null,
   };
 }
 

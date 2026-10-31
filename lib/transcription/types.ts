@@ -34,7 +34,11 @@ export const NO_CLIPS: AnswerClips = { screen: null, camera: null, audio: null }
  */
 const TRANSCRIPT_STATUSES = ["pending", "transcribed", "silent", "not_answered", "failed"] as const;
 
-/** One video answer as the review page shows it. */
+/**
+ * One video answer as the review page shows it. Records from before Oct 31 also hold an AI
+ * `summary` per answer; parsing drops it (unknown keys are stripped), so it never shows again: one
+ * put words in a candidate's mouth that the transcript does not hold.
+ */
 export const questionTranscriptSchema = z.object({
   /** 1-based, as the candidate saw it ("Question 3 of 7"). */
   question: z.number().int().min(1).max(MAX_QUESTIONS),
@@ -51,7 +55,5 @@ export const questionTranscriptSchema = z.object({
   segments: z.array(transcriptSegmentSchema),
   /** Why this answer could not be cut; null otherwise. Shown to reviewers. */
   error: z.string().nullable(),
-  /** Two or three sentences on what was said, made once after transcription; null when none could be made (records from before have none). */
-  summary: z.string().nullable().default(null),
 });
 export type QuestionTranscript = z.infer<typeof questionTranscriptSchema>;

@@ -1,7 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { z } from "zod";
 import type { ByteRange } from "../media-store.ts";
-import { DEFAULT_BUCKET, isMissingObject, supabaseError, type SupabaseOptions } from "./client.ts";
+import { isMissingObject, supabaseError, type SupabaseOptions } from "./client.ts";
 import { storageFetch } from "./debug-fetch.ts";
 
 const LIST_PAGE_SIZE = 1_000;
@@ -65,7 +65,8 @@ async function isGoneResponse(response: Response): Promise<boolean> {
 }
 
 export function createBucket(client: SupabaseClient, options: SupabaseOptions): Bucket {
-  const name = options.bucket ?? DEFAULT_BUCKET;
+  const name = options.bucket;
+  if (name === undefined) throw new Error("No storage bucket given: set SUPABASE_BUCKET");
   const files = () => client.storage.from(name);
 
   async function listPage(prefix: string, cursor: string | undefined): Promise<readonly StoredObject[]> {
