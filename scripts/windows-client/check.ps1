@@ -51,8 +51,12 @@ $cmdHelp = Invoke-Native "cmd.exe" @("/c", "npx.cmd -y $Package --help")
 Assert-True ($cmdHelp.Code -eq 0 -and $cmdHelp.Output -match "coding-assessment forward <token>") "the same line runs in Command Prompt"
 
 # 2. Why the page says npx.cmd: under Windows' default script policy PowerShell refuses npm's npx.ps1.
-$plain = Invoke-Native "powershell.exe" @("-NoProfile", "-ExecutionPolicy", "Restricted", "-Command", "npx -y $Package --help; exit `$LASTEXITCODE")
-Assert-True ($plain.Code -ne 0 -and $plain.Output -match "running scripts is disabled|cannot be loaded") "plain npx is refused under the Restricted policy (npx.ps1)"
+if (Test-Path (Join-Path $NodeDir "npx.ps1")) {
+  $plain = Invoke-Native "powershell.exe" @("-NoProfile", "-ExecutionPolicy", "Restricted", "-Command", "npx -y $Package --help; exit `$LASTEXITCODE")
+  Assert-True ($plain.Code -ne 0 -and $plain.Output -match "running scripts is disabled|cannot be loaded") "plain npx is refused under the Restricted policy (npx.ps1)"
+} else {
+  Write-Host "note - this Node.js has no npx.ps1, so plain npx would run here too"
+}
 $cmdShim = Invoke-Native "powershell.exe" @("-NoProfile", "-ExecutionPolicy", "Restricted", "-Command", "npx.cmd -y $Package --help; exit `$LASTEXITCODE")
 Assert-True ($cmdShim.Code -eq 0 -and $cmdShim.Output -match "coding-assessment connect <token>") "npx.cmd runs under the Restricted policy"
 
