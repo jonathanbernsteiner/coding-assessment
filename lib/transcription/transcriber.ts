@@ -10,8 +10,8 @@ export interface TranscriberResult {
 export interface Transcriber {
   readonly modelId: string;
   /**
-   * Transcribes one answer's MP3 of `durationSeconds` length. `hint` is the challenge's
-   * transcriptionHint: what the answers are about and the terms the model would otherwise mishear.
+   * Transcribes one answer's MP3 of `durationSeconds` length from the audio alone. No prompt, no
+   * challenge context: whatever the model is given, it can write into a quiet answer as if said.
    */
-  transcribe(audio: Buffer, fileName: string, durationSeconds: number, hint: string): Promise<TranscriberResult>;
+  transcribe(audio: Buffer, fileName: string, durationSeconds: number): Promise<TranscriberResult>;
 }

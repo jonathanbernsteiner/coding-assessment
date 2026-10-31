@@ -15,7 +15,6 @@ import type { TranscriptRepository } from "../storage/transcript-repository.ts";
 import type { ClipCutter } from "../transcription/clips.ts";
 import { MediaToolError } from "../transcription/ffmpeg.ts";
 import type { TranscriptRecord } from "../transcription/record.ts";
-import { type Summarizer, summarizeAnswers } from "../transcription/summaries.ts";
 import { AudioClipMissingError, transcribeAnswers } from "../transcription/transcribe-answers.ts";
 import type { Transcriber } from "../transcription/transcriber.ts";
 import { questionsOf } from "../walkthrough/questions.ts";
@@ -33,8 +32,6 @@ export interface TranscriptionDeps {
   readonly media: MediaStore;
   readonly clips: ClipCutter;
   readonly transcriber: Transcriber;
-  /** Writes the "A:" summary of each answer once it is transcribed; without one the page shows the transcript's first sentences. */
-  readonly summarizer?: Summarizer;
   readonly now: () => Date;
   readonly newRunId?: () => string;
 }
@@ -108,18 +105,16 @@ function failedRecord(deps: TranscriptionDeps, record: TranscriptRecord, error: 
 }
 
 async function run(deps: TranscriptionDeps, invite: InviteIn<"submitted">, challenge: Challenge, claimed: TranscriptRecord): Promise<TranscriptRecord> {
-  // The questions this walkthrough asked, not the assessment's current list: answers are cut and summarised by index.
+  // The questions this walkthrough asked, not the assessment's current list: one answer slot per question.
   const questions = questionsOf(invite, challenge);
   const cut = await attempt(() => deps.clips.cut(invite.token, invite.state.walkthrough, questions.length));
   if (!cut.ok) return (await save(deps, failedRecord(deps, claimed, cut.error))).record;
   // Saved before transcribing: the clips play on the review page even if the transcriber fails.
   const progress = await save(deps, { ...claimed, questions: [...cut.value] });
   if (!progress.owned) return progress.record;
-  const transcribed = await attempt(() => transcribeAnswers(deps.transcriber, deps.media, cut.value, challenge.transcriptionHint));
+  const transcribed = await attempt(() => transcribeAnswers(deps.transcriber, deps.media, cut.value));
   if (!transcribed.ok) return (await save(deps, failedRecord(deps, progress.record, transcribed.error))).record;
-  // Summaries never fail the run: an answer without one shows its transcript's first sentences.
-  const summarized = deps.summarizer === undefined ? transcribed.value : await summarizeAnswers(deps.summarizer, transcribed.value, questions, challenge.transcriptionHint);
-  const done = { ...progress.record, status: "ready" as const, finishedAt: deps.now().toISOString(), questions: [...summarized] };
+  const done = { ...progress.record, status: "ready" as const, finishedAt: deps.now().toISOString(), questions: [...transcribed.value] };
   return (await save(deps, done)).record;
 }
 
