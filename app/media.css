@@ -1,0 +1,30 @@
+/* Permissions check and microphone picker. */
+.permission-list { list-style: none; margin: 0; padding: 0; display: grid; }
+.permission-row {
+  display: flex; align-items: center; gap: 10px;
+  padding: 12px 0; border-top: 1px solid var(--color-border-soft);
+}
+.permission-row:last-child { border-bottom: 1px solid var(--color-border-soft); }
+.permission-icon {
+  display: grid; place-items: center; width: 32px; height: 32px; flex: none;
+  border-radius: var(--radius-control); background: var(--surface-muted); color: var(--text-secondary);
+}
+/* The row's name: the label (with the microphone's chevron) and, under it, the chosen microphone. */
+.permission-name { display: grid; flex: 1 1 auto; min-width: 0; }
+.permission-title { display: inline-flex; align-items: center; gap: 4px; }
+.permission-label { font-weight: var(--weight-medium, 500); }
+.permission-detail {
+  font-size: var(--text-xs, 12px); line-height: 16px; color: var(--muted);
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+/* The state as a StateChip at the right: slate "Access required", green "Ready" with its check. */
+.permission-state { margin-left: auto; flex: none; }
+/* The microphone picker: a small chevron next to the label, the dropdown's trigger invisible on top of it (components/dropdown.css). */
+.mic-chevron {
+  position: relative; display: inline-grid; place-items: center; width: 26px; height: 26px; margin-left: -4px;
+  border-radius: var(--radius-control); color: var(--muted); cursor: pointer;
+}
+.mic-chevron:hover, .mic-chevron:focus-within { background: var(--surface-muted); color: var(--text); }
+.mic-select { max-width: 100%; }
+/* The chevron is the trigger: the chosen device is not drawn inside it (the row shows it under the label). */
+.mic-chevron .dropdown-value { display: none; }
