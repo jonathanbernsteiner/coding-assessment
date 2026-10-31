@@ -16,7 +16,7 @@ import type { RecordingTrack, Take } from "../schema.ts";
 
 export interface TakeStreams {
   readonly screen: MediaStream;
-  /** Camera video plus microphone audio, as the record page opened them. */
+  /** Camera video plus microphone audio; the audio track stays the same across a microphone switch (lib/media/mic-router.ts). */
   readonly camera: MediaStream;
 }
 
