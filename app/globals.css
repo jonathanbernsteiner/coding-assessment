@@ -1,0 +1,279 @@
+/*
+ * The candidate pages in the app's look: a 48 px topbar with the brand, a 760 px column on white, cards with
+ * a 1 px border, one blue primary button per card, Inter for text and the mono font for clocks, codes and
+ * the token. Token values live in tokens.css.
+ */
+
+/* Short names for the older styles; the values live in tokens.css. */
+:root {
+  --bg: var(--color-bg);
+  --surface: var(--color-surface);
+  --surface-subtle: var(--color-surface-subtle, #fbfaf9);
+  --surface-muted: var(--color-surface-muted, #f7f6f5);
+  --surface-pressed: var(--color-surface-hover, #f2f1f0);
+  --text: var(--color-text);
+  --muted: var(--color-text-muted);
+  --text-secondary: var(--color-text-secondary, #7f766b);
+  --border: var(--color-border);
+  --border-card: var(--color-border-card, #d8dbdb);
+  --accent: var(--color-accent);
+  --accent-text: var(--color-accent-text);
+  --danger: var(--color-danger);
+  --danger-bg: var(--color-danger-soft);
+  --danger-bg-hover: var(--color-danger-muted, #f3cbd9);
+  --ok: var(--color-success);
+  --radius: var(--radius-lg);
+  --radius-surface: var(--radius-xs);
+  --radius-control: var(--radius-sm);
+  --candidate-topbar: var(--topbar-height, 48px);
+  --focus-ring: 0 0 0 2px color-mix(in srgb, var(--accent) 50%, transparent);
+  color-scheme: light;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font: var(--text-base, 14px) / 20px var(--font-sans);
+}
+
+h1, h2, h3 { margin: 0; }
+h1 { font-size: var(--text-xl, 24px); line-height: 32px; font-weight: var(--weight-semibold, 600); letter-spacing: -0.01em; }
+h2 { font-size: var(--text-md, 16px); line-height: 24px; font-weight: var(--weight-semibold, 600); }
+h3 { font-size: var(--text-base, 14px); line-height: 20px; font-weight: var(--weight-semibold, 600); }
+p { margin: 0; }
+code { font: var(--text-sm, 13px) / 1.4 var(--font-mono); }
+
+.topbar {
+  position: sticky; top: 0; z-index: 4;
+  display: flex; align-items: center; gap: 8px;
+  height: var(--candidate-topbar); padding: 0 16px;
+  border-bottom: 1px solid var(--border); background: var(--surface);
+}
+.brand { font-weight: 600; }
+
+.page { max-width: 760px; margin: 0 auto; padding: 32px 32px 64px; display: grid; gap: 16px; }
+
+.assessment-header { display: grid; gap: 4px; margin-bottom: 8px; }
+.meta { color: var(--muted); }
+
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 24px;
+  display: grid;
+  gap: 16px;
+}
+.muted { color: var(--muted); }
+/* Plain links in candidate text (support address, a question's link): the text's colour, underlined. */
+.page a:not([class]) { color: inherit; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 2px; }
+.page a:not([class]):hover { color: var(--accent); }
+@media (max-width: 760px) {
+  .page { padding: 24px 16px 48px; }
+}
+/* A phone width keeps the room for the text: the cards' padding drops to 16 px. */
+@media (max-width: 560px) {
+  .card { padding: 16px; }
+}
+/*
+ * Phones and tablets (touch only, no hover) can't share a screen: the start page shows PhoneStop
+ * instead of the permissions check, the pages still needing a computer a note. Decided by the device,
+ * not the width: a computer in a narrow window takes the assessment as usual.
+ */
+.computer-only { display: contents; }
+@media not all and (hover: none) and (pointer: coarse) {
+  .phone-only { display: none; }
+}
+@media (hover: none) and (pointer: coarse) {
+  .computer-only { display: none; }
+}
+.small-screen-note {
+  padding: 10px 12px; border-radius: var(--radius-control);
+  background: var(--color-warning-soft); color: var(--color-warning); font-weight: var(--weight-medium, 500);
+}
+.phone-stop { justify-items: center; text-align: center; gap: 12px; padding: 32px 24px; }
+.phone-stop-icon {
+  display: grid; place-items: center; width: 40px; height: 40px; border-radius: var(--radius-control);
+  background: var(--surface-muted); color: var(--text-secondary);
+}
+.phone-stop-icon .icon { width: 20px; height: 20px; }
+.error { color: var(--danger); background: var(--danger-bg); border-radius: var(--radius-control); padding: 10px 12px; }
+
+/* Buttons: 36 px, 4 px radius, no shadow; primary is the one the accent, secondary an outline, ghost nothing. */
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: var(--control-height, 36px);
+  padding: 0 14px;
+  border-radius: var(--radius-control);
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background-color 0.2s, opacity 0.2s, border-color 0.2s;
+}
+.button:hover { background: var(--surface-subtle); }
+.button.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-text); }
+.button.primary:hover { opacity: 0.9; }
+.button.primary:active { opacity: 0.85; }
+.button.danger { background: var(--danger-bg); border-color: transparent; color: var(--danger); }
+.button.danger:hover { background: var(--danger-bg-hover); }
+.button.ghost { background: none; border-color: transparent; }
+.button.ghost:hover { background: var(--surface-subtle); }
+.button:disabled { opacity: 0.5; cursor: not-allowed; }
+.button:disabled:hover { background: var(--surface); }
+.button.primary:disabled:hover { background: var(--accent); opacity: 0.5; }
+.button:focus-visible, .link-button:focus-visible, .icon-button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.button-row { display: flex; flex-wrap: wrap; gap: 8px; justify-self: start; }
+.link-button { background: none; border: 0; padding: 0; font: inherit; color: inherit; text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }
+.link-button:hover { color: var(--accent); }
+
+/* Inputs and selects: 2 px radius, the card border, an accent focus ring. */
+.page select, .page input[type="text"], .page input[type="email"] {
+  font: inherit; color: var(--text); background: var(--surface);
+  height: var(--control-height, 36px); padding: 6px 12px;
+  border: 1px solid var(--border-card); border-radius: var(--radius-surface);
+}
+.page select:focus-visible, .page input:focus-visible { outline: none; border-color: var(--accent); box-shadow: var(--focus-ring); }
+.page select:disabled { background: var(--surface-subtle); color: var(--muted); }
+
+.consent { display: flex; gap: 10px; align-items: flex-start; }
+.consent input { margin: 2px 0 0; width: 16px; height: 16px; flex: none; accent-color: var(--accent); border-radius: var(--radius-surface); }
+
+/* Every dialog opens the same way: the candidate's (.modal) and the company side's (.ui-dialog). */
+@keyframes dialog-in { from { opacity: 0; transform: scale(0.96); } to { opacity: 1; transform: none; } }
+
+/* The native details dialog ("What we record while you work"). */
+dialog {
+  border: 1px solid var(--border); border-radius: var(--radius-surface); box-shadow: var(--shadow-lg);
+  padding: 24px; max-width: 512px; width: calc(100% - 32px); color: var(--text);
+}
+dialog::backdrop { background: var(--color-overlay, rgb(0 0 0 / 0.4)); }
+.dialog-body { display: grid; gap: 16px; }
+.dialog-body h2 { font-size: var(--text-lg, 18px); line-height: 24px; }
+.dialog-body form { display: flex; justify-content: flex-end; }
+/* "What we record while you work": title and subtitle with × at the right, then boxed items that scroll. */
+.record-dialog { max-width: 560px; }
+.record-dialog-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.record-dialog-head h2 { margin-bottom: 4px; }
+.record-boxes { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; max-height: min(60vh, 520px); overflow-y: auto; }
+.record-box { display: grid; gap: 4px; padding: 12px; border: 1px solid var(--border); border-radius: var(--radius-surface); }
+.record-box h3 { font-size: var(--text-base, 14px); }
+.record-box-not { border-style: dashed; }
+
+.chip {
+  display: inline-flex; align-items: center; gap: 4px;
+  height: 20px; padding: 0 6px; border-radius: var(--radius-control);
+  font-size: var(--text-xs, 12px); line-height: 16px; font-weight: var(--weight-medium, 500);
+  white-space: nowrap; vertical-align: middle;
+  background: var(--tag-slate-bg, #ebecef); color: var(--tag-slate-text, #5a6170);
+}
+.chip-indigo { background: var(--tag-indigo-bg, #e2e6f7); color: var(--tag-indigo-text, #4a5cba); }
+.chip-amber { background: var(--tag-amber-bg, #fbeede); color: var(--tag-amber-text, #a36b1f); }
+.chip-green { background: var(--tag-green-bg, #e1ecc8); color: var(--tag-green-text, #4d6b1f); }
+.chip-violet { background: var(--tag-violet-bg, #ead4e6); color: var(--tag-violet-text, #804d8b); }
+.chip-slate { background: var(--tag-slate-bg, #ebecef); color: var(--tag-slate-text, #5a6170); }
+/* A state chip's mark (StateChip): a 12 px check for a finished step, a 6 px dot for a live state. */
+.state-chip .icon { width: 12px; height: 12px; stroke-width: 2.5; }
+.chip-dot { width: 6px; height: 6px; border-radius: 50%; background: currentColor; flex: none; }
+
+/* "The workspace is up" with its state chip (Connected, Booting…, Not connected) at the right. */
+.workspace-status { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+
+/*
+ * 36 px triggers without side padding, 20 px apart on a 1 px line; 14 px 500 in every state, idle muted with
+ * no hover change, the current one in the text colour over a 2 px blue bar that covers the line; a 14 px
+ * icon in the label's colour 8 px before it; focus a 2 px blue outline around the tab. The row scrolls
+ * sideways, so it keeps room for the ring and the bar inside its scroll box: it never scrolls up and down.
+ */
+:is(.tabs, .ui-tabs) {
+  display: flex; gap: var(--tab-gap); padding: 2px 2px 3px; margin: -2px -2px -2px;
+  background: linear-gradient(var(--border), var(--border)) 2px calc(100% - 2px) / calc(100% - 4px) 1px no-repeat;
+  overflow-x: auto; overflow-y: hidden; scrollbar-width: none;
+}
+:is(.tabs, .ui-tabs)::-webkit-scrollbar { display: none; }
+:is(.tab, .ui-tab) {
+  position: relative; display: inline-flex; align-items: center; gap: 8px; flex: none; height: var(--tab-height); min-width: var(--tab-height); padding: 4px 0;
+  background: none; border: 0; font: inherit; font-size: 14px; line-height: 20px; font-weight: var(--weight-medium, 500);
+  color: var(--muted); cursor: pointer; text-decoration: none; white-space: nowrap;
+}
+/* Beats the reviewer pages' ".reviewer a { color: inherit }" (app/r/reviewer.css). */
+:is(.tab, .ui-tab):not([aria-current="page"], [aria-selected="true"]) { color: var(--muted); }
+:is(.tab, .ui-tab):is([aria-current="page"], [aria-selected="true"]) { color: var(--text); }
+:is(.tab, .ui-tab):is([aria-current="page"], [aria-selected="true"])::before {
+  content: ""; position: absolute; left: 0; right: 0; bottom: -1px; height: 2px; background: var(--tab-indicator);
+}
+:is(.tab, .ui-tab) :is(svg, .icon, .ui-icon) { width: var(--tab-icon); height: var(--tab-icon); flex: none; }
+:is(.tab, .ui-tab):focus-visible { z-index: 1; outline: 2px solid var(--tab-focus); outline-offset: 0; }
+
+/*
+ * A segmented control: A 1 px bordered track on the muted fill with 4 px corners; 24 px items with 12 px
+ * sides, 12 px text, idle muted 500, the chosen one in the text colour 600 on white with a 1 px ring; a 1 px
+ * line between two idle items; a count is the xs count badge 6 px after the label; focus a 2 px blue outline
+ * 2 px out.
+ */
+.segments {
+  display: inline-flex; flex-wrap: wrap; align-items: center; isolation: isolate; width: fit-content; max-width: 100%;
+  border: 1px solid var(--border); border-radius: var(--radius-sm, 4px); background: var(--color-surface-muted);
+}
+.segment {
+  position: relative; display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: var(--segment-height); padding: 0 12px;
+  border: 0; border-radius: var(--radius-sm, 4px); background: none; font: inherit; font-size: 12px; line-height: 16px; font-weight: var(--weight-medium, 500);
+  color: var(--muted); cursor: pointer; text-decoration: none; white-space: nowrap; user-select: none;
+}
+/* Beats ".reviewer a { color: inherit }" as the tabs' rule does. */
+.segment:not([aria-current="page"], [aria-pressed="true"]) { color: var(--muted); }
+.segment::after { content: ""; position: absolute; left: 0; top: 6px; bottom: 6px; width: 1px; background: var(--border); }
+.segment:first-child::after, .segment:is([aria-current="page"], [aria-pressed="true"])::after,
+.segment:is([aria-current="page"], [aria-pressed="true"]) + .segment::after { content: none; }
+.segment:is([aria-current="page"], [aria-pressed="true"]) { z-index: 1; background: var(--color-surface); box-shadow: 0 0 0 1px var(--border); color: var(--text); font-weight: var(--weight-semibold, 600); }
+.segment:focus-visible { z-index: 2; outline: 2px solid var(--tab-focus); outline-offset: 2px; }
+
+/* Numbered steps: a 24 px round number on the pressed grey. */
+.steps { list-style: none; margin: 0; padding: 0; display: grid; gap: 20px; counter-reset: step; }
+.steps > li { display: grid; grid-template-columns: 24px minmax(0, 1fr); gap: 6px 12px; counter-increment: step; }
+.steps > li::before {
+  content: counter(step);
+  grid-row: span 4;
+  width: 24px; height: 24px; border-radius: 50%;
+  display: grid; place-items: center;
+  background: var(--surface-pressed); color: var(--text);
+  font-size: var(--text-xs, 12px); font-weight: var(--weight-medium, 500);
+}
+.steps > li > * { grid-column: 2; }
+.steps > li > h3 { line-height: 24px; }
+.steps > li > .button { justify-self: start; margin-top: 4px; }
+
+/* A command line: mono 13 px on the subtle grey, a 1 px border, 2 px radius, a ghost copy button at the end. */
+.command {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  border: 1px solid var(--border); border-radius: var(--radius-surface); padding: 4px 4px 4px 12px; background: var(--surface-subtle);
+}
+/* A bare link (the invite dialog's) fills each line and breaks anywhere, so the whole link shows and the copy button stays in the box. */
+.command code { flex: 1 1 auto; min-width: 0; font-size: var(--text-sm, 13px); line-height: 20px; word-break: break-all; }
+/* The ghost icon button (copy, a dialog's X): here, not in start.css, so the admin invite dialog's copy button gets it too. */
+.icon-button {
+  display: inline-grid; place-items: center; width: 28px; height: 28px; flex: none;
+  border: 0; border-radius: var(--radius-control); background: none; color: var(--color-icon, #52585d); cursor: pointer;
+}
+.icon-button:hover { background: var(--surface-muted); color: var(--text); }
+.icon-button .icon { width: 16px; height: 16px; }
+.copy-failed { font-size: var(--text-xs, 12px); color: var(--danger); white-space: nowrap; }
+.start { justify-self: start; }
+
+.editor-picker { display: grid; gap: 12px; margin-top: 4px; }
+.pickers { display: flex; flex-wrap: wrap; gap: 8px; }
+.desktop-commands { display: grid; gap: 12px; }
+/* Commands wrap at their spaces (CommandText keeps short words whole); a URL or the token breaks inside only when it is wider than the box. */
+.command-text { display: block; flex: 1 1 auto; min-width: 0; padding-block: 2px; }
+.command-word { white-space: nowrap; }
+.command-word.is-long { white-space: normal; overflow-wrap: anywhere; }
+/* Single column grids on the way to a command shrink to the page instead of growing to its longest word. */
+.page, .page :is(.card, .steps, .editor-picker, .desktop-commands, .command-block) { grid-template-columns: minmax(0, 1fr); }

@@ -1,0 +1,73 @@
+.prompts { overflow: hidden; --prompt-bubble: var(--color-surface-hover); }
+.prompts-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; padding: 10px 16px; border-bottom: 1px solid var(--color-border); }
+.prompts-also { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 8px 0; min-width: 0; }
+.prompts-also-label { font-size: 12px; line-height: 18px; font-weight: var(--weight-medium); letter-spacing: 0.6px; text-transform: uppercase; color: var(--color-text-muted); }
+.prompts-also-reason { font-size: var(--text-xs); line-height: 18px; color: var(--color-text-muted); }
+.prompts-source { margin: 0; padding: 12px 16px 0; font-size: var(--text-xs); line-height: 18px; color: var(--color-text-muted); }
+.prompts-more { display: flex; justify-content: center; padding: 0 16px 24px; }
+.prompts-sessions { padding: 6px 16px; border-bottom: 1px solid var(--color-border); }
+
+.prompts-thread { display: grid; gap: 32px; padding: 24px 16px; }
+.prompts-session { display: grid; gap: 32px; min-width: 0; }
+.prompts-session-break {
+  display: flex; align-items: center; gap: 12px; margin: 0;
+  font-size: 12px; line-height: 18px; font-weight: var(--weight-medium); letter-spacing: 0.6px; text-transform: uppercase; color: var(--color-text-muted);
+}
+.prompts-session-break::before, .prompts-session-break::after { content: ""; flex: 1; border-top: 1px solid var(--color-border); }
+
+.prompt-turn { display: grid; gap: 4px; min-width: 0; }
+.prompt-time { font-size: var(--text-xs); line-height: 18px; color: var(--color-text-muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.prompt-body { display: grid; gap: 4px; min-width: 0; }
+
+/* The candidate: a warm bubble at the right, at most 512 px, the time at its left. */
+.prompt-user-row { display: flex; justify-content: flex-end; align-items: flex-start; gap: 12px; min-width: 0; }
+.prompt-user-row .prompt-time { padding-top: 12px; }
+.prompt-turn--user .prompt-body { max-width: min(512px, 85%); justify-items: end; }
+.prompt-bubble { padding: 12px 16px; border-radius: var(--radius-md); background: var(--prompt-bubble); color: var(--color-text); min-width: 0; max-width: 100%; }
+.prompt-plain { margin: 0; font-size: var(--text-base); line-height: 20px; white-space: pre-wrap; overflow-wrap: anywhere; }
+
+/* A request the tool wrote itself: at the right like a prompt, but only outlined and muted. */
+.prompt-turn--request { justify-self: end; justify-items: end; max-width: min(512px, 85%); }
+.prompt-request-label { margin: 0; font-size: var(--text-xs); line-height: 18px; color: var(--color-text-muted); }
+.prompt-request { padding: 8px 12px; border: 1px dashed var(--color-border-strong); border-radius: var(--radius-md); color: var(--color-text-muted); min-width: 0; max-width: 100%; }
+.prompt-turn--request .prompt-more { justify-self: end; }
+
+/* The tool: prose across the column, tool calls folded where they happened. */
+.prompt-reply { min-width: 0; font-size: var(--text-base); line-height: 20px; }
+.prompt-parts { display: grid; gap: 12px; min-width: 0; }
+.prompt-parts .markdown p { margin: 0; }
+.prompt-parts .markdown pre { white-space: pre-wrap; overflow-wrap: anywhere; font-size: var(--text-xs); }
+
+/* Cut after six 20 px lines, fading out, until Show more. */
+.prompt-cut > * { max-height: 120px; overflow: hidden; mask-image: linear-gradient(to bottom, #000 70%, transparent); }
+.prompt-more { justify-self: start; padding: 0; border: 0; background: none; cursor: pointer; font: inherit; font-size: var(--text-xs); line-height: 18px; color: var(--color-text-muted); }
+.prompt-turn--user .prompt-more { justify-self: end; }
+.prompt-more:hover { color: var(--color-text); text-decoration: underline; }
+.prompt-more:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; border-radius: var(--radius-sm); }
+
+.prompt-tools summary {
+  display: inline-flex; align-items: center; gap: 8px; max-width: 100%; cursor: pointer; list-style: none;
+  font-size: var(--text-base); line-height: 20px; font-weight: var(--weight-medium); color: var(--color-icon);
+}
+.prompt-tools summary::-webkit-details-marker { display: none; }
+.prompt-tools summary:hover { color: var(--color-text); }
+.prompt-tools summary:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; border-radius: var(--radius-sm); }
+.prompt-tools summary .ui-icon { flex: none; }
+.prompt-tools summary .ui-icon:last-child { color: var(--color-text-muted); transition: transform 0.15s; }
+.prompt-tools[open] summary .ui-icon:last-child { transform: rotate(90deg); }
+.prompt-tools-log { margin: 8px 0 0 7px; padding-left: 12px; border-left: 2px solid var(--color-border); }
+.prompt-tools-label { margin: 0 0 4px; font-size: 10px; line-height: 14px; font-weight: var(--weight-medium); letter-spacing: 0.6px; text-transform: uppercase; color: var(--color-text-muted); }
+.prompt-tools-log ul { display: grid; gap: 4px; margin: 0; padding: 0; list-style: none; }
+.prompt-tools-log li { font-size: var(--text-xs); line-height: 18px; color: var(--color-text-muted); overflow-wrap: anywhere; }
+.prompt-tool-name { font-weight: var(--weight-medium); color: var(--color-text); }
+.prompt-tools-log code { font-family: var(--font-mono); font-size: var(--text-xs); white-space: pre-wrap; }
+
+.prompts-unreadable { margin: 0; padding: 0 16px 16px; font-size: var(--text-xs); color: var(--color-text-muted); overflow-wrap: anywhere; }
+
+@media (max-width: 640px) {
+  .prompts-thread { padding: 16px 12px; gap: 24px; }
+  .prompts-session { gap: 24px; }
+  .prompt-user-row { flex-direction: column; align-items: flex-end; gap: 2px; }
+  .prompt-user-row .prompt-time { padding-top: 0; }
+  .prompt-turn--user .prompt-body { max-width: 92%; }
+}

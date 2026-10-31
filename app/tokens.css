@@ -1,0 +1,185 @@
+/*
+ * Design tokens for every page, candidate and admin: warm greys and one blue accent. Components use the
+ * --color-*, --tag-*, --text-*, --space-*, --radius-* and --shadow-* names below; the short names in
+ * globals.css (--bg, --accent, …) alias them for the older styles.
+ */
+:root {
+  /* Surfaces and text */
+  --color-bg: #ffffff;
+  --color-surface: #ffffff;
+  /* The sidebar, table header row, hovered table row, hovered outline button */
+  --color-surface-subtle: #fbfaf9;
+  /* Count pills, inset panels, hovered subtle button */
+  --color-surface-muted: #f7f6f5;
+  /* The active nav item, pressed states */
+  --color-surface-hover: #f2f1f0;
+  --color-surface-group: #fbfaf9;
+  --color-text: #09090b;
+  --color-text-muted: #899194;
+  /* Labels in settings rows, stat labels */
+  --color-text-secondary: #7f766b;
+  /* Hints under a label, placeholders */
+  --color-text-subtle: #b5bcbe;
+  /* Icon buttons' icons */
+  --color-icon: #52585d;
+  --color-border: #ebe9e7;
+  --color-border-soft: #eaebea;
+  --color-border-strong: #bdb8b2;
+  /* The 0.5 px card border, chip inset ring */
+  --color-border-card: #d8dbdb;
+  --color-overlay: rgb(0 0 0 / 0.4);
+
+  /* The one accent. Hover is opacity, not a darker colour. */
+  --color-accent: #2442d4;
+  --color-accent-hover: rgb(36 66 212 / 0.9);
+  --color-accent-text: #ffffff;
+  --color-accent-soft: #e6e8fa;
+  --color-accent-mid: #d0d7fa;
+  /* The focus ring: a 2 px outline in the accent at half strength */
+  --color-focus: rgb(36 66 212 / 0.5);
+
+  /* Feedback */
+  --color-danger: #ad1350;
+  --color-danger-hover: #8f0f42;
+  --color-danger-soft: #f7e3e9;
+  --color-danger-muted: #f3cbd9;
+  --color-danger-border: #ea9cb9;
+  --color-warning: #a3830f;
+  --color-warning-soft: #fbf5e0;
+  --color-warning-border: #f0e2a0;
+  --color-info: #2239a8;
+  --color-info-soft: #e6e8fa;
+  --color-success: #5b9019;
+  --color-success-soft: #f1f8e2;
+  --color-success-border: #cfe3a6;
+  --color-violet: #801b82;
+  --color-violet-soft: #f5e3f3;
+  --color-dot-info: #4a5cba;
+  /* Folder icons in a file tree */
+  --color-folder: #2442d4;
+
+  /* Chip palette: every chip uses one pair */
+  --tag-slate-bg: #ebecef;
+  --tag-slate-text: #5a6170;
+  --tag-indigo-bg: #e2e6f7;
+  --tag-indigo-text: #4a5cba;
+  --tag-amber-bg: #fbeede;
+  --tag-amber-text: #a36b1f;
+  --tag-yellow-bg: #f5e8b8;
+  --tag-yellow-text: #7e5e1b;
+  --tag-green-bg: #e1ecc8;
+  --tag-green-text: #4d6b1f;
+  --tag-pink-bg: #f4d8ee;
+  --tag-pink-text: #984776;
+  --tag-violet-bg: #ead4e6;
+  --tag-violet-text: #804d8b;
+  --tag-red-bg: #f4d0d0;
+  --tag-red-text: #a02323;
+
+  /* Older tag names, each an alias of the nearest pair */
+  --tag-default-bg: var(--tag-slate-bg);
+  --tag-default-text: var(--tag-slate-text);
+  --tag-gray-bg: var(--tag-slate-bg);
+  --tag-gray-text: var(--tag-slate-text);
+  --tag-brown-bg: var(--tag-amber-bg);
+  --tag-brown-text: var(--tag-amber-text);
+  --tag-orange-bg: var(--tag-amber-bg);
+  --tag-orange-text: var(--tag-amber-text);
+  --tag-darkgreen-bg: var(--tag-green-bg);
+  --tag-darkgreen-text: var(--tag-green-text);
+  --tag-blue-bg: var(--tag-indigo-bg);
+  --tag-blue-text: var(--tag-indigo-text);
+  --tag-purple-bg: var(--tag-violet-bg);
+  --tag-purple-text: var(--tag-violet-text);
+
+  /* The brand colour, and the login page's background */
+  --color-brand: #3826ff;
+  --color-brand-page: #264aff;
+
+  /* Type: Inter (public/fonts, set by app/layout.tsx) and the system monospace for numbers, ids and codes */
+  --font-sans: var(--font-inter, "Inter"), -apple-system, "Segoe UI", Helvetica, Arial, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
+  --text-3xs: 10px;
+  --text-2xs: 11px;
+  --text-xs: 12px;
+  --text-sm: 13px;
+  --text-base: 14px;
+  --text-md: 16px;
+  --text-lg: 18px;
+  --text-xl: 24px;
+  --text-2xl: 28px;
+  --leading-tight: 1.25;
+  --leading-normal: 1.43;
+  --weight-regular: 400;
+  --weight-medium: 500;
+  --weight-semibold: 600;
+  --weight-bold: 700;
+  /* Uppercase labels: table headers, date lines, stat labels */
+  --tracking-label: 0.6px;
+
+  /* Spacing, 4 px steps */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-10: 40px;
+  --space-12: 48px;
+
+  /* Radii: 4 px on surfaces, 6 px on controls, 8 px on nav items */
+  --radius-xs: 2px;
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-lg: 8px;
+  --radius-xl: 8px;
+  --radius-2xl: 8px;
+  --radius-full: 9999px;
+
+  /* Shadows: none on buttons, inputs or cards; menus md, dialogs lg */
+  --shadow-xs: none;
+  --shadow-sm: 0 2px 4px rgb(54 59 65 / 0.1), 0 0 1px rgb(54 59 65 / 0.3);
+  --shadow-md: 0 4px 8px rgb(54 59 65 / 0.1), 0 0 1px rgb(54 59 65 / 0.3);
+  --shadow-lg: 0 8px 16px rgb(54 59 65 / 0.1), 0 0 1px rgb(54 59 65 / 0.3);
+
+  /* Admin layout */
+  --sidebar-width: 224px;
+  --sidebar-width-collapsed: 56px;
+  --sidebar-transition: 200ms ease;
+  --topbar-height: 48px;
+  /* The sticky topbar over the page's own layers (sticky cells, open lists 5 and under), under menus (20), drawers and panels (30 to 41), toasts and dialogs */
+  --z-topbar: 15;
+  /* A hint or label column inside a full-width row keeps a readable measure */
+  --row-text-max-width: 640px;
+  --content-max-width: none;
+  /* Tables: 16 px sides, 24 px bottom; text pages use 32 px and a 720 px column (--page-column) */
+  --page-padding: 16px 16px 24px;
+  --page-padding-text: 32px;
+  --page-column: 704px;
+  --control-height: 36px;
+  --control-height-sm: 32px;
+  --control-height-xs: 28px;
+  --row-height: 37px;
+  /* Tabs, segmented controls and count badges */
+  --tab-height: 36px;
+  --tab-gap: 20px;
+  --tab-icon: 14px;
+  /* The current tab's bar: dark like the text */
+  --tab-indicator: var(--color-text);
+  --tab-focus: #264aff;
+  --segment-height: 24px;
+  --count-badge-bg: #eaebea;
+  --count-badge-text: #52585d;
+  /* A status badge: grey text in a ring; the dot carries the state */
+  --status-text: #52585d;
+  --status-ring: #d8dbdb;
+  --status-dot: #363b41;
+  --status-dot-action: #ce7108;
+  --status-dot-done: #77bb15;
+  /* A sortable column's arrow: idle, sorted */
+  --sort-icon: #9e978e;
+  --sort-icon-active: #516dfe;
+  --duration-fast: 120ms;
+  --duration-dialog: 110ms;
+}
