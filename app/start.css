@@ -1,0 +1,78 @@
+/*
+ * The candidate start pages (/c/[token]): permissions check, disclosure, booting and workspace page.
+ * The app's look: the blue primary, the mono clock pill, our selects, chips.
+ */
+.start-page { display: contents; }
+
+.icon { width: 16px; height: 16px; flex: none; }
+.centred { text-align: center; }
+.button.wide { justify-self: stretch; }
+/* A card's last row under a 1 px divider. */
+.card-foot { display: grid; padding-top: 16px; border-top: 1px solid var(--color-border-soft); }
+.card-foot-hint { min-height: 36px; display: flex; align-items: center; }
+.workspace-actions-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+/* The Reset workspace: red text in a red outline. */
+.button.danger-outline { background: var(--surface); border-color: var(--color-danger-border, #ea9cb9); color: var(--danger); }
+.button.danger-outline:hover { background: var(--danger-bg); }
+.button.danger-outline:disabled:hover { background: var(--surface); }
+
+/* Back to the dashboard above the title: a small ghost link with the arrow and its word. */
+.back-link {
+  display: inline-flex; align-items: center; gap: 6px; justify-self: start; height: 28px; padding: 0 8px; margin: -4px 0 4px -8px;
+  border-radius: var(--radius-control); color: var(--muted); text-decoration: none;
+}
+.back-link:hover { background: var(--surface-subtle); color: var(--text); }
+.back-link:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+/* Time left: a mono pill floating at the top right, in the topbar's strip. */
+/* Plain text in the top bar, no border: a bordered pill there reads as a button. */
+.timer-badge {
+  position: fixed; top: 8px; right: 16px; z-index: 5;
+  display: inline-flex; align-items: center; gap: 8px; height: 32px; padding: 0 4px;
+  font-size: var(--text-base, 14px); color: var(--muted);
+}
+.timer-badge .icon { width: 16px; height: 16px; }
+.timer-value { color: var(--text); font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+
+/* Labelled command lines with a ghost copy button. */
+.command-block { display: grid; gap: 6px; }
+.command-label { font-weight: var(--weight-medium, 500); }
+
+/* AI tools: a click copies the command. */
+.tool-chips { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
+.tool-chip { border: 0; cursor: pointer; font: inherit; }
+.tool-chip code { font-size: var(--text-xs, 12px); line-height: 16px; font-weight: var(--weight-medium, 500); color: inherit; }
+.tool-chip .icon { width: 12px; height: 12px; }
+.tool-chip:hover { opacity: 0.85; }
+
+/* The workspace card: its state as the title with the chip at the right, the steps, a divider under step 1. */
+.workspace-card { gap: 0; padding: 0; }
+.workspace-card-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 20px 24px; border-bottom: 1px solid var(--color-border-soft); }
+.workspace-card-head h2 { font-size: var(--text-lg, 18px); line-height: 24px; font-weight: var(--weight-semibold, 600); }
+.workspace-card-body { display: grid; gap: 16px; padding: 20px 24px 24px; }
+.workspace-card > .cap { margin: 0 24px 24px; }
+.workspace-steps > li:first-child { padding-bottom: 20px; border-bottom: 1px solid var(--color-border-soft); }
+/*
+ * Under step 1 while booting: a plain running bar in the accent (the boot reports no progress, so
+ * nothing fills), then one line with the seconds since the boot started at the right.
+ */
+.booting-step { display: grid; gap: 8px; }
+.progress-indeterminate { position: relative; display: block; height: 4px; border-radius: 2px; background: var(--surface-pressed); overflow: hidden; }
+.progress-indeterminate::after { content: ""; position: absolute; top: 0; bottom: 0; width: 35%; border-radius: 2px; background: var(--accent); animation: progress-run 1.2s ease-in-out infinite; }
+@keyframes progress-run { from { left: -35%; } to { left: 100%; } }
+.booting-step-line { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; font-size: var(--text-sm, 13px); }
+.booting-step-seconds { flex: none; font-variant-numeric: tabular-nums; }
+@media (max-width: 560px) {
+  .workspace-card-head { padding: 16px; }
+  .workspace-card-body { padding: 16px; }
+  .workspace-card > .cap { margin: 0 16px 16px; }
+}
+
+/* A test run's End run under the card, at the right. */
+.end-run { display: grid; justify-items: end; gap: 8px; }
+.button.small { height: var(--control-height-sm, 32px); padding: 0 10px; font-size: var(--text-sm, 13px); }
+
+/* The browser editor's own tab: VS Code across the window under the top bar; the closed message after the submit. */
+.page:has(.editor-window) { max-width: none; padding: 0; gap: 0; }
+.editor-window iframe { display: block; width: 100%; height: calc(100vh - var(--candidate-topbar)); border: 0; }
+.editor-closed { justify-items: center; text-align: center; padding: 40px 24px; }
