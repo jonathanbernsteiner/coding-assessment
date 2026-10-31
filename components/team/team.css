@@ -1,0 +1,83 @@
+/* Login, setup link and Settings > Team (components/team). Values from app/tokens.css. */
+
+/* The login and setup forms on the blue page (shell.css .admin-bare): a 320 px column of glass inputs and a translucent white button */
+.team-auth-card { width: 100%; max-width: 320px; justify-self: center; display: grid; gap: var(--space-4); }
+.admin-bare .team-auth-card { background: none; border: 0; border-radius: 0; color: #fff; }
+.admin-bare .team-auth-card .ui-card-head { padding: 0; border: 0; min-height: 0; }
+.admin-bare .team-auth-card .ui-card-body { padding: 0; }
+.team-auth-title { font-size: var(--text-lg); line-height: 24px; font-weight: var(--weight-semibold); text-align: center; }
+.admin-bare .ui-card-title { color: #fff; text-align: center; width: 100%; }
+.admin-bare .team-hint { color: rgb(255 255 255 / 0.85); }
+.admin-bare .ui-field-label { color: #fff; }
+.admin-bare .ui-field-hint { color: rgb(255 255 255 / 0.75); }
+.admin-bare .ui-input {
+  background: rgb(255 255 255 / 0.15); border: 0.5px solid rgb(255 255 255 / 0.8); color: #fff; backdrop-filter: blur(8px);
+}
+.admin-bare .ui-input::placeholder { color: rgb(255 255 255 / 0.7); }
+.admin-bare .ui-input:focus { border-color: #fff; outline-color: rgb(255 255 255 / 0.5); }
+/* Autofilled fields keep the glass look: Chrome's autofill fill never shows, the text stays white. */
+.admin-bare .ui-input:-webkit-autofill,
+.admin-bare .ui-input:-webkit-autofill:hover,
+.admin-bare .ui-input:-webkit-autofill:focus {
+  -webkit-text-fill-color: #fff; caret-color: #fff; box-shadow: none;
+  transition: background-color 600000s 0s, color 600000s 0s;
+}
+.admin-bare .ui-button--primary { background: rgb(255 255 255 / 0.2); border: 0.5px solid rgb(255 255 255 / 0.8); color: #fff; backdrop-filter: blur(8px); }
+.admin-bare .ui-button--primary:hover:not(:disabled) { background: rgb(255 255 255 / 0.3); opacity: 1; }
+.admin-bare .ui-button--secondary { background: rgb(255 255 255 / 0.1); border-color: rgb(255 255 255 / 0.6); color: #fff; justify-self: center; }
+.admin-bare .error, .admin-bare .error-text { color: #fff; background: none; border: 0; padding: 0; font-size: var(--text-base); text-align: center; }
+.team-hint { color: var(--color-text-muted); font-size: var(--text-sm); }
+.team-form { display: grid; gap: var(--space-4); }
+
+/* Settings > Team: the Members card with its table, pending invitations under it */
+.team-page { display: grid; gap: var(--space-5); }
+.team-page .ui-card-body--flush .ui-table-wrap { border: 0; border-radius: 0; }
+.team-page .ui-card-head .ui-search { margin-left: auto; }
+.team-user { display: inline-flex; align-items: center; gap: var(--space-3); min-width: 0; }
+.team-avatar { font-size: var(--text-3xs); }
+.team-person { display: grid; gap: 2px; min-width: 0; }
+.team-name { display: inline-flex; align-items: center; flex-wrap: wrap; gap: var(--space-2); font-weight: var(--weight-medium); overflow-wrap: anywhere; }
+.team-pending { display: grid; }
+.team-pending .dx-settings-heading { padding: var(--space-6) 0 var(--space-3); }
+.team-pending-list { list-style: none; margin: 0; padding: 0; display: grid; border: 0.5px solid var(--color-border-card); border-radius: var(--radius-xs); background: var(--color-surface); }
+.team-pending-row { display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-2) var(--space-4); min-height: 56px; padding: var(--space-2) var(--space-4); border-bottom: 1px solid var(--color-border-soft); }
+.team-pending-row:last-child { border-bottom: 0; }
+.team-pending-row .team-person { flex: 1 1 200px; }
+.team-pending-sent { color: var(--color-text-muted); font-size: var(--text-xs); white-space: nowrap; }
+.team-pending-actions { display: inline-flex; gap: var(--space-2); }
+/* A phone: the table scrolls inside its card rather than the page */
+@container page (max-width: 600px) {
+  .team-page .ui-card-head { flex-wrap: wrap; }
+  .team-page .ui-card-head .ui-search { width: 100%; margin-left: 0; }
+}
+/* Settings > Individual: the Profile and Security cards side by side */
+.settings-individual { display: grid; gap: var(--space-4); }
+.settings-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: var(--space-4); align-items: start; }
+.profile-who { display: flex; align-items: center; gap: var(--space-4); }
+.profile-avatar {
+  display: inline-grid; place-items: center; width: 56px; height: 56px; flex: none; border-radius: var(--radius-full);
+  background: var(--color-accent-soft); color: var(--color-accent); font-size: var(--text-lg); font-weight: var(--weight-semibold);
+}
+.profile-text { display: grid; gap: 2px; min-width: 0; }
+.profile-name { font-size: var(--text-md); line-height: 24px; font-weight: var(--weight-semibold); overflow-wrap: anywhere; }
+.profile-email { color: var(--color-text-muted); font-size: var(--text-base); line-height: 20px; overflow-wrap: anywhere; }
+.profile-form { display: grid; gap: var(--space-4); }
+.profile-form fieldset { border: 0; padding: 0; margin: 0; min-width: 0; display: grid; gap: var(--space-4); }
+.profile-actions { display: flex; justify-content: flex-end; align-items: center; gap: var(--space-3); min-height: 36px; }
+.profile-actions p { margin: 0; }
+.security-rows { display: grid; gap: var(--space-2); }
+.security-note { margin: var(--space-2) 0 0; font-size: var(--text-xs); line-height: 18px; color: var(--color-text-muted); }
+.security-row {
+  display: flex; align-items: center; gap: var(--space-3); height: 40px; padding: 0 var(--space-3); width: 100%;
+  background: var(--color-surface); border: 1px solid var(--color-border); border-radius: var(--radius-sm);
+  font: inherit; font-size: var(--text-base); color: var(--color-text); text-align: left; cursor: pointer;
+}
+.security-row .ui-icon { color: var(--color-icon); }
+.security-row .ui-chip { margin-left: auto; }
+.security-row:hover:not(:disabled) { background: var(--color-surface-subtle); }
+.security-row:disabled { opacity: 0.5; cursor: not-allowed; }
+.security-row:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 1px; }
+.team-notice { color: var(--color-success); background: var(--color-success-soft); border: 1px solid var(--color-success-border); border-radius: var(--radius-xs); padding: var(--space-2) var(--space-3); }
+.team-banner { color: var(--color-warning); background: var(--color-warning-soft); border: 1px solid var(--color-warning-border); border-radius: var(--radius-xs); padding: var(--space-3) var(--space-4); }
+.team-link { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); border: 1px solid var(--color-border); border-radius: var(--radius-xs); padding: var(--space-2) var(--space-2) var(--space-2) var(--space-3); background: var(--color-surface-subtle); }
+.team-link code { overflow-wrap: anywhere; min-width: 0; font-size: var(--text-sm); }
