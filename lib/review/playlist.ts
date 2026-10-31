@@ -4,6 +4,7 @@
  */
 import type { ChallengeQuestion } from "../challenges/schema.ts";
 import type { MediaRef } from "../storage/media-store.ts";
+import { spokenText } from "./answer-words.ts";
 import type { QuestionTranscript, TranscriptSegment } from "../transcription/types.ts";
 
 export interface PlaylistClip {
@@ -17,8 +18,8 @@ export interface PlaylistClip {
   /** The clip's length, 0 when there is no video. */
   readonly durationSeconds: number;
   readonly hasVideo: boolean;
-  /** The stored summary, else the transcript's first sentences, else "". */
-  readonly summary: string;
+  /** The candidate's words: the transcript of a transcribed answer, verbatim; "" otherwise. */
+  readonly answer: string;
   readonly segments: readonly TranscriptSegment[];
   /** What the page says when the answer has no transcript (null when it has one). */
   readonly note: string | null;
@@ -49,7 +50,6 @@ export interface PlaylistSource {
   readonly reviewId: string;
   readonly answers: readonly QuestionTranscript[];
   readonly questions: readonly ChallengeQuestion[];
-  readonly summaryOf: (answer: QuestionTranscript) => string;
   readonly noteOf: (answer: QuestionTranscript) => string | null;
 }
 
@@ -60,9 +60,13 @@ export function clipSrc(reviewId: string, clip: MediaRef | null): string | null 
 
 /** A question the record has no answer for: the candidate never reached it. */
 function notReached(question: number): QuestionTranscript {
-  return { question, status: "not_answered", take: null, startMs: null, endMs: null, endReason: null, durationSeconds: null, clips: { screen: null, camera: null, audio: null }, text: "", segments: [], error: null, summary: null };
+  return { question, status: "not_answered", take: null, startMs: null, endMs: null, endReason: null, durationSeconds: null, clips: { screen: null, camera: null, audio: null }, text: "", segments: [], error: null };
 }
 
+/**
+ * Every question of the assessment in order: the
+ * record's answers, and a "never reached" one for each question it does not hold.
+ */
 export function everyQuestion(answers: readonly QuestionTranscript[], total: number): readonly QuestionTranscript[] {
   const byQuestion = new Map(answers.map((answer) => [answer.question, answer]));
   const count = Math.max(total, ...answers.map((answer) => answer.question));
@@ -70,7 +74,7 @@ export function everyQuestion(answers: readonly QuestionTranscript[], total: num
 }
 
 /** One clip per answer in question order; answers without a screen clip take no time on the timeline. */
-export function buildPlaylist({ reviewId, answers, questions, summaryOf, noteOf }: PlaylistSource): Playlist {
+export function buildPlaylist({ reviewId, answers, questions, noteOf }: PlaylistSource): Playlist {
   const clips = answers.reduce<readonly PlaylistClip[]>((done, answer) => {
     const hasVideo = answer.clips.screen !== null;
     const duration = hasVideo ? (answer.durationSeconds ?? 0) : 0;
@@ -83,7 +87,7 @@ export function buildPlaylist({ reviewId, answers, questions, summaryOf, noteOf 
       startSeconds,
       durationSeconds: duration,
       hasVideo,
-      summary: summaryOf(answer),
+      answer: spokenText(answer),
       segments: answer.segments,
       note: noteOf(answer),
     };

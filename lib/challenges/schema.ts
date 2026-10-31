@@ -8,12 +8,13 @@ import { z } from "zod";
 export const CHALLENGE_ID_PATTERN = /^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/;
 const MAX_ID_LENGTH = 40;
 const MAX_LABEL_LENGTH = 80;
-/** A workspace sandbox lives the time limit plus 5 minutes, and a Vercel Pro sandbox runs 5 hours at most: 4 h 55 min (Oct 25; 40 min on Hobby before). */
+/** A workspace sandbox lives the time limit plus 5 minutes, and a Vercel Pro sandbox runs 5 hours at most: 4 h 55 min. */
 const MIN_TIME_LIMIT_MINUTES = 1;
 export const MAX_TIME_LIMIT_MINUTES = 295;
 export const MINUTES_PER_HOUR = 60;
 /** "4 h 55 min" */
 export const MAX_TIME_LIMIT_LABEL = `${Math.floor(MAX_TIME_LIMIT_MINUTES / MINUTES_PER_HOUR)} h ${MAX_TIME_LIMIT_MINUTES % MINUTES_PER_HOUR} min`;
+/** The most days after the invite; beyond two months an invite is stale anyway. */
 export const MIN_DEADLINE_DAYS = 1;
 export const MAX_DEADLINE_DAYS = 60;
 export const MIN_READ_SECONDS = 5;
@@ -95,7 +96,7 @@ export const challengeSettingsSchema = z
     readSeconds: readSecondsSchema,
     /** The file the walkthrough IDE opens first, relative to starter/. */
     readme: repoPathSchema,
-    /** Context and terms for the transcriber, so it does not mishear them. */
+    /** The stack and terms of the answers. Stored only: never sent to the transcriber, which wrote it into quiet answers. */
     transcriptionHint: z.string().trim().min(1).max(MAX_HINT_LENGTH),
     questions: questionsSchema,
   })
@@ -133,6 +134,7 @@ export const challengeSchema = challengeSettingsSchema.extend({
   snapshotError: z.string().max(MAX_SNAPSHOT_ERROR_LENGTH).nullable().default(null),
   starterArchive: starterArchiveSchema.nullable().default(null),
   archivedAt: z.iso.datetime().nullable().default(null),
+  /** Candidates may connect VS Code, Cursor or SSH to their workspace; false leaves the browser VS Code only. */
   desktopEditors: z.boolean().default(true),
 });
 export type Challenge = Readonly<z.infer<typeof challengeSchema>>;
@@ -151,6 +153,12 @@ export function challengeTitleLengthIssue(title: string): string | null {
   return title.trim().length > MAX_LABEL_LENGTH ? TITLE_LENGTH_MESSAGE : null;
 }
 
+/**
+ * What the Configuration form saves, checked at the boundary with the messages it shows. No questions
+ * yet is allowed; the
+ * assessment then stays a draft, which takes no invites or runs. Once a candidate is invited, use
+ * challengeFormSchemaFor(true): their walkthrough needs its questions.
+ */
 export const challengeFormSchema = z
   .object({
     timeLimitMinutes: timeLimitSchema,

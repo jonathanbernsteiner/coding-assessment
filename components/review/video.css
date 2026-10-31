@@ -1,9 +1,10 @@
+/* The Video walkthrough tab (components/review/video-player.tsx). */
 .video-walkthrough { display: grid; grid-template-columns: minmax(0, 55fr) minmax(0, 45fr); gap: 16px; align-items: start; min-width: 0; }
 .video-main { display: grid; gap: 16px; min-width: 0; }
 .video-note { color: var(--color-text-muted); font-size: 14px; line-height: 20px; }
 .video-label { display: block; font-size: 11px; line-height: 16px; font-weight: 500; color: var(--color-text-muted); text-transform: uppercase; letter-spacing: 0.6px; }
 
-/* The player: black, 8 px corners, the camera in the top right corner with its Hide button above it (clear of the native controls at the bottom, Chrome walk 3, 4), the overall clock top left */
+/* The player: black, 8 px corners, the camera in the top right corner with its Hide button above it, the overall clock top left */
 .video-stage { position: relative; border-radius: 8px; overflow: hidden; background: #000; }
 .video-screen { display: block; width: 100%; aspect-ratio: 16 / 9; max-height: 60vh; background: #000; }
 .video-camera { position: absolute; right: 12px; top: 12px; width: 160px; display: grid; gap: 4px; justify-items: end; }
@@ -28,6 +29,7 @@
   font-variant-numeric: tabular-nums; transition: opacity 0.2s;
 }
 .video-response:hover { opacity: 0.9; }
+/* the one playing is the solid accent; an answered one waits on the soft accent; no video is dashed and muted; a ring only on keyboard focus. */
 .video-response[aria-pressed="false"]:not(.video-response--empty) { background: var(--color-accent-soft, #e6e8fa); color: var(--color-accent); border-color: var(--color-accent-mid, #d0d7fa); }
 .video-response--empty { background: var(--color-surface); color: var(--color-text-muted); border: 1px dashed var(--color-border-strong, #bdb8b2); }
 .video-response:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; }
@@ -46,6 +48,10 @@
 .video-card-question { font-size: 16px; line-height: 24px; font-weight: 500; overflow-wrap: anywhere; }
 .video-card-at { font-family: var(--font-mono); font-size: 12px; line-height: 16px; color: var(--color-text-muted); font-variant-numeric: tabular-nums; }
 .video-card-answer { grid-column: 2 / -1; font-size: 14px; line-height: 20px; overflow-wrap: anywhere; }
+/* "Show all" after the start of a long answer: a text button in the accent, on the answer's line */
+.video-card-more { border: 0; padding: 0; background: none; color: var(--color-accent); font: inherit; cursor: pointer; white-space: nowrap; }
+.video-card-more:hover { text-decoration: underline; }
+.video-card-more:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; border-radius: 2px; }
 
 /* The transcript: timestamps left, text right, the spoken line filled */
 .video-transcript { display: grid; gap: 8px; align-content: start; min-width: 0; }
@@ -56,7 +62,7 @@
   display: grid; grid-template-columns: 52px minmax(0, 1fr); gap: 12px; width: 100%; padding: 4px 12px; border: 0; border-radius: 0;
   background: none; color: var(--color-text); font: inherit; font-size: 14px; line-height: 20px; text-align: left; cursor: pointer;
 }
-.video-line-button:hover { background: var(--dx-subtle, #fbfaf9); }
+.video-line-button:hover { background: var(--dx-subtle, #f6f8fa); }
 .video-line.is-active .video-line-button { background: var(--color-surface-muted, #f7f6f5); }
 .video-line-at { font-family: var(--font-mono); font-size: 12px; line-height: 20px; color: var(--color-text-muted); font-variant-numeric: tabular-nums; }
 .video-line-text { overflow-wrap: anywhere; }
@@ -71,5 +77,6 @@
   .video-camera { top: 8px; right: 8px; }
 }
 
+/* One clock: ours, over the whole walkthrough; the native controls' clip clock is hidden where the browser allows it (Chrome, Safari). */
 .video-screen::-webkit-media-controls-current-time-display,
 .video-screen::-webkit-media-controls-time-remaining-display { display: none; }
