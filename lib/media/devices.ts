@@ -25,6 +25,11 @@ export async function openCameraAndMic(micId: string | null): Promise<MediaStrea
   return mediaDevices().getUserMedia({ video: CAMERA_CONSTRAINTS, audio });
 }
 
+/** One microphone on its own, exactly the one picked: an unplugged one fails instead of falling back to another. */
+export async function openMicrophone(deviceId: string): Promise<MediaStream> {
+  return mediaDevices().getUserMedia({ audio: { deviceId: { exact: deviceId } } });
+}
+
 export async function openScreenShare(): Promise<MediaStream> {
   const devices = mediaDevices();
   if (typeof devices.getDisplayMedia !== "function") throw new MediaUnsupportedError();
