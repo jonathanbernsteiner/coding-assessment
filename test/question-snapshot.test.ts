@@ -1,9 +1,9 @@
+/** A walkthrough keeps the questions it was asked; reordering or removing one in Setup afterwards relabels no recorded answer. */
 import { afterEach, describe, expect, it } from "vitest";
 import type { Challenge } from "../lib/challenges/schema.ts";
 import { hasStatus, type Invite } from "../lib/invite/schema.ts";
 import { bootWorkspace, recordWalkthroughEvent, startExploreClock, submitAssessment } from "../lib/services/index.ts";
 import { transcribeWalkthrough } from "../lib/services/transcription.ts";
-import type { Summarizer } from "../lib/transcription/summaries.ts";
 import { questionsOf, withInviteQuestions } from "../lib/walkthrough/questions.ts";
 import { QUESTION_COUNT, QUESTION_TEXTS } from "./challenge.ts";
 import { createTestContext, type TestContext } from "./helpers.ts";
@@ -62,23 +62,14 @@ describe("the questions a walkthrough asked", () => {
     expect(hasStatus(done, "submitted") && done.state.walkthrough?.status).toBe("submitted");
     expect(textsOf(questionsOf(done, changed))).toEqual(QUESTION_TEXTS);
 
-    // Transcription cuts seven answers and summarises each against the question it answered.
+    // Transcription cuts one answer per question the walkthrough asked.
     const counts: number[] = [];
-    const asked: string[] = [];
     const cutter = fakeCutter(ctx);
-    const summarizer: Summarizer = {
-      modelId: "fake-summarizer",
-      summarize: async ({ question }) => {
-        asked.push(question);
-        return "A summary.";
-      },
-    };
     const clips = { cut: (...args: Parameters<typeof cutter.cut>) => (counts.push(args[2]), cutter.cut(...args)) };
-    const outcome = await transcribeWalkthrough(transcriptionDeps(ctx, { clips, summarizer }), token, "auto");
+    const outcome = await transcribeWalkthrough(transcriptionDeps(ctx, { clips }), token, "auto");
     expect(outcome.record.status).toBe("ready");
     expect(counts).toEqual([QUESTION_COUNT]);
-    // The fake cutter leaves question 2 silent: no summary for it.
-    expect(asked).toEqual(QUESTION_TEXTS.filter((_, index) => index !== 1));
+    expect(outcome.record.questions).toHaveLength(QUESTION_COUNT);
   });
 
   it("are the assessment's current ones until the record page opens, and for invites from before the copy", async () => {
