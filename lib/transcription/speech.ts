@@ -20,7 +20,7 @@ export const QUIETEST_SPEECH_DB = -60;
 const MIN_SYLLABLE_WINDOWS = 2;
 /** Runs of voice in a string of window marks, "1" for a voice window and "0" for any other. */
 const VOICE_RUN = new RegExp(`1{${MIN_SYLLABLE_WINDOWS},}`, "g");
-/** Less voice than this in a whole answer is noise, not something said; a short "Done." has about 0.4 s. */
+/** Less voice than this in a whole answer is noise, not something said; a short "Finish." has about 0.4 s. */
 export const MIN_SPEECH_SECONDS = 0.25;
 
 /** The level that `share` of the windows stay under. */
@@ -41,6 +41,17 @@ export function speechSeconds(levels: readonly number[], windowSeconds: number):
   const marks = levels.map((level) => (level >= threshold ? "1" : "0")).join("");
   const voiceWindows = (marks.match(VOICE_RUN) ?? []).reduce((sum, run) => sum + run.length, 0);
   return voiceWindows * windowSeconds;
+}
+
+/**
+ * Quieter than this in every window is no microphone at all: digital silence, what a recording
+ * holds when the microphone ended or was never fed in. A quiet room stays around -60 dB.
+ */
+export const NO_SIGNAL_DB = -90;
+
+/** True when some window carries sound from a microphone, however quiet; false for digital silence. */
+export function hasMicrophoneSignal(levels: readonly number[]): boolean {
+  return levels.some((level) => level >= NO_SIGNAL_DB);
 }
 
 /** True when the answer holds enough voice to send it to the transcriber. */

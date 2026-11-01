@@ -4,7 +4,7 @@
  * Plain TypeScript with injectable API and recorder, so tests can drive it without a browser.
  */
 import { USER_MESSAGES } from "../../services/errors.ts";
-import { MEDIA_MESSAGES } from "../../media/messages.ts";
+import { MEDIA_MESSAGES, NoMicrophoneError } from "../../media/messages.ts";
 import type { ChunkParams, WalkthroughEvent, WalkthroughProgress } from "../schema.ts";
 import { advance, goBack, moveOn, type Run, type Step, startAnswering, startRun } from "../sequence.ts";
 import { questionCountOf, type WalkthroughTiming } from "../timing.ts";
@@ -37,6 +37,7 @@ export interface SessionDeps {
   readonly now: () => number;
 }
 
+/** How a take starts: the first question's read time already used while the screen was not shared. */
 export interface StartOptions {
   readonly readUsedMs: number;
 }
@@ -46,7 +47,7 @@ export interface SessionController {
   start(streams: TakeStreams, options?: StartOptions): Promise<void>;
   /** Applies due read and answer timers. Call a few times a second while recording. */
   tick(): void;
-  /** "Next ›", or "Finish walkthrough" on the last question. Flushes the recorders first. */
+  /** "Next ›", or "Finish recording" on the last question. Flushes the recorders first. */
   moveOn(): void;
   /** "Previous". */
   goBack(): void;
@@ -84,6 +85,7 @@ const BROWSER_DEPS: SessionDeps = {
 };
 
 function failureText(error: unknown): string {
+  if (error instanceof NoMicrophoneError) return MEDIA_MESSAGES.micLostAtStart;
   return error instanceof PermanentSendError ? error.message : USER_MESSAGES.unexpected;
 }
 

@@ -1,0 +1,8 @@
+/* The record page's microphone check (components/walkthrough/mic-check-alert.tsx): a red box under the microphone picker, its buttons in a row. */
+.mic-check {
+  display: grid; gap: 8px; padding: 10px 12px; border-radius: var(--radius, 8px);
+  background: var(--danger-bg); color: var(--danger); font-size: var(--text-sm, 13px); line-height: 18px; font-weight: var(--weight-medium, 500);
+}
+.mic-check p { margin: 0; }
+.mic-check-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.mic-check-actions .button { height: var(--control-height-sm, 32px); padding: 0 10px; font-size: var(--text-sm, 13px); }

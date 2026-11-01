@@ -2,10 +2,11 @@
  * Cuts every answer of a walkthrough out of its take by the stored offsets: the screen with the
  * microphone and the camera as MP4 clips for the review page, the microphone as MP3 for the
  * transcriber. Answers without speech (silence or room noise, see speech.ts) are marked silent
- * here, so they never go to the transcriber.
+ * here, so they never go to the transcriber; answers whose recording holds no microphone at all
+ * (no sound track, or digital silence) are marked no_microphone, so reviewers are told so.
  * The ffmpeg work runs on a MediaHost: this machine, or a Vercel Sandbox when hosted.
  */
-import { logError } from "../log.ts";
+import { logError, logWarning, tokenHint } from "../log.ts";
 import { clipName, type MediaRef, type MediaStore } from "../storage/media-store.ts";
 import type { RecordingStore } from "../storage/recording-store.ts";
 import type { Walkthrough } from "../walkthrough/schema.ts";
@@ -13,7 +14,7 @@ import { cutAnswerFiles, type PartSource } from "./answer-cut.ts";
 import { type AnswerSlot, type AnswerWindow, answerSlots, takesWithAnswers, windowSpan } from "./answer-windows.ts";
 import { durationSeconds, LEVEL_WINDOW_SECONDS, type LocalMediaTools, MediaToolError, speechBandLevelsDb } from "./ffmpeg.ts";
 import { createLocalHost, type MediaHost, type OpenedHost } from "./media-host.ts";
-import { hasSpeech } from "./speech.ts";
+import { hasMicrophoneSignal, hasSpeech } from "./speech.ts";
 import { type PreparedTake, prepareTake } from "./take-files.ts";
 import { NO_CLIPS, type QuestionTranscript } from "./types.ts";
 
@@ -51,9 +52,18 @@ function notAnswered(question: number): QuestionTranscript {
   return { question, status: "not_answered", ...nowhere, clips: NO_CLIPS, text: "", segments: [], error: null };
 }
 
-async function isSilent(ctx: CutContext, audioPath: string, length: number): Promise<boolean> {
-  return length < MIN_ANSWER_SECONDS || !hasSpeech(await speechBandLevelsDb(ctx.host.tools, audioPath), LEVEL_WINDOW_SECONDS);
+type Hearing = "speech" | "silent" | "no_microphone";
+
+/** What the answer's sound holds: no sound track or digital silence is no microphone; room noise alone is silent. */
+async function hear(ctx: CutContext, audioPath: string | null, length: number): Promise<Hearing> {
+  if (audioPath === null) return "no_microphone";
+  if (length < MIN_ANSWER_SECONDS) return "silent";
+  const levels = await speechBandLevelsDb(ctx.host.tools, audioPath);
+  if (!hasMicrophoneSignal(levels)) return "no_microphone";
+  return hasSpeech(levels, LEVEL_WINDOW_SECONDS) ? "speech" : "silent";
 }
+
+const STATUS_OF = { speech: "pending", silent: "silent", no_microphone: "no_microphone" } as const satisfies Record<Hearing, QuestionTranscript["status"]>;
 
 function store(ctx: CutContext, path: string | null, name: string): Promise<MediaRef> | null {
   return path === null ? null : ctx.host.withLocalCopy(path, (localPath) => ctx.media.putFile(ctx.token, name, localPath));
@@ -62,14 +72,16 @@ function store(ctx: CutContext, path: string | null, name: string): Promise<Medi
 async function cutAnswer(ctx: CutContext, window: AnswerWindow, sources: readonly PartSource[]): Promise<QuestionTranscript> {
   const files = await cutAnswerFiles(ctx.host, ctx.workDir, window.question, sources);
   const length = await durationSeconds(ctx.host.tools, files.screen);
-  const silent = files.audio === null || (await isSilent(ctx, files.audio, length));
+  const hearing = await hear(ctx, files.audio, length);
+  if (hearing === "no_microphone") {
+    logWarning(`Question ${window.question} of ${tokenHint(ctx.token)} holds no microphone`, files.audio === null ? "no sound track in the recording" : "only digital silence");
+  }
   const [screen, camera, audio] = await Promise.all([
     store(ctx, files.screen, clipName(window.question, "screen")),
     store(ctx, files.camera, clipName(window.question, "camera")),
-    store(ctx, silent ? null : files.audio, clipName(window.question, "audio")),
+    store(ctx, hearing === "speech" ? files.audio : null, clipName(window.question, "audio")),
   ]);
-  const status = silent ? "silent" : "pending";
-  return { ...fromWindow(window), status, durationSeconds: length, clips: { screen, camera, audio }, text: "", segments: [], error: null };
+  return { ...fromWindow(window), status: STATUS_OF[hearing], durationSeconds: length, clips: { screen, camera, audio }, text: "", segments: [], error: null };
 }
 
 /** Every part of the answer with its take's files, or why the answer cannot be cut. */
