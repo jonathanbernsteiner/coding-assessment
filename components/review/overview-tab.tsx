@@ -14,10 +14,12 @@ interface OverviewTabProps {
 
 function notesBody(notesFile: string | null, isSubmitted: boolean): ReactNode {
   if (!isSubmitted) return <p className="dx-muted">{REVIEW_TEXT.notesNotYet}</p>;
-  if (notesFile === null || notesFile.trim() === "") return <p className="dx-muted">{REVIEW_TEXT.noNotesFile}</p>;
+  if (notesFile === null) return <p className="dx-muted">{REVIEW_TEXT.noNotesFile}</p>;
+  if (notesFile.trim() === "") return <p className="dx-muted">{REVIEW_TEXT.emptyNotesFile}</p>;
   return <MarkdownView text={notesFile} />;
 }
 
+/** NOTES.md rendered in a card. The reviewers' notes live in the Feedback panel. */
 export function OverviewTab({ notesFile, capture = null, isSubmitted }: OverviewTabProps) {
   return (
     <div className="overview">
