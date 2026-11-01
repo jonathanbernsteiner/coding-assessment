@@ -1,7 +1,13 @@
-/* The record page's microphone check (components/walkthrough/mic-check-alert.tsx): a red box under the microphone picker, its buttons in a row. */
+/*
+ * The record page's microphone check (components/walkthrough/mic-check-alert.tsx): a red box that drops
+ * down under the top bar's microphone control, over the page, its buttons in a row.
+ */
+.mic-panel { position: relative; }
 .mic-check {
-  display: grid; gap: 8px; padding: 10px 12px; border-radius: var(--radius, 8px);
-  background: var(--danger-bg); color: var(--danger); font-size: var(--text-sm, 13px); line-height: 18px; font-weight: var(--weight-medium, 500);
+  position: absolute; top: calc(100% + 10px); right: 0; z-index: 30; width: min(360px, calc(100vw - 32px));
+  display: grid; gap: 8px; padding: 10px 12px; border: 1px solid var(--color-danger-border, #ea9cb9); border-radius: var(--radius, 8px);
+  background: var(--danger-bg); color: var(--danger); box-shadow: 0 4px 16px rgb(0 0 0 / 0.12);
+  font-size: var(--text-sm, 13px); line-height: 18px; font-weight: var(--weight-medium, 500); white-space: normal;
 }
 .mic-check p { margin: 0; }
 .mic-check-actions { display: flex; flex-wrap: wrap; gap: 8px; }

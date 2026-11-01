@@ -1,3 +1,15 @@
+/**
+ * The walkthrough IDE is the workspace's OpenVSCode embedded in the record page. Two edits make
+ * that work, applied in the IDE's own sandbox only (never in the workspace image):
+ * - the connection token cookie becomes SameSite=None; Secure; Partitioned, because a SameSite=Lax
+ *   cookie is not sent to an iframe on another site, and VS Code then answers 403 after its redirect;
+ * - the workbench opens the explorer and a terminal on first load (`defaultLayout`), skips the trust
+ *   question and hides the virtualenv and cache folders from the Explorer (the
+ *   tree shows the repo only), on top of the image's own default settings (vscode-defaults.ts);
+ *   the README itself opens rendered through the image's README start, as in the workspace's editor.
+ * Each edit is found by an anchor that must match an exact number of times, so a new
+ * OPENVSCODE_VERSION that moved the code fails the start instead of embedding a broken editor.
+ */
 import type { Challenge } from "../lib/challenges/schema.ts";
 import { OPENVSCODE_DIR, repoDirOf } from "./config.ts";
 
@@ -11,34 +23,43 @@ export interface SourcePatch {
   readonly count: number;
 }
 
+/** Folders the Explorer leaves out: VS Code's own, then the virtualenv and caches. */
 const HIDDEN_FOLDERS = ["**/.git", "**/.svn", "**/.hg", "**/CVS", "**/.DS_Store", "**/Thumbs.db", "**/.venv", "**/__pycache__", "**/.pytest_cache", "**/.ruff_cache", "**/.mypy_cache"] as const;
 
-const MARKDOWN_PREVIEW = "vscode.markdown.preview.editor";
-
 /**
- * Settings the walkthrough IDE adds to the image's defaults: no welcome tab, no trust question, no
- * virtualenv in the tree, and Markdown opened rendered (the defaultLayout's own `openWith` was not
- * honoured: the Preview run of Oct 26 still showed README.md as source).
+ * Settings the walkthrough IDE adds to the image's defaults: no trust question and no virtualenv in
+ * the tree. The image's "workbench.startupEditor": "readme" stays: VS Code then opens the folder's
+ * README.md rendered ("[Preview] README.md", a locked Markdown preview with Open Source in its title
+ * bar), a Rendered / Source switch. Opening it from the
+ * defaultLayout instead, with `openWith` or an editor association, showed the source: those editors
+ * open before the Markdown extension's preview editor is registered.
  */
 export const IDE_DEFAULT_SETTINGS = {
-  "workbench.startupEditor": "none",
   "security.workspace.trust.enabled": false,
   "files.exclude": Object.fromEntries(HIDDEN_FOLDERS.map((pattern) => [pattern, true])),
-  "workbench.editorAssociations": { "*.md": MARKDOWN_PREVIEW },
 } as const;
+
+/** VS Code's README start picks a README.md at the folder's root (startupPage.ts); any other first file opens from the defaultLayout, as source. */
+const opensAsReadmeStart = (readme: string): boolean => readme.toLowerCase() === "readme.md";
 
 const SERVER_JS = `${OPENVSCODE_DIR}/out/server-main.js`;
 const WORKBENCH_JS = `${OPENVSCODE_DIR}/out/vs/code/browser/workbench/workbench.js`;
 /** Where VS Code serializes the connection token cookie: the redirect after ?tkn= and the workbench page. */
 const COOKIE_COUNT = 2;
 
-const defaultLayoutJs = (firstFile: string) =>
-  `{editors:[{uri:{scheme:"vscode-remote",authority:window.location.host,path:${JSON.stringify(firstFile)}},` +
-  `openOnlyIfExists:true}],` +
-  `views:[{id:"workbench.explorer.fileView"},{id:"terminal"}]}`;
+/** The explorer on the left and a terminal below; a first file other than the root README.md opens in the editor. */
+const defaultLayoutJs = (firstFile: string | null) => {
+  const editors = firstFile === null ? "" : `editors:[{uri:{scheme:"vscode-remote",authority:window.location.host,path:${JSON.stringify(firstFile)}},openOnlyIfExists:true}],`;
+  return `{${editors}views:[{id:"workbench.explorer.fileView"},{id:"terminal"}]}`;
+};
 
 const settingsEntries = JSON.stringify(IDE_DEFAULT_SETTINGS).slice(1, -1);
 
+/**
+ * The token cookie as SameSite=None; Secure; Partitioned, so the editor also works inside a page of
+ * the app (an iframe on another site). The walkthrough IDE needs it, and so does the workspace's own
+ * editor, which the candidate opens through /c/<token>/editor.
+ */
 const COOKIE_PATCH: SourcePatch = {
   file: SERVER_JS,
   anchor: String.raw`sameSite:"lax",maxAge:3600\*24\*7`,
@@ -46,14 +67,14 @@ const COOKIE_PATCH: SourcePatch = {
   count: COOKIE_COUNT,
 };
 
-/** The edits for one challenge: its repo folder and README decide which file opens first. */
+/** The edits for one challenge: its repo folder and README decide which file opens first, and how. */
 export function idePatches(challenge: Pick<Challenge, "id" | "readme">): readonly SourcePatch[] {
-  const firstFile = `${repoDirOf(challenge.id)}/${challenge.readme}`;
+  const firstFile = opensAsReadmeStart(challenge.readme) ? null : `${repoDirOf(challenge.id)}/${challenge.readme}`;
   return [
     COOKIE_PATCH,
     {
       // The image's patch (vscode-defaults.ts) left `{...JSON.parse(x),configurationDefaults:{…}` here.
-      // The IDE's settings go after the image's, so they win (its "readme" start becomes "none").
+      // The IDE's settings go after the image's, so they win where both set one.
       file: WORKBENCH_JS,
       anchor: String.raw`(\{\.\.\.JSON\.parse\(\w+\),)configurationDefaults:(\{[^{}]*\})`,
       replacement: `$1defaultLayout:${defaultLayoutJs(firstFile)},configurationDefaults:{...$2,${settingsEntries}}`,

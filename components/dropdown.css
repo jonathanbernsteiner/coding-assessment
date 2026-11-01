@@ -2,7 +2,7 @@
 .dropdown { position: relative; display: inline-flex; min-width: 0; }
 .dropdown-trigger {
   display: inline-flex; align-items: center; justify-content: space-between; gap: 8px; min-width: 150px; max-width: 100%; height: 36px;
-  padding: 6px 10px 6px 12px; background: var(--color-surface, #fff); border: 1px solid var(--color-border-card, #d8dbdb); border-radius: var(--radius-xs, 2px);
+  padding: 6px 10px 6px 12px; background: var(--color-surface, #ffffff); border: 1px solid var(--color-border-card, #d8dbdb); border-radius: var(--radius-xs, 2px);
   font: inherit; font-size: var(--text-base, 14px); line-height: 20px; color: var(--color-text, #09090b); text-align: left; cursor: pointer;
 }
 .dropdown-trigger > .icon { width: 16px; height: 16px; flex: none; color: var(--color-text-muted, #899194); }
@@ -12,8 +12,8 @@
 .dropdown-value { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .dropdown-list {
   position: absolute; left: 0; top: calc(100% + 4px); z-index: 20; min-width: 100%; max-width: 320px; max-height: 320px; overflow-y: auto;
-  background: var(--color-surface, #fff); border: 1px solid var(--color-border, #ebe9e7); border-radius: var(--radius-xs, 2px);
-  box-shadow: var(--shadow-md, 0 4px 8px rgb(54 59 65 / 0.1), 0 0 1px rgb(54 59 65 / 0.3)); padding: 0; display: grid;
+  background: var(--color-surface, #ffffff); border: 1px solid var(--color-border, #ebe9e7); border-radius: var(--radius-xs, 2px);
+  box-shadow: var(--shadow-md, 0 4px 8px rgb(31 35 40 / 0.1), 0 0 1px rgb(31 35 40 / 0.3)); padding: 0; display: grid;
 }
 .dropdown-option {
   display: flex; align-items: center; gap: 8px; min-height: 36px; padding: 0 12px; width: 100%; text-align: left;
@@ -25,6 +25,7 @@
 .dropdown-option:hover, .dropdown-option:focus-visible { background: var(--color-surface-muted, #f7f6f5); outline: none; }
 .dropdown-check { display: inline-grid; place-items: center; width: 16px; height: 16px; flex: none; }
 .dropdown-check .icon { width: 16px; height: 16px; }
+/* The native select stays for forms and UI tests only: in the accessibility tree, never seen, never focused, never clicked. */
 .dropdown-native { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; padding: 0; border: 0; opacity: 0; pointer-events: none; }
 .page .dropdown .dropdown-native { position: absolute; inset: 0; width: 100%; height: 100%; padding: 0; border: 0; opacity: 0; pointer-events: none; min-width: 0; }
 
@@ -36,5 +37,7 @@
 /* As wide as the longest device name (system names run long: "Default - MacBook Air Microphone (Built-in)"), never wider than the screen. */
 /* It opens below the chosen device's line under the label (permission-detail), so it never covers that name. */
 .mic-chevron .dropdown-list { left: 0; top: calc(100% + 22px); min-width: 224px; width: max-content; max-width: min(420px, calc(100vw - 32px)); }
-/* The record page's Mic panel: the field is as wide as the panel */
-.mic-panel .dropdown, .mic-panel .dropdown-trigger { width: 100%; min-width: 0; }
+/* The record page's microphone control in its top bar: a compact field, the device name ends in "…", the list opens to the left. */
+.mic-panel .dropdown { width: 220px; flex: none; }
+.mic-panel .dropdown-trigger { width: 100%; min-width: 0; height: 30px; padding: 4px 8px 4px 10px; font-size: var(--text-sm, 13px); }
+.mic-panel .dropdown-list { left: auto; right: 0; }

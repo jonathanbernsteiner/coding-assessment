@@ -20,6 +20,15 @@ interface BoardColumnProps {
   readonly remindHint?: string | null;
 }
 
+/**
+ * One column of the board as a lane on the subtle fill: a head, then its cards,
+ * or "No candidates in this column." Where four narrow columns cannot fit Remind and View all beside the title, the two
+ * move under it in every head of the row alike, so the four columns still start their cards level.
+ */
+/**
+ * How many cards of the lane end below what it shows, so a fade and "N more below" can say so.
+ * Measured again on a scroll and whenever the lane or a card changes size (fonts and chips settle after the first paint).
+ */
 function useMoreBelow(box: RefObject<HTMLDivElement | null>, count: number): number {
   const [hidden, setHidden] = useState(0);
   useEffect(() => {
@@ -50,15 +59,17 @@ export function BoardColumn({ column, viewAllHref, onRemindAll, remindCount = 0,
           {column.title}
           <CountPill>{column.cards.length}</CountPill>
         </h2>
-        {onRemindAll === null ? null : (
-          <button type="button" className="board-column-remind dx-link" title={remindHint ?? undefined} onClick={onRemindAll}>
-            <BellIcon />
-            {BOARD_TEXT.remind(remindCount)}
-          </button>
-        )}
-        {viewAllHref === null ? null : (
-          <Link className="dx-link board-column-link" href={viewAllHref}>{BOARD_TEXT.viewAll}</Link>
-        )}
+        <span className="board-column-actions">
+          {onRemindAll === null ? null : (
+            <button type="button" className="board-column-remind dx-link" title={remindHint ?? undefined} onClick={onRemindAll}>
+              <BellIcon />
+              {BOARD_TEXT.remind(remindCount)}
+            </button>
+          )}
+          {viewAllHref === null ? null : (
+            <Link className="dx-link board-column-link" href={viewAllHref}>{BOARD_TEXT.viewAll}</Link>
+          )}
+        </span>
       </header>
       {column.cards.length === 0 ? (
         <p className="board-empty dx-empty">{BOARD_TEXT.emptyColumn}</p>

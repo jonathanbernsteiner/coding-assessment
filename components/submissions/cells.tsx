@@ -17,15 +17,15 @@ export function CandidateCell({ row, href, onOpenDetails }: CandidateCellProps) 
     <td>
       <div className="submissions-stack">
         {href === null ? (
-          <button type="button" className="submissions-name submissions-name-button" aria-label={TEXT.openDetails(row.name)} onClick={onOpenDetails}>
+          <button type="button" className="submissions-name submissions-name-button" aria-label={TEXT.openDetails(row.name)} title={row.name} onClick={onOpenDetails}>
             {row.name}
           </button>
         ) : (
-          <Link className="submissions-name" href={href} aria-label={TEXT.openReview(row.name)}>
+          <Link className="submissions-name" href={href} aria-label={TEXT.openReview(row.name)} title={row.name}>
             {row.name}
           </Link>
         )}
-        <span className="submissions-sub">{row.email}</span>
+        <span className="submissions-sub" title={row.email}>{row.email}</span>
         {/* A phone has no Status column: the chip sits under the email there. */}
         <StatusChipView view={row.status} className="submissions-status-inline" />
       </div>

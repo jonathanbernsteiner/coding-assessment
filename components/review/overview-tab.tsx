@@ -8,14 +8,22 @@ interface OverviewTabProps {
   readonly notesFile: string | null;
   /** An in-progress candidate's Live activity, above the notes (components/capture); null after the submit. */
   readonly capture?: ReactNode;
+  /** False before the submit: NOTES.md is not read yet, so the card says when it will be. */
+  readonly isSubmitted: boolean;
 }
 
-export function OverviewTab({ notesFile, capture = null }: OverviewTabProps) {
+function notesBody(notesFile: string | null, isSubmitted: boolean): ReactNode {
+  if (!isSubmitted) return <p className="dx-muted">{REVIEW_TEXT.notesNotYet}</p>;
+  if (notesFile === null || notesFile.trim() === "") return <p className="dx-muted">{REVIEW_TEXT.noNotesFile}</p>;
+  return <MarkdownView text={notesFile} />;
+}
+
+export function OverviewTab({ notesFile, capture = null, isSubmitted }: OverviewTabProps) {
   return (
     <div className="overview">
       {capture}
       <Card title={REVIEW_TEXT.notesFile} icon={<FileTextIcon />} label={REVIEW_TEXT.notesFile} className="review-notes">
-        {notesFile === null || notesFile.trim() === "" ? <p className="dx-muted">{REVIEW_TEXT.noNotesFile}</p> : <MarkdownView text={notesFile} />}
+        {notesBody(notesFile, isSubmitted)}
       </Card>
     </div>
   );

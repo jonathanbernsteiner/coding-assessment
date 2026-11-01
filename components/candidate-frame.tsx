@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { COMPANY } from "../lib/assessment.ts";
 
-const BRAND_MARK = "/brand/logo.svg";
+export const BRAND_MARK = "/brand/logo.svg";
 const BRAND_WORDMARK = "/brand/wordmark.svg";
 
 /** The candidate pages' frame: the brand in a 48 px topbar, the page in a narrow column below. */

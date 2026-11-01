@@ -37,7 +37,7 @@ function Outcome({ uploaded, onClose }: { readonly uploaded: Uploaded; readonly 
   );
 }
 
-/** "Upload candidates" (ref 18): Section, the assessment, Choose file or paste, the header rule, Upload. */
+/** "Add candidates from a file": Section, the assessment, Choose file or paste, the header rule, Upload. */
 export function BulkUploadDialog({ challenges, onUploaded, onClose }: BulkUploadDialogProps) {
   const [challengeId, setChallengeId] = useState(challenges[0]?.id ?? "");
   const [sheet, setSheet] = useState("");
@@ -53,6 +53,7 @@ export function BulkUploadDialog({ challenges, onUploaded, onClose }: BulkUpload
 
   const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    // "Section" is cut from the dialog; uploads keep an empty one.
     const section = "";
     startUpload(async () => {
       setError(null);
@@ -77,7 +78,7 @@ export function BulkUploadDialog({ challenges, onUploaded, onClose }: BulkUpload
     <Dialog title={TEXT.upload.title} description={TEXT.upload.text} onClose={onClose}>
       <form className="admin-form" onSubmit={submit}>
         <Field label={TEXT.upload.assessment}>
-          <Select name="challengeId" disabled={challenges.length < 2} value={challengeId} onChange={(event) => setChallengeId(event.target.value)}>
+          <Select name="challengeId" disabled={challenges.length === 0} value={challengeId} onChange={(event) => setChallengeId(event.target.value)}>
             {challenges.map((challenge) => (
               <option key={challenge.id} value={challenge.id}>{challenge.title}</option>
             ))}

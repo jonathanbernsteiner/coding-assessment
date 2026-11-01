@@ -10,8 +10,10 @@ export interface TableColumn {
   readonly header: string;
   readonly isSortable?: boolean;
   readonly align?: "start" | "end";
-  /** "mono": numbers and ids in Geist Mono. */
+  /** "mono": numbers and ids in the mono font. */
   readonly font?: "sans" | "mono";
+  /** An extra class on the column's header and cells, e.g. one a narrow window hides. */
+  readonly className?: string;
 }
 
 export interface TableRow {
@@ -34,7 +36,7 @@ interface TableProps {
   readonly empty?: ReactNode;
 }
 
-const cellClass = (column: TableColumn) => [column.align === "end" && "ui-cell--end", column.font === "mono" && "ui-cell--mono"].filter(Boolean).join(" ") || undefined;
+const cellClass = (column: TableColumn) => [column.align === "end" && "ui-cell--end", column.font === "mono" && "ui-cell--mono", column.className].filter(Boolean).join(" ") || undefined;
 
 function SortMark({ state }: { readonly state: SortState["direction"] | null }) {
   if (state === "ascending") return <SortUpIcon />;
