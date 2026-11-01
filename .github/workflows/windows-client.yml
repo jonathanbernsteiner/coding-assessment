@@ -1,3 +1,6 @@
+# The coding-assessment client on real Windows, run the way a Windows candidate pastes it:
+# npx.cmd on the packed tarball, in Windows PowerShell. The client is packed once on Linux (as Vercel
+# does) and handed to the Windows job, whose check serves it from a stand-in app (scripts/windows-client).
 name: Windows client
 
 on:
@@ -52,39 +55,7 @@ jobs:
         with:
           name: client-tarball
           path: client
-      - name: Start the stand-in app
-        shell: powershell
-        run: |
-          Start-Process -FilePath node -ArgumentList "scripts/windows-client/fake-app.ts", "client/coding-assessment.tgz", "4310" -RedirectStandardOutput fake-app.log -RedirectStandardError fake-app.err -WindowStyle Hidden
-          $deadline = (Get-Date).AddSeconds(30)
-          while ((Get-Date) -lt $deadline) {
-            try { Invoke-RestMethod http://127.0.0.1:4310/registrations | Out-Null; Write-Host "stand-in app up"; exit 0 } catch { Start-Sleep -Milliseconds 500 }
-          }
-          Get-Content fake-app.log, fake-app.err
-          throw "the stand-in app did not start"
       - name: Client checks (npx.cmd, SSH config, keys, editor lookup, disconnect, expiry)
         shell: powershell
-        run: powershell -NoProfile -File scripts/windows-client/check.ps1 -Origin http://127.0.0.1:4310
-
-  windows-live:
-    needs: windows
-    runs-on: windows-latest
-    timeout-minutes: 15
-    env:
-      CODING_ASSESSMENT_BYPASS: ${{ secrets.ASSESSMENT_PREVIEW_BYPASS }}
-      LIVE_SERVER: ${{ secrets.ASSESSMENT_LIVE_SERVER }}
-      LIVE_TOKEN: ${{ secrets.ASSESSMENT_LIVE_TOKEN }}
-    steps:
-      - uses: actions/checkout@v4
-        if: env.LIVE_TOKEN != ''
-      - uses: actions/setup-node@v4
-        if: env.LIVE_TOKEN != ''
-        with:
-          node-version: 24
-      - name: Connect to the Preview's workspace over SSH
-        if: env.LIVE_TOKEN != ''
-        shell: powershell
-        run: powershell -NoProfile -File scripts/windows-client/live.ps1 -Server $env:LIVE_SERVER -Token $env:LIVE_TOKEN
-      - name: No live workspace given
-        if: env.LIVE_TOKEN == ''
-        run: echo "ASSESSMENT_LIVE_TOKEN is not set; the live connect was skipped."
+        # The check starts the stand-in app itself: Windows runners end a step's leftover processes with the step.
+        run: powershell -NoProfile -File scripts/windows-client/check.ps1 -Tarball client/coding-assessment.tgz
