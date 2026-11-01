@@ -1,0 +1,131 @@
+/*
+ * The shared admin components (components/admin/ui) in the app's look. Values from
+ * app/tokens.css. This file: the base, buttons, chips, pills and cards; the rest is split by component.
+ */
+@import "./ui-menus.css";
+@import "./ui-forms.css";
+@import "./ui-tables.css";
+
+.ui-icon { width: 16px; height: 16px; flex: none; }
+:is(.ui-button, .ui-menu-trigger, .ui-sort, .ui-text-button, .ui-dialog-dismiss, .ui-crumb--link, .ui-entity--link):focus-visible {
+  outline: 2px solid var(--color-focus); outline-offset: 1px;
+}
+
+/* Button: 36 px, 4 px corners, 14/20 400, no shadow; hover is a fill, the solid one an opacity */
+.ui-button {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  height: var(--control-height); padding: 0 14px; border-radius: var(--radius-sm);
+  border: 1px solid transparent; font: inherit; font-size: var(--text-base); font-weight: var(--weight-regular);
+  line-height: 20px; white-space: nowrap; text-decoration: none; cursor: pointer; color: var(--color-text);
+  transition: background-color 0.2s, border-color 0.2s, color 0.2s, opacity 0.2s;
+}
+.ui-button:disabled { opacity: 0.5; cursor: not-allowed; }
+.ui-button--primary { background: var(--color-accent); color: var(--color-accent-text); }
+.ui-button--primary:hover:not(:disabled) { opacity: 0.9; }
+.ui-button--primary:active:not(:disabled) { opacity: 0.85; }
+.ui-button--secondary { background: var(--color-surface); border-color: var(--color-border); }
+.ui-button--secondary:hover:not(:disabled) { background: var(--color-surface-subtle); }
+.ui-button--subtle { background: var(--color-surface-subtle); }
+.ui-button--subtle:hover:not(:disabled) { background: var(--color-surface-muted); }
+.ui-button--subtle:active:not(:disabled), .ui-button--subtle[aria-expanded="true"] { background: var(--color-surface-hover); }
+.ui-button--ghost { background: none; }
+.ui-button--ghost:hover:not(:disabled), .ui-button--ghost[aria-expanded="true"] { background: var(--color-surface-subtle); }
+.ui-button--danger { background: var(--color-danger-soft); color: var(--color-danger); }
+.ui-button--danger:hover:not(:disabled) { background: var(--color-danger-muted); }
+/* A ButtonLink is an <a>: ".reviewer a { color: inherit }" (app/r/reviewer.css) must not turn its text black on blue or grey on red */
+.ui-button.ui-button--primary { color: var(--color-accent-text); }
+.ui-button.ui-button--danger { color: var(--color-danger); }
+.ui-button--sm { height: var(--control-height-sm); padding: 0 10px; font-size: var(--text-xs); font-weight: var(--weight-medium); }
+.ui-button--xs { height: var(--control-height-xs); padding: 0 8px; font-size: var(--text-xs); font-weight: var(--weight-medium); }
+.ui-button--icon { width: var(--control-height); padding: 0; color: var(--color-icon); }
+.ui-button--icon.ui-button--sm { width: var(--control-height-sm); }
+.ui-button--icon.ui-button--xs { width: var(--control-height-xs); }
+
+/* A text action without a box: "Remind all", "View all", "Clear"; in the accent when it opens a page */
+.ui-text-button {
+  background: none; border: 0; padding: 0; font: inherit; font-size: var(--text-xs); line-height: 18px;
+  font-weight: var(--weight-medium); color: var(--color-text-muted); cursor: pointer; border-radius: var(--radius-xs);
+}
+.ui-text-button:hover:not(:disabled) { color: var(--color-text); }
+.ui-text-button:disabled { opacity: 0.4; cursor: default; }
+.ui-text-button--strong { color: var(--color-text); }
+.ui-link { color: var(--color-accent); font-size: var(--text-base); text-decoration: none; }
+.ui-link:hover { text-decoration: underline; text-underline-offset: 3px; }
+
+/* Chip: Coding Assessment's chip palette, 20 px, 4 px corners, 12/16 500, an optional 6 px dot */
+.ui-chip {
+  display: inline-flex; align-items: center; gap: var(--space-1); height: 20px; padding: 2px 6px; border-radius: var(--radius-sm);
+  background: var(--tag-slate-bg); color: var(--tag-slate-text);
+  font-size: var(--text-xs); font-weight: var(--weight-medium); line-height: 16px; white-space: nowrap;
+}
+.ui-chip .ui-icon { width: 12px; height: 12px; }
+.ui-chip--info { background: var(--tag-indigo-bg); color: var(--tag-indigo-text); }
+.ui-chip--good, .ui-chip--excellent { background: var(--tag-green-bg); color: var(--tag-green-text); }
+.ui-chip--warning { background: var(--tag-yellow-bg); color: var(--tag-yellow-text); }
+.ui-chip--caution { background: var(--tag-amber-bg); color: var(--tag-amber-text); }
+.ui-chip--bad { background: var(--tag-red-bg); color: var(--tag-red-text); }
+.ui-chip--accent { background: var(--tag-violet-bg); color: var(--tag-violet-text); }
+.ui-chip--dot::before { content: ""; width: 6px; height: 6px; border-radius: var(--radius-full); background: currentColor; }
+/*
+ * A candidate's status (StatusChip, StatusChipView): no fill, a 1 px ring in gray.border, the text gray.fg,
+ * the state in a 6 px dot: gray.solid, orange.solid while it waits on the team, green.solid once done.
+ */
+.ui-chip.ui-chip--status { background: none; box-shadow: inset 0 0 0 1px var(--status-ring); color: var(--status-text); }
+.ui-chip--status::before { content: ""; flex: none; width: 6px; height: 6px; border-radius: var(--radius-full); background: var(--status-dot); }
+.ui-chip--status.ui-chip--caution::before { background: var(--status-dot-action); }
+.ui-chip--status.ui-chip--good::before { background: var(--status-dot-done); }
+.ui-status { display: inline-flex; align-items: center; gap: 6px; min-width: 0; }
+/* Count pill: mono 12 px muted on the muted fill */
+.ui-count {
+  display: inline-flex; align-items: center; height: 20px; padding: 2px 6px; border-radius: var(--radius-sm);
+  background: var(--color-surface-muted); color: var(--color-text-muted);
+  font-family: var(--font-mono); font-size: var(--text-xs); line-height: 16px; font-variant-numeric: tabular-nums;
+}
+/* A count in a tab or a segment: 16 px, 10 px 500 sans, 4 px sides and corners. */
+:is(.ui-tab-count, .prompts-segment-count) {
+  height: auto; min-height: 16px; padding: 0 4px; background: var(--count-badge-bg); color: var(--count-badge-text);
+  font-family: inherit; font-size: var(--text-3xs); line-height: 12px; font-weight: var(--weight-medium);
+}
+
+/* Entity chip: an id or a name, white with an inset ring, 12 px 500, a 12 px icon */
+.ui-entity {
+  display: inline-flex; align-items: center; gap: var(--space-1); height: 20px; max-width: 100%; padding: 0 6px; border-radius: var(--radius-sm);
+  background: var(--color-surface); box-shadow: inset 0 0 0 1px var(--color-border-card); color: #57606a;
+  font-size: var(--text-xs); font-weight: var(--weight-medium); line-height: 16px; white-space: nowrap; text-decoration: none;
+}
+.ui-entity .ui-icon { width: 12px; height: 12px; color: var(--color-text-muted); }
+.ui-entity-text { overflow: hidden; text-overflow: ellipsis; }
+.ui-entity--link:hover { background: var(--color-surface-subtle); color: var(--color-text); }
+.ui-table .ui-entity--link { font-weight: var(--weight-medium); }
+.ui-table .ui-entity--link:hover { text-decoration: none; }
+
+/* Card: white, 0.5 px border, 2 px corners, no shadow; header 44 px with icon, 14/600 title and a count pill */
+.ui-card { background: var(--color-surface); border: 0.5px solid var(--color-border-card); border-radius: var(--radius-xs); min-width: 0; }
+.ui-card-head { display: flex; justify-content: space-between; align-items: center; gap: var(--space-3); min-height: 44px; padding: 0 var(--space-4); border-bottom: 1px solid var(--color-border); }
+.ui-card-title { font-size: var(--text-base); line-height: 20px; font-weight: var(--weight-semibold); }
+.ui-card-titles { display: inline-flex; align-items: center; gap: var(--space-2); min-width: 0; }
+.ui-card-titles > .ui-icon { color: var(--color-icon); }
+.ui-card-body { display: grid; gap: var(--space-4); padding: var(--space-4); }
+.ui-card-body--flush { padding: 0; gap: 0; }
+/* 8 px 16 px on the subtle fill, the title 14 px 500, a 14 px muted icon. */
+:is(.review, .challenge-page) .ui-card-head { min-height: 37px; padding: var(--space-2) var(--space-4); background: var(--color-surface-subtle); }
+:is(.review, .challenge-page) .ui-card-title { font-weight: var(--weight-medium); }
+:is(.review, .challenge-page) .ui-card-titles > .ui-icon { width: 14px; height: 14px; color: var(--color-text-muted); }
+
+/* Page lead: the old subtitle under the topbar, until the page moves it into its body */
+.ui-page-lead { padding: var(--space-4) var(--space-4) 0; color: var(--color-text-muted); font-size: var(--text-base); }
+
+/* Empty state: a dashed box, or centred on the page */
+.ui-empty {
+  display: grid; justify-items: center; align-content: center; gap: var(--space-1); padding: var(--space-12) var(--space-4);
+  border: 1px dashed var(--color-border); border-radius: var(--radius-xs); text-align: center;
+}
+.ui-empty--centred { border: 0; }
+.ui-empty-icon { display: grid; place-items: center; width: 24px; height: 24px; margin-bottom: var(--space-2); color: var(--color-text-muted); }
+.ui-empty-icon .ui-icon { width: 24px; height: 24px; }
+.ui-empty-title { font-size: var(--text-base); font-weight: var(--weight-medium); }
+.ui-empty-text { color: var(--color-text-muted); font-size: var(--text-base); max-width: 420px; }
+.ui-empty > .ui-button { margin-top: var(--space-3); }
+/* The error page's two ways on: Try again, then back to the dashboard */
+.admin-error-actions { display: inline-flex; gap: var(--space-2); margin-top: var(--space-3); }
+

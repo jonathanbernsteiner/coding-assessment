@@ -1,0 +1,170 @@
+/* The Assessments list (/r/assessments) and one assessment (/r/assessments/<id>), in the app's look. */
+.challenges-page, .challenge-page { min-width: 0; }
+
+/* The list: cards three across, rounder than a form card; the whole card is the link */
+.challenge-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(420px, 100%), 1fr)); gap: 16px; align-items: start; }
+.challenge-card {
+  position: relative; display: grid; gap: 10px; padding: 16px 16px 12px; min-width: 0;
+  background: var(--color-surface); border: 1px solid var(--color-border); border-radius: 10px; box-shadow: none;
+  transition: border-color var(--duration-fast);
+}
+.challenge-card:hover { border-color: var(--color-border-strong); }
+/* The ring is for keyboard focus on the card's link only: a mouse click on its "…" put a blue frame round the whole card */
+.challenge-card:has(.challenge-card-title a:focus-visible) { outline: 2px solid var(--color-accent); outline-offset: 1px; }
+/* The counts with their words: "2 candidates · 7 questions" under a 1 px line */
+.challenge-card-foot {
+  display: flex; align-items: center; gap: 16px; margin: 2px 0 0; padding-top: 10px; border-top: 1px solid var(--color-border-soft);
+  color: var(--color-text-muted); font-size: 12px; line-height: 18px;
+}
+.challenge-card-foot span { display: inline-flex; align-items: center; gap: 6px; }
+.challenge-card-foot .ui-icon { width: 14px; height: 14px; }
+.challenge-card-title { font-family: var(--font-sans); font-size: 14px; line-height: 20px; font-weight: 500; }
+.challenge-card-title a { color: inherit; text-decoration: none; }
+.challenge-card-title a:focus-visible { outline: none; }
+.challenge-card-title a::after { content: ""; position: absolute; inset: 0; border-radius: inherit; }
+.challenge-card-byline { color: var(--color-text-muted); font-size: 12px; line-height: 18px; }
+.challenge-chips { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.challenge-chips .icon, .challenge-chips .ui-icon { width: 12px; height: 12px; }
+
+/* The challenge page. */
+.challenge-page { gap: 16px; }
+.challenge-summary .dx-stats { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.challenge-summary .dx-stats .dx-stat { border-right: 1px solid var(--color-border); border-bottom: 1px solid var(--color-border); }
+.challenge-summary .dx-stats .dx-stat:nth-child(4n) { border-right: 0; }
+.challenge-summary .dx-stats .dx-stat:nth-last-child(-n + 4) { border-bottom: 0; }
+.challenge-summary .dx-stat-sub { overflow-wrap: anywhere; }
+/* The role's entity chip fits its cell on a phone: the name is cut with an ellipsis, the full name on hover */
+.challenge-summary .dx-stats .dx-stat, .challenge-summary .dx-stat dd { grid-template-columns: minmax(0, 1fr); }
+.challenge-summary .dx-stat-value { min-width: 0; }
+.challenge-summary .ui-entity { max-width: 100%; min-width: 0; }
+.challenge-summary .ui-entity-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.challenge-summary .challenge-snapshot { flex-wrap: wrap; row-gap: 4px; min-width: 0; max-width: 100%; }
+/* A long chip ("Preparing workspace image…") wraps inside its cell on a phone instead of running into the next one */
+.challenge-summary .challenge-snapshot .ui-chip { max-width: 100%; height: auto; min-height: 20px; white-space: normal; }
+.challenge-summary .challenge-snapshot-detail { flex-basis: 100%; font-size: 11px; line-height: 16px; }
+@media (max-width: 900px) {
+  .challenge-summary .dx-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .challenge-summary .dx-stats .dx-stat:nth-child(4n) { border-right: 1px solid var(--color-border); }
+  .challenge-summary .dx-stats .dx-stat:nth-child(2n) { border-right: 0; }
+  .challenge-summary .dx-stats .dx-stat:nth-last-child(-n + 4) { border-bottom: 1px solid var(--color-border); }
+  .challenge-summary .dx-stats .dx-stat:nth-last-child(-n + 2) { border-bottom: 0; }
+}
+
+/* Overview: the starter code beside its README in one framed card; blue folder icons */
+.challenge-files {
+  grid-template-columns: 256px minmax(0, 1fr); height: 72vh; min-height: 420px;
+  background: var(--color-surface); border: 1px solid var(--color-border); border-radius: 2px; overflow: hidden;
+}
+.challenge-files .file-tree { font-size: 14px; background: var(--dx-subtle); border-right-color: var(--color-border); }
+.challenge-files .panel-label { font-family: var(--font-sans); font-size: 11px; font-weight: 500; letter-spacing: 0.6px; }
+.challenge-files .tree-folder { font-weight: 500; padding: 3px 4px; list-style: none; }
+.challenge-files .tree-folder::-webkit-details-marker { display: none; }
+.challenge-files .tree-file { text-decoration: none; color: inherit; font-size: inherit; padding: 3px 6px; border-radius: 4px; }
+.challenge-files :is(.tree-folder, .tree-file) { display: flex; align-items: center; gap: 6px; }
+.challenge-files .tree-icon { width: 16px; height: 16px; flex: none; color: var(--color-text-muted); }
+.challenge-files .tree-folder .tree-icon { color: var(--color-folder); }
+.challenge-files .tree-file[aria-current="true"] { background: var(--color-surface-hover); color: var(--color-text); font-weight: 500; }
+.challenge-files .code-path { font-family: var(--font-mono); font-size: 12px; }
+.challenge-files-error { color: var(--color-text-muted); padding: 24px; background: var(--color-surface); border: 1px solid var(--color-border); border-radius: 2px; }
+
+/* Setup: a heading over each card, every card as wide as the summary card and the tabs
+  , the label and hint keeping a readable measure; Save at the bottom right, the form's own */
+.challenge-config { display: grid; gap: 16px; width: 100%; }
+.challenge-config .dx-settings-card { max-width: none; width: 100%; }
+.challenge-config .dx-row-label { max-width: var(--row-text-max-width, 640px); }
+.challenge-config .dx-settings-heading:first-child { padding-top: 0; }
+.challenge-config .dx-settings-actions { max-width: none; }
+.challenge-config-note { color: var(--color-text-muted); font-size: 12px; line-height: 18px; }
+.challenge-config-error { color: var(--color-danger); font-size: 12px; line-height: 18px; }
+.challenge-config .dx-settings-heading { padding-top: 8px; }
+.challenge-question-list { list-style: none; margin: 0; padding: 0; display: grid; }
+.challenge-question-row { display: grid; grid-template-columns: 28px minmax(0, 1fr) auto auto 32px; align-items: center; gap: 12px; min-height: 0; padding: 8px 0; border-bottom: 0; }
+/* Move up / Move down: two 28 px buttons stacked, the up one the chevron turned */
+.challenge-question-move { display: grid; gap: 2px; align-self: start; }
+.challenge-question-up .ui-icon { transform: rotate(180deg); }
+.challenge-question-number { font-family: var(--font-mono); font-size: 12px; color: var(--color-text-muted); font-variant-numeric: tabular-nums; }
+.challenge-config .challenge-question-text.ui-input { width: 100%; min-height: 40px; padding: 9px 12px; line-height: 20px; border-radius: 2px; box-shadow: none; resize: none; overflow: hidden; }
+.challenge-question-row { align-items: start; }
+.challenge-question-row .challenge-question-number, .challenge-question-row .challenge-question-seconds, .challenge-question-row > .ui-button { margin-top: 0; align-self: start; }
+.challenge-question-row .challenge-question-number { line-height: 40px; }
+.challenge-question-row > .ui-button { margin-top: 4px; }
+.challenge-snapshot-detail { color: var(--color-text-muted); font-size: 12px; line-height: 18px; }
+/* A setting with one value in this app reads as plain text: no locked box that looks broken */
+.challenge-config-value { font-size: 14px; line-height: 20px; color: var(--color-text); }
+.challenge-config-chips { display: inline-flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 6px; max-width: 360px; }
+.challenge-config-chips .challenge-config-value { margin-right: 4px; }
+/* Desktop editors: a 32 × 18 switch, the accent when on, the word beside it */
+.challenge-switch { display: inline-flex; align-items: center; gap: 8px; cursor: pointer; font-size: 14px; }
+.challenge-switch input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.challenge-switch-track { position: relative; width: 32px; height: 18px; border-radius: 9px; background: var(--color-border-strong); transition: background var(--duration-fast); }
+.challenge-switch-track::after { content: ""; position: absolute; top: 2px; left: 2px; width: 14px; height: 14px; border-radius: 50%; background: #fff; transition: transform var(--duration-fast); }
+.challenge-switch input:checked + .challenge-switch-track { background: var(--color-accent); }
+.challenge-switch input:checked + .challenge-switch-track::after { transform: translateX(14px); }
+.challenge-switch input:focus-visible + .challenge-switch-track { outline: 2px solid var(--color-focus); outline-offset: 2px; }
+.challenge-question-seconds { display: inline-flex; align-items: center; gap: 8px; }
+.challenge-question-seconds .ui-input { height: 40px; width: 72px; text-align: right; border-radius: 2px; box-shadow: none; font-variant-numeric: tabular-nums; }
+.challenge-questions-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.challenge-recording { color: var(--color-text-muted); font-size: 12px; line-height: 18px; }
+.challenge-add { background: none; border: 0; padding: 0; font: inherit; cursor: pointer; }
+.challenge-add:disabled { opacity: 0.5; cursor: default; }
+
+@media (max-width: 900px) {
+  .challenge-files { grid-template-columns: 1fr; height: auto; }
+  .challenge-question-row { grid-template-columns: 28px minmax(0, 1fr) 32px; }
+  .challenge-question-move { grid-column: 3; grid-row: 1; }
+  .challenge-question-seconds { grid-column: 2; grid-row: 2; }
+  .challenge-question-row > .ui-button { grid-column: 3; grid-row: 2; }
+  .new-challenge-card { grid-template-columns: minmax(0, 1fr); }
+}
+
+/* The card menu, the upload page, the image status, the runs and the Submissions tab */
+.challenge-card-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
+.challenge-card-head .ui-menu { position: relative; z-index: 1; margin: -6px -8px -6px 0; }
+.challenge-snapshot { display: inline-flex; align-items: center; gap: 6px; }
+
+/* New assessment: a 24 px h1 and one card as wide as the topbar, its sides on the crumbs' 16 px:
+   the drop zone across it, Title and Role side by side under it, each hint at a readable measure; "Create assessment" is in the topbar */
+.dx-body--text.new-challenge-page { width: 100%; gap: 24px; padding-inline: 16px; }
+.new-challenge-card { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px 24px; padding: 24px; max-width: none; }
+.new-challenge-card > :not(.ui-field), .new-challenge-card > .ui-field:first-child { grid-column: 1 / -1; }
+.new-challenge-card .ui-field-hint { max-width: var(--row-text-max-width, 640px); }
+.new-challenge-drop {
+  display: flex; align-items: center; gap: 10px; min-height: 64px; padding: 0 16px; width: 100%;
+  background: var(--color-surface-subtle, #fbfaf9); border: 1px dashed var(--color-border-strong); border-radius: 2px;
+  color: var(--color-text-muted); font: inherit; font-size: 14px; text-align: left; cursor: pointer;
+}
+.new-challenge-drop:hover, .new-challenge-drop.is-dragging { border-color: var(--color-accent); color: var(--color-text); }
+.new-challenge-drop.has-file { color: var(--color-text); border-style: solid; border-color: var(--color-border); }
+.new-challenge-drop:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 1px; }
+.new-challenge-error { margin: 0; }
+.dx-row-error { grid-column: 1 / -1; color: var(--color-danger); font-size: 12px; line-height: 18px; padding-top: 4px; }
+.challenge-config .dx-row--error { flex-wrap: wrap; }
+.challenge-config .dx-row--error .dx-row-error { flex-basis: 100%; text-align: right; }
+.challenge-question-row .dx-row-error { grid-column: 2 / -1; padding-top: 0; }
+.new-challenge-progress { position: relative; margin: 0; padding: 6px 8px; color: var(--color-text-muted); font-size: 12px; line-height: 18px; overflow: hidden; border-radius: 4px; }
+.new-challenge-progress span:last-child { position: relative; }
+.new-challenge-bar { position: absolute; inset: 0 auto 0 0; background: var(--color-accent-soft); transition: width var(--duration-fast); }
+.new-challenge-drop:disabled { cursor: default; }
+
+
+/* Test runs: the card and the runs as wide as the summary card and the tabs */
+.challenge-try { display: grid; gap: 16px; width: 100%; }
+.challenge-try-body p { max-width: var(--row-text-max-width, 640px); }
+.challenge-try-body { display: grid; gap: 12px; }
+.challenge-try-body p { margin: 0; color: var(--color-text-muted); }
+.challenge-try-start { justify-self: start; }
+.challenge-runs { display: grid; }
+.challenge-runs-table td { vertical-align: middle; }
+.challenge-run-name { display: inline-flex; align-items: center; gap: 4px; }
+.challenge-run-rename { display: inline-flex; align-items: center; gap: 8px; }
+.challenge-run-rename .ui-input { height: 32px; width: 240px; }
+.challenge-run-date { display: grid; gap: 0; }
+.challenge-runs-empty { color: var(--color-text-muted); text-align: center; padding: 24px; }
+.challenge-runs-note { margin: 0; padding: 8px 16px 12px; color: var(--color-text-muted); font-size: 12px; line-height: 18px; }
+
+/* Submissions tab: the Submissions list on the tab's 16 px sides, the one width every tab shares */
+.challenge-submissions { display: grid; gap: 0; }
+.challenge-submissions .ui-menu-item, .challenge-runs .ui-menu-item { text-decoration: none; }
+
+.challenge-run-actions { display: inline-flex; align-items: center; justify-content: flex-end; gap: 4px; }
+.challenge-run-actions a.ui-button { text-decoration: none; }

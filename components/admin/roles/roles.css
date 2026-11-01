@@ -1,7 +1,13 @@
+/* The roles list's row menu and a role's Settings tab. */
 .role-title-cell { display: inline-flex; align-items: center; gap: 8px; }
 .role-row-actions { display: inline-flex; align-items: center; justify-content: flex-end; gap: 8px; }
 .roles-page .ui-table th:last-child, .roles-page .ui-table td:last-child { width: 56px; }
+@media (max-width: 1100px) {
+  .roles-page .ui-table .roles-narrow-hidden { display: none; }
+}
 
+/* The Settings tab: the role title as the page h1, then a 14 px 600 heading with 24 px above and below each card.
+   The cards as wide as the topbar, the h1 on the crumbs' 16 px like the board's, each label and hint at a readable measure; Save is in the topbar */
 .role-settings { display: grid; }
 .dx-body--text.role-settings-page { width: 100%; padding-inline: 16px; }
 .role-settings :is(.ui-field-text, .dx-row-label) { max-width: var(--row-text-max-width, 640px); }
@@ -13,6 +19,7 @@
 .role-settings-note { color: var(--color-text-muted); font-size: 14px; line-height: 20px; }
 .role-settings-error { color: var(--color-danger); font-size: 14px; line-height: 20px; }
 
+/* Team and Location pickers. */
 .role-picker { position: relative; display: inline-flex; width: 100%; }
 .role-picker-trigger { width: 100%; }
 .role-picker .role-picker-panel { position: fixed; max-height: 360px; grid-template-rows: auto minmax(0, 1fr) auto; }
@@ -22,7 +29,7 @@
 .role-picker-add .ui-icon { width: 16px; height: 16px; }
 .role-picker-empty { margin: 0; padding: 8px 12px; color: var(--color-text-muted); font-size: 14px; }
 .role-picker-count { color: var(--color-text-muted); font-size: 12px; line-height: 18px; align-self: center; }
-/* A role's Details card: the labels in one 160 px column, every control the rest of the row, so a long title shows whole (Chrome walk 3, #16) */
+/* A role's Details card: the labels in one 160 px column, every control the rest of the row, so a long title shows whole */
 .role-settings .ui-field--row { display: grid; grid-template-columns: 160px minmax(0, 1fr); }
 .role-settings .ui-field--row .ui-field-control { width: auto; }
 /* The danger zone's line: 14 px in the row labels' colour */

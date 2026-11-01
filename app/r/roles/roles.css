@@ -1,0 +1,102 @@
+/* The roles list and a role's candidates board, in the app's look. */
+:root {
+  /* A phone stacks the columns; each scrolls inside past this height */
+  --board-column-height: 520px;
+}
+
+.role-chips { display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+
+/* A role's board heads its page like its Settings tab: the title 24 px 600 with its chips beside it */
+.role-board-head { display: grid; gap: 4px; padding: 16px 16px 4px; }
+.role-board-title { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.role-board-title h1 { font-family: var(--font-sans); font-size: 24px; line-height: 32px; font-weight: 600; }
+
+/* Roles list: the table edge to edge under the topbar */
+.roles-page .ui-table-wrap { border: 0; border-radius: 0; }
+
+/* Toolbar under the topbar: the search 260 × 28, Filter as a small ghost button, the role's chips at the right */
+.board-toolbar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 8px 16px; }
+.board-search { min-width: 0; width: 260px; }
+.board-toolbar .ui-filter-button { height: 32px; padding: 0 10px; border: 0; border-radius: 4px; box-shadow: none; font-size: 12px; font-weight: 500; color: var(--color-text); }
+.board-toolbar .ui-filter-button:hover:not(:disabled) { background: var(--dx-subtle); }
+/* The page is the window's height: the columns take what the topbar, the title and the toolbar leave and scroll inside
+  ; with an Awaiting invite list under them the body scrolls, the columns keep 360 px */
+.dx-page.role-board { height: 100dvh; min-height: 0; }
+.board-body { padding-top: 8px; flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; }
+
+/* Columns: white cards, 1 px border, 2 px radius, title 14 px 600 with a count pill */
+.board-columns { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); grid-auto-rows: minmax(0, 1fr); gap: 16px; align-items: stretch; flex: 1 0 360px; min-height: 0; }
+/* A lane on the subtle fill, no frame of its own, so the white cards are the only bordered boxes */
+.board-column.dx-card { min-height: 0; padding: 0; background: var(--dx-subtle); border-color: transparent; }
+/* One line, the same 44 px on every column, so the four start their cards level */
+.board-column-head { display: flex; align-items: center; flex-wrap: nowrap; gap: 8px; height: 44px; flex: none; padding: 0 16px; border-bottom: 1px solid var(--color-border); }
+.board-column-head h2 { display: inline-flex; align-items: center; gap: 8px; margin-right: auto; font-family: var(--font-sans); font-size: 14px; line-height: 20px; font-weight: 600; white-space: nowrap; }
+.board-column-actions { display: inline-flex; align-items: center; gap: 8px; margin-left: auto; }
+.board-column-link { font-size: 14px; white-space: nowrap; }
+/* Remind all: a 28 px ghost bell before View all in Not started */
+/* "Remind all" written out beside its bell, a text link in the accent like "View all" */
+.board-column-remind { display: inline-flex; align-items: center; gap: 4px; flex: none; border: 0; padding: 0; background: none; font: inherit; font-size: 14px; color: var(--color-accent); cursor: pointer; }
+.board-column-remind .ui-icon { width: 14px; height: 14px; }
+.board-column-remind:hover { text-decoration: underline; text-underline-offset: 3px; }
+.board-column-remind:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 1px; }
+.board-lane { position: relative; display: flex; flex-direction: column; min-height: 0; flex: 1; }
+.board-cards { display: grid; align-content: start; gap: 8px; padding: 12px; overflow-y: auto; min-height: 0; flex: 1; overscroll-behavior: contain; }
+/* More cards below than the lane shows: a fade over the cut card and how many are hidden */
+.board-more {
+  position: absolute; left: 0; right: 0; bottom: 0; padding: 24px 12px 8px; margin: 0; pointer-events: none; text-align: center;
+  background: linear-gradient(to bottom, rgb(246 248 250 / 0), var(--dx-subtle) 60%); color: var(--color-text-muted); font-size: 12px; line-height: 16px;
+}
+.board-empty { margin: 12px; flex: 1; align-content: center; }
+
+/* Candidate cards: name 14 px 500 over the challenge (12 px clipboard icon) and the status chip, the ⋯ at the right */
+.candidate-card { display: flex; align-items: center; gap: 8px; padding: 10px 12px; border: 1px solid var(--color-border); border-radius: 2px; background: var(--color-surface); box-shadow: none; }
+/* The whole card is the target: the review once past the workspace, Candidate details before */
+.candidate-card.is-clickable { cursor: pointer; transition: background-color 0.15s ease; }
+.candidate-card.is-clickable:hover { background: var(--dx-subtle); }
+button.candidate-name { border: 0; padding: 0; background: none; font: inherit; font-size: 14px; line-height: 20px; font-weight: 500; text-align: left; cursor: pointer; }
+button.candidate-name:hover { text-decoration: underline; text-underline-offset: 3px; }
+.candidate-main { display: grid; gap: 4px; min-width: 0; margin-right: auto; }
+.candidate-name { font-size: 14px; line-height: 20px; font-weight: 500; color: var(--color-text); text-decoration: none; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+a.candidate-name:hover { text-decoration: underline; text-underline-offset: 3px; }
+.candidate-meta { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 12px; line-height: 16px; color: var(--color-text-muted); }
+/* The status chip stays on one line; a Reviewed card's decision chip takes the next row */
+.candidate-meta .ui-status { flex-wrap: nowrap; }
+.candidate-decision { margin: 0; display: flex; }
+.candidate-challenge { display: inline-flex; align-items: center; gap: 4px; }
+.candidate-challenge .ui-icon { width: 12px; height: 12px; }
+
+/* The card menu in the app's look, until the foundation's menu primitive lands (then delete this block): 2 px radius, 36 px items, an edge to edge separator. */
+.board-columns .ui-menu-list { border-radius: 2px; padding: 0; width: 224px; }
+.board-columns .ui-menu-item { min-height: 36px; padding: 8px 12px; border-radius: 0; align-items: center; }
+.board-columns .ui-menu-item .ui-icon { margin-top: 0; }
+.board-columns .ui-menu-separator { margin: 0; background: var(--color-border-strong); }
+.board-columns .ui-menu-trigger { border-radius: 4px; }
+
+/* Four columns side by side: a head whose Remind and View all do not fit beside the title wraps them under it instead
+   of pushing View all into the next column; the heads share one grid row (subgrid),
+   so every head in the row grows alike and the cards still start level */
+@media (min-width: 1201px) {
+  .board-columns { grid-template-rows: auto minmax(0, 1fr); grid-auto-rows: auto; }
+  .board-column.dx-card { display: grid; grid-row: span 2; grid-template-rows: subgrid; row-gap: 0; }
+  .board-column-head { height: auto; min-height: 44px; flex-wrap: wrap; row-gap: 2px; padding-top: 8px; padding-bottom: 8px; }
+}
+
+/* Four columns need room: two by two on a laptop sized window, one under the other on a phone. Two by two, every lane shows
+   all its cards and the page scrolls */
+@media (max-width: 1200px) {
+  .dx-page.role-board { height: auto; }
+  .board-body { overflow-y: visible; flex: none; }
+  .board-columns { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: auto; flex: none; }
+  .board-column.dx-card { height: auto; }
+  .board-cards { overflow-y: visible; flex: none; }
+}
+
+@media (max-width: 900px) {
+  .dx-page.role-board { height: auto; }
+  .board-body { overflow-y: visible; }
+  .board-columns { grid-template-columns: minmax(0, 1fr); grid-auto-rows: auto; flex: none; }
+  .board-column.dx-card { height: auto; max-height: var(--board-column-height); }
+  /* One under the other, a long lane scrolls inside its 520 px again */
+  .board-cards { overflow-y: auto; flex: 1; }
+  .board-search { width: 100%; }
+}
