@@ -25,11 +25,41 @@ export async function openCameraAndMic(micId: string | null): Promise<MediaStrea
   return mediaDevices().getUserMedia({ video: CAMERA_CONSTRAINTS, audio });
 }
 
-/** One microphone on its own, exactly the one picked: an unplugged one fails instead of falling back to another. */
-export async function openMicrophone(deviceId: string): Promise<MediaStream> {
-  return mediaDevices().getUserMedia({ audio: { deviceId: { exact: deviceId } } });
+/** What the record page opened: camera and microphone, or the camera alone and why the microphone failed. */
+export interface CameraOpening {
+  readonly stream: MediaStream;
+  /** Null when the microphone came with the camera. */
+  readonly micError: unknown;
 }
 
+/**
+ * The record page's camera and microphone. When the pair fails but the camera alone opens, the
+ * microphone is what failed: the camera stays on and the microphone check says so, instead of a
+ * camera error. When the camera alone fails too, the pair's error is thrown as before.
+ */
+export async function openCameraWithMic(micId: string | null): Promise<CameraOpening> {
+  try {
+    return { stream: await openCameraAndMic(micId), micError: null };
+  } catch (pairError: unknown) {
+    const camera = await mediaDevices().getUserMedia({ video: CAMERA_CONSTRAINTS, audio: false }).catch(() => {
+      throw pairError;
+    });
+    return { stream: camera, micError: pairError };
+  }
+}
+
+/**
+ * One microphone on its own, exactly the one picked: an unplugged one fails instead of falling back
+ * to another. Null asks for the browser's default microphone, whichever that is now.
+ */
+export async function openMicrophone(deviceId: string | null): Promise<MediaStream> {
+  return mediaDevices().getUserMedia({ audio: deviceId === null ? true : { deviceId: { exact: deviceId } } });
+}
+
+/**
+ * Asks for a screen share with the entire screen preselected, and takes whatever is shared: the
+ * permissions check accepts a window or a tab.
+ */
 export async function openScreenShare(): Promise<MediaStream> {
   const devices = mediaDevices();
   if (typeof devices.getDisplayMedia !== "function") throw new MediaUnsupportedError();

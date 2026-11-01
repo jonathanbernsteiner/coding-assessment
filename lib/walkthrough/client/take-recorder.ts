@@ -2,7 +2,10 @@
  * Browser only: one take of the walkthrough as two MediaRecorders started together, the screen
  * with the microphone, and the camera on its own. Two plain recorders keep running when the tab
  * is in the background (a canvas picture in picture would freeze there); offsets apply to both.
+ * A take never starts without a live microphone track: Chrome's MediaRecorder leaves an ended one
+ * out of the file without a word.
  */
+import { NoMicrophoneError } from "../../media/messages.ts";
 import {
   AUDIO_BITS_PER_SECOND,
   CAMERA_MIME_TYPES,
@@ -85,13 +88,21 @@ function startRecorder(
   };
 }
 
+/** The microphone tracks a take can record: there and live, never an ended one. */
+export function liveAudioTracks(stream: MediaStream): readonly MediaStreamTrack[] {
+  return stream.getAudioTracks().filter((track) => track.readyState === "live");
+}
+
+/** Throws NoMicrophoneError, before any recorder starts, when the camera stream holds no live microphone track. */
 export function startTakeRecorder(
   streams: TakeStreams,
   mimeTypes: MimeTypes,
   onChunk: (chunk: RecordedChunk) => void,
   onError: () => void,
 ): TakeRecorder {
-  const screenWithVoice = new MediaStream([...streams.screen.getVideoTracks(), ...streams.camera.getAudioTracks()]);
+  const voice = liveAudioTracks(streams.camera);
+  if (voice.length === 0) throw new NoMicrophoneError("The take has no live microphone track");
+  const screenWithVoice = new MediaStream([...streams.screen.getVideoTracks(), ...voice]);
   const cameraOnly = new MediaStream(streams.camera.getVideoTracks());
   const screen = startRecorder(
     "screen",

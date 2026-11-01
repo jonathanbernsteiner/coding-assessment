@@ -29,13 +29,14 @@ export const NO_CLIPS: AnswerClips = { screen: null, camera: null, audio: null }
 
 /**
  * pending: clips cut, transcript still to come. transcribed: speech found and transcribed.
- * silent: the answer ran but nothing was said. not_answered: the answer never started.
+ * silent: the answer ran but nothing was said. no_microphone: the recording holds no microphone
+ * at all, no sound track or only digital silence. not_answered: the answer never started.
  * failed: the recording of this answer could not be cut (see error).
  */
-const TRANSCRIPT_STATUSES = ["pending", "transcribed", "silent", "not_answered", "failed"] as const;
+const TRANSCRIPT_STATUSES = ["pending", "transcribed", "silent", "no_microphone", "not_answered", "failed"] as const;
 
 /**
- * One video answer as the review page shows it. Records from before Oct 31 also hold an AI
+ * One video answer as the review page shows it. Older records also hold an AI
  * `summary` per answer; parsing drops it (unknown keys are stripped), so it never shows again: one
  * put words in a candidate's mouth that the transcript does not hold.
  */
