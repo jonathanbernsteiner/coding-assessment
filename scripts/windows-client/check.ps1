@@ -1,3 +1,13 @@
+# The coding-assessment client on Windows, run the way the workspace page tells a Windows candidate to:
+# `npx.cmd -y <origin>/coding-assessment.tgz <command>` in Windows PowerShell, against the stand-in app
+# (fake-app.ts). Checks: help, why the line says npx.cmd, the editor lookup with VS Code and Cursor
+# missing, connect --ide ssh writing the SSH config, keys and known_hosts that Windows' own OpenSSH
+# reads, the ProxyCommand starting from ssh, a second connect, disconnect, and the removal of the
+# entry by the background process once the time is up. Home, AppData and Program Files point at a
+# temporary folder, so nothing of the runner's own profile is used. The stand-in app runs inside this
+# script: a process a workflow step leaves behind is ended with that step on Windows runners.
+#
+#   powershell -File scripts/windows-client/check.ps1 -Tarball client/coding-assessment.tgz [-Port 4310]
 param([Parameter(Mandatory = $true)][string]$Tarball, [int]$Port = 4310)
 
 $ErrorActionPreference = "Stop"
@@ -30,6 +40,9 @@ function Assert-True([bool]$Condition, [string]$Message) {
   Write-Host "ok - $Message"
 }
 
+# A file's text, "" when it is empty or missing: Windows PowerShell's Get-Content -Raw gives no string for an empty file.
+function Read-Text([string]$Path) { return [string](Get-Content -Raw -ErrorAction SilentlyContinue $Path) }
+
 function Get-Registrations { return (Invoke-RestMethod "$Origin/registrations").count }
 
 $AppLog = Join-Path ([IO.Path]::GetTempPath()) "assess-fake-app.log"
@@ -61,6 +74,7 @@ function Start-FakeApp {
 $FakeApp = Start-FakeApp
 
 try {
+  # A home of its own: the client writes ~\.ssh\config and ~\.coding-assessment under USERPROFILE.
   $Home0 = Join-Path ([IO.Path]::GetTempPath()) ("assess-client-" + [guid]::NewGuid().ToString("N"))
   New-Item -ItemType Directory -Force -Path $Home0 | Out-Null
   $env:USERPROFILE = $Home0
@@ -128,20 +142,20 @@ try {
   # 5. A second connect reuses the key and keeps one block.
   $again = Invoke-Native "npx.cmd" @("-y", $Package, "connect", $Token, "--ide", "ssh", "--server", $Origin)
   Assert-True ($again.Code -eq 0 -and (Get-Content -Raw $publicKeyFile).Trim() -eq $publicKey) "a second connect reuses the same key pair"
-  Assert-True (([regex]::Matches((Get-Content -Raw $SshConfig), "(?m)^Host $Alias\r?$")).Count -eq 1) "still one block for the alias"
+  Assert-True (([regex]::Matches((Read-Text $SshConfig), "(?m)^Host $Alias\r?$")).Count -eq 1) "still one block for the alias"
 
   # 6. disconnect removes the block and every file.
   $disconnect = Invoke-Native "npx.cmd" @("-y", $Package, "disconnect")
   Assert-True ($disconnect.Code -eq 0 -and $disconnect.Output -match "Removed $Alias") "disconnect removes the alias"
-  Assert-True ((Get-Content -Raw $SshConfig) -notmatch "coding-assessment") "the SSH config has no Coding Assessment block left"
+  Assert-True ((Read-Text $SshConfig) -notmatch "coding-assessment") "the SSH config has no Coding Assessment block left"
   Assert-True (-not (Test-Path $StateDir)) "the keys, known_hosts and client copy are gone"
 
   # 7. Time up: the background process connect left behind removes the entry by itself.
   $short = Invoke-Native "npx.cmd" @("-y", $Package, "connect", $ShortToken, "--ide", "ssh", "--server", $Origin)
-  Assert-True ($short.Code -eq 0 -and (Get-Content -Raw $SshConfig) -match "Host $ShortAlias") "connect with a clock that ends in seconds"
+  Assert-True ($short.Code -eq 0 -and (Read-Text $SshConfig) -match "Host $ShortAlias") "connect with a clock that ends in seconds"
   $deadline = (Get-Date).AddSeconds($ExpiryWaitSeconds)
-  while ((Get-Date) -lt $deadline -and (Get-Content -Raw $SshConfig) -match "Host $ShortAlias") { Start-Sleep -Seconds 5 }
-  Assert-True ((Get-Content -Raw $SshConfig) -notmatch "Host $ShortAlias") "the entry removed itself after the time was up (detached expire process)"
+  while ((Get-Date) -lt $deadline -and (Read-Text $SshConfig) -match "Host $ShortAlias") { Start-Sleep -Seconds 5 }
+  Assert-True ((Read-Text $SshConfig) -notmatch "Host $ShortAlias") "the entry removed itself after the time was up (detached expire process)"
   Assert-True (-not (Test-Path $StateDir)) "its keys went with it"
 
   Write-Host "All Windows client checks passed."
