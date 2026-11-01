@@ -1,10 +1,11 @@
 /*
  * The record page's microphone check (components/walkthrough/mic-check-alert.tsx): a red box that drops
- * down under the top bar's microphone control, over the page, its buttons in a row.
+ * down under the top bar's microphone control, its buttons in a row. Over the IDE and the camera
+ * thumbnail (6), under the picker's open list (20, so another microphone can be picked) and modals (10).
  */
 .mic-panel { position: relative; }
 .mic-check {
-  position: absolute; top: calc(100% + 10px); right: 0; z-index: 30; width: min(360px, calc(100vw - 32px));
+  position: absolute; top: calc(100% + 10px); right: 0; z-index: 7; width: min(360px, calc(100vw - 32px));
   display: grid; gap: 8px; padding: 10px 12px; border: 1px solid var(--color-danger-border, #ea9cb9); border-radius: var(--radius, 8px);
   background: var(--danger-bg); color: var(--danger); box-shadow: 0 4px 16px rgb(0 0 0 / 0.12);
   font-size: var(--text-sm, 13px); line-height: 18px; font-weight: var(--weight-medium, 500); white-space: normal;
