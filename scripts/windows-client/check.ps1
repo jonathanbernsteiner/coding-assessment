@@ -84,7 +84,8 @@ try {
   # 2. Why the page says npx.cmd: under Windows' default script policy PowerShell refuses npm's npx.ps1.
   if (Test-Path (Join-Path $NodeDir "npx.ps1")) {
     $plain = Invoke-Native "powershell.exe" @("-NoProfile", "-ExecutionPolicy", "Restricted", "-Command", "npx -y $Package --help; exit `$LASTEXITCODE")
-    Assert-True ($plain.Code -ne 0 -and $plain.Output -match "running scripts is disabled|cannot be loaded") "plain npx is refused under the Restricted policy (npx.ps1)"
+    # A script PowerShell refuses to load sets no exit code, so the refusal is read from what it printed.
+    Assert-True ($plain.Output -match "npx\.ps1 cannot be loaded because running scripts is disabled" -and $plain.Output -notmatch "coding-assessment connect <token>") "plain npx is refused under the Restricted policy (npx.ps1) and the client never runs"
   } else {
     Write-Host "note - this Node.js has no npx.ps1, so plain npx would run here too"
   }
