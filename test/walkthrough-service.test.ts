@@ -52,10 +52,10 @@ describe("walkthrough service", () => {
     ctx = await createTestContext();
     const { token } = await submittedInvite();
     await recordWalkthroughEvent(ctx.deps, token, startTakeEvent(0));
-    const event = { type: "question_shown", take: 1, index: 4, atMs: 0 } as const;
+    const event = { type: "question_shown", take: 1, index: 3, atMs: 0 } as const;
     await expect(recordWalkthroughEvent(ctx.deps, token, event)).rejects.toMatchObject({
       name: "WalkthroughConflictError",
-      reason: expect.stringMatching(/Question 5 is not the next question/),
+      reason: expect.stringMatching(/Question 4 is not the next question/),
     });
   });
 

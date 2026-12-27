@@ -59,7 +59,7 @@ describe("question sequence", () => {
     expect(stalled.run).toEqual({ stage: "finished" });
   });
 
-  it("finishes by itself after question 7 and the server then accepts the submit", () => {
+  it("finishes by itself after the last question and the server then accepts the submit", () => {
     const run = (from: Run, nowMs: number, collected: readonly RunEvent[]): readonly RunEvent[] => {
       const step = advance(from, nowMs, TIMING);
       const events = [...collected, ...step.events];

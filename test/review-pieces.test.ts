@@ -92,7 +92,7 @@ describe("byte ranges for the video player", () => {
 
 const TAKE = { clientId: "00000000-0000-4000-8000-000000000001", startedAt: "2026-10-23T16:40:00.000Z", mimeTypes: { screen: "video/webm", camera: "video/webm" } };
 
-/** Library Loans's seven questions. */
+/** One slot per question of the sample challenge. */
 const answerSlots = (recorded: Walkthrough | null) => slotsFor(recorded, QUESTION_COUNT);
 
 function walkthrough(questions: Walkthrough["questions"]): Walkthrough {
@@ -109,7 +109,7 @@ describe("answer windows from the stored offsets", () => {
       { index: 1, take: 1, shownAtMs: 80_000, answerStartedAtMs: 100_000, endedAtMs: null, endReason: "interrupted" },
       { index: 2, take: 2, shownAtMs: 0, answerStartedAtMs: 20_000, endedAtMs: 260_000, endReason: "time_up" },
     ]));
-    expect(slots).toHaveLength(7);
+    expect(slots).toHaveLength(QUESTION_COUNT);
     expect(slots[0]).toEqual({ kind: "answered", window: { question: 1, parts: [{ take: 1, startMs: 20_100, endMs: 80_000 }], endReason: "next" } });
     expect(slots[1]).toMatchObject({ window: { question: 2, parts: [{ endMs: null }], endReason: "interrupted" } });
     expect(slots[3]).toEqual({ kind: "not_answered", question: 4 });

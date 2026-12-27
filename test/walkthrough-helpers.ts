@@ -12,7 +12,7 @@ export const TIMING: WalkthroughTiming = {
   breatherMs: 1_000,
   exploreMs: 2_000,
   readMs: 20,
-  answerMs: [120, 60, 240, 240, 240, 240, 240],
+  answerMs: [120, 60, 240, 240],
 };
 
 export const MIME_TYPES = { screen: "video/webm;codecs=vp9,opus", camera: "video/webm;codecs=vp9" } as const;

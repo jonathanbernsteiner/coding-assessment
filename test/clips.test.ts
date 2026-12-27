@@ -26,7 +26,7 @@ describe.skipIf(!hasFfmpeg())("answer clips from a recorded take", () => {
 
     const answers = await createClipCutter({ recordings: stores.recordings, media: stores.media, tools: TOOLS }).cut(TOKEN, WALKTHROUGH, QUESTION_COUNT);
 
-    expect(answers.map((answer) => answer.status)).toEqual(["pending", "silent", "silent", "not_answered", "not_answered", "not_answered", "not_answered"]);
+    expect(answers.map((answer) => answer.status)).toEqual(["pending", "silent", "silent", "not_answered"]);
     const [first, second, third] = answers;
     expect(first?.clips.audio?.key).toBe(`${TOKEN}/q1-audio.mp3`);
     expect(second?.clips.audio).toBeNull();

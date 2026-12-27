@@ -11,7 +11,7 @@
  */
 import { readStarterFolder } from "../lib/challenges/starter-source.ts";
 import { archiveSeedStarter } from "../lib/services/seed-starter-archive.ts";
-import { hostedStores } from "../e2e-preview/hosted.ts";
+import { hostedStores } from "./hosted.ts";
 
 const REPLACE_FLAG = "--replace";
 

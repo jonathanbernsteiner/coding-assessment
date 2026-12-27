@@ -1,3 +1,15 @@
+/**
+ * End to end for desktop editors against a real Vercel Sandbox, from this machine:
+ * boot -> clock waits -> `coding-assessment connect --ide ssh` (the app's real route) -> clock runs ->
+ * ssh with a private config: tools, NOTES.md, commit -> forward a port -> browser open route ->
+ * submit -> ssh refused -> disconnect. The owner's ~/.ssh is checked to be untouched.
+ * Stops every sandbox it started, also on failure.
+ *
+ *   pnpm e2e:ssh            (needs VERCEL_OIDC_TOKEN and WORKSPACE_SNAPSHOT_ID_LIBRARY_LOANS with sshd in .env.local or the shell)
+ *   pnpm e2e:ssh --packed   (the client as candidates get it: npx on the tarball, after pnpm build:client)
+ *   pnpm e2e:ssh --preview <url>   (the routes of a deployed Preview, through its bypass secret, on the
+ *                                   hosted Supabase; the test invite is deleted with its files at the end)
+ */
 import { mkdtemp, readFile, rm, stat } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -11,7 +23,7 @@ import { createLocalStores, type Stores } from "../lib/storage/stores.ts";
 import { createSandboxGateway } from "../lib/workspace-gateway.ts";
 import { CLIENT_TARBALL_PATH } from "../lib/editor-commands.ts";
 import { repoDirOf } from "../workspace/config.ts";
-import { hostedStores, previewSecrets, removeTestInvite } from "../e2e-preview/hosted.ts";
+import { hostedStores, previewSecrets, removeTestInvite } from "./hosted.ts";
 import { stopWorkspace } from "../workspace/stop.ts";
 import { check, trackingGateway } from "./e2e-checks.ts";
 import { type ClientEnv, ownSshConfigHash, runClient, ssh, startAppRoutes, startForward, startTerminal, timed } from "./ssh-e2e-helpers.ts";

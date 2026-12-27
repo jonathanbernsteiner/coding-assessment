@@ -48,7 +48,7 @@ git commit -q -m "${message}"
 /** What Claude Code writes for one typed prompt and its reply, in the session file it keeps under ~/.claude/projects. */
 export const FAKE_CLAUDE_SESSION_ID = "e2e00000-0000-4000-8000-000000000001";
 export const FAKE_CLAUDE_PROMPT = "E2E: what is the biggest problem in this codebase?";
-export const FAKE_CLAUDE_REPLY = "E2E: two search indexes compute the same quantity.";
+export const FAKE_CLAUDE_REPLY = "E2E: two search indexs compute the same quantity.";
 
 function fakeClaudeSession(): string {
   const base = { isSidechain: false, sessionId: FAKE_CLAUDE_SESSION_ID, cwd: repoDirOf(DEFAULT_CHALLENGE_ID), version: "2.1.308" };

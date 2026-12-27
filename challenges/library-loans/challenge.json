@@ -1,0 +1,29 @@
+{
+  "id": "library-loans",
+  "title": "Library Loans",
+  "role": "Software Engineer",
+  "createdOn": "2026-12-01",
+  "timeLimitMinutes": 30,
+  "deadlineDays": 7,
+  "readSeconds": 20,
+  "readme": "README.md",
+  "transcriptionHint": "A software engineer explains changes to a small Python library lending program. Terms: loan, hold queue, due date, renewal, LoanDesk, unittest, NOTES.md.",
+  "questions": [
+    {
+      "answerSeconds": 120,
+      "text": "Show the hold queue you built. What happens, step by step, when a copy with two waiting readers comes back?"
+    },
+    {
+      "answerSeconds": 90,
+      "text": "Which rule in the README did you find unclear, and how did you decide what the program should do?"
+    },
+    {
+      "answerSeconds": 120,
+      "text": "Pick one of your tests. Which mistake would it catch, and which mistake would still slip through?"
+    },
+    {
+      "answerSeconds": 150,
+      "text": "The library opens a second branch and two desks now lend books at the same time. What breaks first in this program, and what would you change?"
+    }
+  ]
+}
