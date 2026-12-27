@@ -152,7 +152,7 @@ describe("timelineOf", () => {
   it("keeps git's order for commits made in the same second: the later one on top", () => {
     const commits = [
       { hash: "1246e65", at: at(20), subject: "Plan of attack in NOTES.md", added: 6, removed: 0, files: 1 },
-      { hash: "f1563fa", at: at(20), subject: "Mark the two search indexs", added: 2, removed: 0, files: 2 },
+      { hash: "f1563fa", at: at(20), subject: "Mark the two search indexes", added: 2, removed: 0, files: 2 },
     ];
     const session = timelineOf(submitted, events, GIT_LOG, null, "advance", SAMPLE.questions, { commits }).find((group) => group.id === "session");
     expect(session?.entries.map((entry) => entry.note).filter((note) => note !== null)).toEqual(["1246e65", "f1563fa"]);

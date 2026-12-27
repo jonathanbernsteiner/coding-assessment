@@ -1,27 +1,21 @@
-*.bundle
 .DS_Store
 .vercel
 .env*
 !.env.example
 node_modules
 .data
-.data-*/
 .next
 coverage
 next-env.d.ts
 *.tsbuildinfo
+*.bundle
+__pycache__
 test-results
 playwright-report
 
 # Supabase CLI state (linked project, versions)
 supabase/.temp
 
-
-# The candidate client: built and packed by `pnpm build:client` (also on Vercel)
+# The candidate client: built and packed by `pnpm build:client`
 cli/dist
-
-
-
-
-
-# Admin restyle screenshots: local only
+public/*.tgz
