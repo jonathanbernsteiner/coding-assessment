@@ -23,7 +23,6 @@
     "history:backfill": "node --env-file-if-exists=.env.local scripts/backfill-history.ts",
     "history:backfill:hosted": "node --env-file-if-exists=.env.local --env-file-if-exists=.env.hosted.local scripts/backfill-history.ts",
     "test": "vitest run",
-    "test:live": "vitest run --config vitest.live.config.ts",
     "test:supabase": "vitest run --config vitest.supabase.config.ts",
     "test:coverage": "vitest run --coverage",
     "e2e": "node --env-file=.env.local scripts/e2e.ts",
@@ -41,7 +40,7 @@
   "dependencies": {
     "@supabase/supabase-js": "2.117.3",
     "@vercel/sandbox": "3.9.0",
-    "next": "16.4.2",
+    "next": "16.4.5",
     "openai": "7.35.0",
     "react": "19.3.1",
     "react-dom": "19.3.1",
