@@ -1,6 +1,5 @@
 import type { ReactNode } from "react";
 import { COMPANY } from "../../lib/assessment.ts";
-import { BRAND_MARK } from "../candidate-frame.tsx";
 
 interface RecordBarProps {
   /** The assessment's title. */
@@ -9,10 +8,11 @@ interface RecordBarProps {
   readonly children: ReactNode;
 }
 
+/** The record page's slim top bar, in place of the candidate topbar. */
 export function RecordBar({ title, children }: RecordBarProps) {
   return (
     <header className="record-bar">
-      <img className="record-bar-mark" src={BRAND_MARK} alt={COMPANY} />
+      <span className="record-bar-brand">{COMPANY}</span>
       <h1 className="record-bar-title" title={title}>
         {title}
       </h1>
